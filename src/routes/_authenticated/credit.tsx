@@ -1,0 +1,275 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, CreditCard, HandCoins, Phone, Trash2, TrendingUp, UserPlus, Wallet } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { PageHeader } from "@/components/shop/AppShell";
+import { CustomerDialog } from "@/components/shop/CustomerDialog";
+import { MethodBadge } from "@/components/shop/MethodBadge";
+import { Money } from "@/components/shop/Money";
+import { PaymentDialog } from "@/components/shop/PaymentDialog";
+import { StatCard } from "@/components/shop/StatCard";
+import { Button } from "@/components/ui/button";
+import { customerBalances, itemsRevenue, saleProfit, type CustomerBalance } from "@/lib/finance";
+import { formatDate } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import {
+  creditSalesQuery,
+  customersQuery,
+  deleteRow,
+  paymentsQuery,
+  type Customer,
+  type DebtPayment,
+  type SaleWithItems,
+} from "@/lib/shop-data";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_authenticated/credit")({
+  head: () => ({
+    meta: [
+      { title: "Credit & debts — Murad Shop" },
+      { name: "description", content: "Track credit sales, customer debts, repayments and credit profit." },
+      { property: "og:title", content: "Credit & debts — Murad Shop" },
+      { property: "og:description", content: "Track credit sales, customer debts, repayments and credit profit." },
+    ],
+  }),
+  component: CreditPage,
+});
+
+function CreditPage() {
+  const { t } = useI18n();
+  const customers = useQuery(customersQuery());
+  const sales = useQuery(creditSalesQuery());
+  const payments = useQuery(paymentsQuery());
+  const [addOpen, setAddOpen] = useState(false);
+  const [paying, setPaying] = useState<{ customer: Customer; balance: number } | null>(null);
+
+  const balances = useMemo(
+    () =>
+      customerBalances(
+        (customers.data ?? []).map((c) => c.id),
+        sales.data ?? [],
+        payments.data ?? [],
+      ),
+    [customers.data, sales.data, payments.data],
+  );
+
+  const rows = useMemo(
+    () =>
+      (customers.data ?? [])
+        .map((c) => ({ customer: c, b: balances[c.id] as CustomerBalance }))
+        .filter((r) => r.b)
+        .sort((a, z) => z.b.balance - a.b.balance),
+    [customers.data, balances],
+  );
+
+  const totals = rows.reduce(
+    (acc, r) => ({
+      outstanding: acc.outstanding + Math.max(0, r.b.balance),
+      credit: acc.credit + r.b.creditTotal,
+      profit: acc.profit + r.b.profit,
+    }),
+    { outstanding: 0, credit: 0, profit: 0 },
+  );
+
+  return (
+    <div>
+      <PageHeader
+        title={t("creditDebts")}
+        action={
+          <Button variant="hero" size="lg" onClick={() => setAddOpen(true)}>
+            <UserPlus /> {t("addCustomer")}
+          </Button>
+        }
+      />
+
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <div className="col-span-2 md:col-span-1">
+          <StatCard label={t("outstandingDebt")} value={totals.outstanding} icon={Wallet} tone="warn" />
+        </div>
+        <StatCard label={t("creditSalesTotal")} value={totals.credit} icon={CreditCard} />
+        <StatCard label={t("creditProfit")} value={totals.profit} icon={TrendingUp} signed />
+      </section>
+
+      <h2 className="mb-3 mt-6 text-lg font-bold">{t("customers")}</h2>
+      {rows.length === 0 ? (
+        <p className="rounded-xl border border-dashed bg-card/60 p-8 text-center text-sm text-muted-foreground">
+          {customers.isLoading ? t("loading") : t("noCustomers")}
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {rows.map(({ customer, b }) => (
+            <CustomerRow
+              key={customer.id}
+              customer={customer}
+              balance={b}
+              sales={(sales.data ?? []).filter((s) => s.customer_id === customer.id)}
+              payments={(payments.data ?? []).filter((p) => p.customer_id === customer.id)}
+              onPay={() => setPaying({ customer, balance: b.balance })}
+            />
+          ))}
+        </div>
+      )}
+
+      <CustomerDialog open={addOpen} onOpenChange={setAddOpen} />
+      <PaymentDialog
+        customer={paying?.customer ?? null}
+        balance={paying?.balance ?? 0}
+        onOpenChange={(o) => !o && setPaying(null)}
+      />
+    </div>
+  );
+}
+
+function CustomerRow({
+  customer,
+  balance,
+  sales,
+  payments,
+  onPay,
+}: {
+  customer: Customer;
+  balance: CustomerBalance;
+  sales: SaleWithItems[];
+  payments: DebtPayment[];
+  onPay: () => void;
+}) {
+  const { t, lang } = useI18n();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const owes = balance.balance > 0;
+
+  const history = [
+    ...sales.map((s) => ({ kind: "sale" as const, date: s.sale_date, created: s.created_at, id: s.id, sale: s })),
+    ...payments.map((p) => ({ kind: "payment" as const, date: p.paid_on, created: p.created_at, id: p.id, payment: p })),
+  ].sort((a, z) => (z.date + z.created).localeCompare(a.date + a.created));
+
+  const delPayment = useMutation({
+    mutationFn: (id: string) => deleteRow("debt_payments", id),
+    onSuccess: () => {
+      toast.success(t("deleted"));
+      qc.invalidateQueries();
+    },
+    onError: () => toast.error(t("somethingWrong")),
+  });
+  const delCustomer = useMutation({
+    mutationFn: () => deleteRow("customers", customer.id),
+    onSuccess: () => {
+      toast.success(t("deleted"));
+      qc.invalidateQueries();
+    },
+    onError: () => toast.error(t("cannotDeleteCustomer")),
+  });
+
+  return (
+    <article className="animate-rise overflow-hidden rounded-xl border bg-card shadow-soft">
+      <div className="flex items-center gap-3 p-4">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+          aria-expanded={open}
+        >
+          <span
+            className={cn(
+              "flex size-10 shrink-0 items-center justify-center rounded-full font-display text-lg font-bold",
+              owes ? "bg-credit/20 text-foreground" : "bg-secondary",
+            )}
+          >
+            {customer.name.slice(0, 1)}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate font-semibold">{customer.name}</span>
+            {customer.phone ? (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Phone className="size-3" /> {customer.phone}
+              </span>
+            ) : null}
+          </span>
+          <ChevronDown className={cn("ml-auto size-4 shrink-0 transition-transform", open && "rotate-180")} />
+        </button>
+        <div className="text-right">
+          <p className="text-[11px] font-semibold text-muted-foreground">{owes ? t("owes") : t("paidUp")}</p>
+          <Money value={balance.balance} className={cn("font-display text-lg font-bold", owes && "text-loss")} />
+        </div>
+      </div>
+
+      {open ? (
+        <div className="border-t bg-muted/40 p-4">
+          <div className="grid grid-cols-3 gap-2 text-xs">
+            <div>
+              <p className="text-muted-foreground">{t("creditSalesTotal")}</p>
+              <Money value={balance.creditTotal} className="font-semibold" />
+            </div>
+            <div>
+              <p className="text-muted-foreground">{t("paidBack")}</p>
+              <Money value={balance.paid} className="font-semibold" />
+            </div>
+            <div>
+              <p className="text-muted-foreground">{t("creditProfit")}</p>
+              <Money value={balance.profit} signed className="font-semibold" />
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button variant="default" size="sm" onClick={onPay}>
+              <HandCoins /> {t("recordPayment")}
+            </Button>
+            {sales.length === 0 ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-destructive hover:text-destructive"
+                onClick={() => window.confirm(t("confirmDelete")) && delCustomer.mutate()}
+              >
+                <Trash2 /> {t("delete")}
+              </Button>
+            ) : null}
+          </div>
+
+          <ul className="mt-4 space-y-2">
+            {history.length === 0 ? <li className="text-sm text-muted-foreground">{t("noHistory")}</li> : null}
+            {history.map((h) =>
+              h.kind === "sale" ? (
+                <li key={h.id} className="rounded-lg bg-card p-3 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2">
+                      <MethodBadge method="credit" />
+                      <span className="text-xs text-muted-foreground">{formatDate(h.date, lang)}</span>
+                    </span>
+                    <Money value={itemsRevenue(h.sale.sale_items)} className="font-semibold" />
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {h.sale.sale_items.map((i) => `${i.item_name} ×${Number(i.quantity)}`).join(", ")}
+                    {" · "}
+                    {t("profit")} <Money value={saleProfit(h.sale)} signed />
+                  </p>
+                </li>
+              ) : (
+                <li key={h.id} className="flex items-center justify-between gap-2 rounded-lg bg-card p-3 text-sm">
+                  <span className="flex items-center gap-2">
+                    <MethodBadge method={h.payment.method} />
+                    <span className="text-xs text-muted-foreground">
+                      {t("payment")} · {formatDate(h.date, lang)}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Money value={-Number(h.payment.amount)} className="font-semibold text-profit" />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("delete")}
+                      onClick={() => window.confirm(t("confirmDelete")) && delPayment.mutate(h.id)}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </span>
+                </li>
+              ),
+            )}
+          </ul>
+        </div>
+      ) : null}
+    </article>
+  );
+}

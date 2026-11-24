@@ -1,0 +1,134 @@
+export type PaymentMethod = "cash" | "telebirr" | "bank" | "credit";
+export type ReceiveMethod = Exclude<PaymentMethod, "credit">;
+
+export const PAYMENT_METHODS: PaymentMethod[] = ["cash", "telebirr", "bank", "credit"];
+export const RECEIVE_METHODS: ReceiveMethod[] = ["cash", "telebirr", "bank"];
+export const EXPENSE_CATEGORIES = [
+  "rent",
+  "utilities",
+  "salaries",
+  "transport",
+  "supplies",
+  "tax",
+  "phone",
+  "other",
+] as const;
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+
+export type ItemLike = { quantity: number | string; unit_price: number | string; unit_cost: number | string };
+export type SaleLike = {
+  sale_date: string;
+  payment_method: string;
+  customer_id: string | null;
+  sale_items: ItemLike[];
+};
+export type PaymentLike = { customer_id: string; amount: number | string; paid_on: string };
+export type ExpenseLike = { amount: number | string; expense_date: string; category?: string };
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const num = (v: number | string) => Number(v) || 0;
+
+export function itemsRevenue(items: ItemLike[]) {
+  return round2(items.reduce((s, i) => s + num(i.quantity) * num(i.unit_price), 0));
+}
+
+export function itemsCost(items: ItemLike[]) {
+  return round2(items.reduce((s, i) => s + num(i.quantity) * num(i.unit_cost), 0));
+}
+
+export function saleProfit(sale: Pick<SaleLike, "sale_items">) {
+  return round2(itemsRevenue(sale.sale_items) - itemsCost(sale.sale_items));
+}
+
+export type DaySummary = {
+  revenue: number;
+  cost: number;
+  grossProfit: number;
+  expenses: number;
+  netProfit: number;
+  debtCollected: number;
+  salesCount: number;
+  byMethod: Record<PaymentMethod, number>;
+};
+
+/**
+ * Revenue counts every sale made on the day, including credit sales.
+ * Net profit = revenue − cost of the items sold − expenses of the day.
+ * Debt collected is money received back for earlier credit sales (not revenue again).
+ */
+export function summarize(
+  sales: SaleLike[],
+  expenses: ExpenseLike[],
+  payments: PaymentLike[],
+): DaySummary {
+  const byMethod: Record<PaymentMethod, number> = { cash: 0, telebirr: 0, bank: 0, credit: 0 };
+  let revenue = 0;
+  let cost = 0;
+  for (const s of sales) {
+    const r = itemsRevenue(s.sale_items);
+    revenue += r;
+    cost += itemsCost(s.sale_items);
+    const m = s.payment_method as PaymentMethod;
+    if (m in byMethod) byMethod[m] = round2(byMethod[m] + r);
+  }
+  const exp = expenses.reduce((s, e) => s + num(e.amount), 0);
+  const collected = payments.reduce((s, p) => s + num(p.amount), 0);
+  revenue = round2(revenue);
+  cost = round2(cost);
+  const grossProfit = round2(revenue - cost);
+  return {
+    revenue,
+    cost,
+    grossProfit,
+    expenses: round2(exp),
+    netProfit: round2(grossProfit - exp),
+    debtCollected: round2(collected),
+    salesCount: sales.length,
+    byMethod,
+  };
+}
+
+export type CustomerBalance = {
+  customerId: string;
+  creditTotal: number;
+  paid: number;
+  balance: number;
+  profit: number;
+};
+
+/** Debt = all credit sales to the customer − everything they have paid back. */
+export function customerBalances(
+  customerIds: string[],
+  sales: SaleLike[],
+  payments: PaymentLike[],
+): Record<string, CustomerBalance> {
+  const out: Record<string, CustomerBalance> = {};
+  for (const id of customerIds) {
+    out[id] = { customerId: id, creditTotal: 0, paid: 0, balance: 0, profit: 0 };
+  }
+  for (const s of sales) {
+    if (s.payment_method !== "credit" || !s.customer_id) continue;
+    const row = out[s.customer_id];
+    if (!row) continue;
+    row.creditTotal = round2(row.creditTotal + itemsRevenue(s.sale_items));
+    row.profit = round2(row.profit + saleProfit(s));
+  }
+  for (const p of payments) {
+    const row = out[p.customer_id];
+    if (!row) continue;
+    row.paid = round2(row.paid + num(p.amount));
+  }
+  for (const row of Object.values(out)) {
+    row.balance = round2(row.creditTotal - row.paid);
+  }
+  return out;
+}
+
+export function totalsByCategory(expenses: ExpenseLike[]) {
+  const out: Record<string, number> = {};
+  for (const e of expenses) {
+    const k = e.category ?? "other";
+    out[k] = round2((out[k] ?? 0) + num(e.amount));
+  }
+  return out;
+}

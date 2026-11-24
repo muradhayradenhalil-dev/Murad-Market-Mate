@@ -1,0 +1,76 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useI18n } from "@/lib/i18n";
+import { createCustomer } from "@/lib/shop-data";
+
+export function CustomerDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    if (open) {
+      setName("");
+      setPhone("");
+      setNote("");
+    }
+  }, [open]);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!name.trim()) throw new Error(t("nameRequired"));
+      await createCustomer({ name: name.trim(), phone: phone.trim() || null, note: note.trim() || null });
+    },
+    onSuccess: () => {
+      toast.success(t("customerSaved"));
+      qc.invalidateQueries({ queryKey: ["customers"] });
+      onOpenChange(false);
+    },
+    onError: (e) => toast.error(e instanceof Error && e.message ? e.message : t("somethingWrong")),
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="font-display text-xl">{t("addCustomer")}</DialogTitle>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate();
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="c-name">{t("name")}</Label>
+            <Input id="c-name" value={name} onChange={(e) => setName(e.target.value)} required />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="c-phone">{t("phone")}</Label>
+            <Input id="c-phone" type="tel" inputMode="tel" placeholder="09…" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="c-note">{t("note")}</Label>
+            <Input id="c-note" value={note} onChange={(e) => setNote(e.target.value)} />
+          </div>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              {t("cancel")}
+            </Button>
+            <Button type="submit" variant="hero" disabled={save.isPending}>
+              {save.isPending ? t("loading") : t("save")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,0 +1,96 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { CreditCard, LayoutDashboard, LogOut, ReceiptText, ShoppingBasket } from "lucide-react";
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useI18n, type DictKey } from "@/lib/i18n";
+import { LanguageToggle } from "./LanguageToggle";
+
+const NAV: { to: "/dashboard" | "/sales" | "/credit" | "/expenses"; key: DictKey; icon: typeof LayoutDashboard }[] = [
+  { to: "/dashboard", key: "dashboard", icon: LayoutDashboard },
+  { to: "/sales", key: "sales", icon: ShoppingBasket },
+  { to: "/credit", key: "credit", icon: CreditCard },
+  { to: "/expenses", key: "expenses", icon: ReceiptText },
+];
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  async function signOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  }
+
+  return (
+    <div className="min-h-screen pb-24 md:pb-10">
+      <div className="tibeb" aria-hidden />
+      <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+          <Link to="/dashboard" className="flex items-center gap-2.5">
+            <span className="flex size-9 items-center justify-center rounded-xl surface-hero font-display text-lg font-bold">
+              ሙ
+            </span>
+            <span className="leading-tight">
+              <span className="block font-display text-lg font-bold">{t("shopName")}</span>
+              <span className="hidden text-xs text-muted-foreground sm:block">{t("tagline")}</span>
+            </span>
+          </Link>
+          <nav className="ml-6 hidden items-center gap-1 md:flex">
+            {NAV.map((n) => (
+              <Link
+                key={n.to}
+                to={n.to}
+                className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                activeProps={{ className: "bg-secondary text-foreground" }}
+              >
+                <n.icon className="size-4" />
+                {t(n.key)}
+              </Link>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <LanguageToggle />
+            <Button variant="ghost" size="icon" onClick={signOut} aria-label={t("signOut")} title={t("signOut")}>
+              <LogOut />
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{children}</main>
+
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 backdrop-blur md:hidden">
+        <div className="mx-auto grid max-w-md grid-cols-4">
+          {NAV.map((n) => (
+            <Link
+              key={n.to}
+              to={n.to}
+              className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold text-muted-foreground"
+              activeProps={{ className: "text-primary" }}
+            >
+              <n.icon className="size-5" />
+              {t(n.key)}
+            </Link>
+          ))}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
+  return (
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-bold md:text-3xl">{title}</h1>
+        {subtitle ? <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p> : null}
+      </div>
+      {action}
+    </div>
+  );
+}

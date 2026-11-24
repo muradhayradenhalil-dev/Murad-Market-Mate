@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Signed-in pages live under `src/routes/_authenticated/` (client-only gate, redirects to `/auth`); `/` is a public landing that forwards signed-in users to `/dashboard`. Why: the session is in browser storage, so SSR cannot gate.
+- Data is read and written from the browser with the generated client and owner-scoped RLS (`user_id = auth.uid()`); sales and their items are created together via the `create_sale` database function. Why: one owner per account, and a sale must never exist without items.
+- All money math (revenue, profit, debt balances) lives in `src/lib/finance.ts` and is covered by `src/test/finance.test.ts`. Why: one tested source of truth for every screen.
+- All user-facing text goes through `src/lib/i18n.tsx` (English + Amharic dictionaries share one key set). Why: the app must stay fully bilingual.
