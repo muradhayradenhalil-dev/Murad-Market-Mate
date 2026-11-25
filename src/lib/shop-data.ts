@@ -7,6 +7,9 @@ export type Customer = Tables["customers"]["Row"];
 export type SaleItem = Tables["sale_items"]["Row"];
 export type DebtPayment = Tables["debt_payments"]["Row"];
 export type Expense = Tables["expenses"]["Row"];
+export type Product = Tables["products"]["Row"];
+export type ProductUnit = "kg" | "g" | "piece" | "liter";
+export const PRODUCT_UNITS: ProductUnit[] = ["kg", "g", "piece", "liter"];
 export type SaleWithItems = Tables["sales"]["Row"] & {
   sale_items: SaleItem[];
   customers: { name: string } | null;
@@ -98,7 +101,14 @@ export const expensesRangeQuery = (from: string, to: string) =>
     },
   });
 
-export type NewSaleItem = { item_name: string; quantity: number; unit_price: number; unit_cost: number };
+export type NewSaleItem = {
+  item_name: string;
+  quantity: number;
+  unit_price: number;
+  unit_cost: number;
+  product_id?: string | null;
+  unit?: string | null;
+};
 
 export async function createSale(input: {
   sale_date: string;
@@ -128,7 +138,56 @@ export async function createCustomer(input: { name: string; phone?: string | nul
   return data;
 }
 
-export async function deleteRow(table: "sales" | "expenses" | "debt_payments" | "customers", id: string) {
+export async function deleteRow(table: "sales" | "expenses" | "debt_payments" | "customers" | "products", id: string) {
   const { error } = await supabase.from(table).delete().eq("id", id);
   if (error) throw error;
+}
+
+export const productsQuery = () =>
+  queryOptions({
+    queryKey: ["products"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("products").select("*").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+export async function saveProduct(input: {
+  id?: string;
+  name: string;
+  unit: ProductUnit;
+  unit_price: number;
+  unit_cost: number;
+  low_stock_alert: number;
+  starting_stock?: number;
+}) {
+  const fields = {
+    name: input.name,
+    unit: input.unit,
+    unit_price: input.unit_price,
+    unit_cost: input.unit_cost,
+    low_stock_alert: input.low_stock_alert,
+  };
+  if (input.id) {
+    const { error } = await supabase.from("products").update(fields).eq("id", input.id);
+    if (error) throw error;
+    return;
+  }
+  const { data, error } = await supabase.from("products").insert(fields).select().single();
+  if (error) throw error;
+  if (input.starting_stock && input.starting_stock > 0) {
+    await addStock(data.id, input.starting_stock, input.unit_cost, null);
+  }
+}
+
+export async function addStock(productId: string, quantity: number, unitCost: number | null, note: string | null) {
+  const { error } = await supabase
+    .from("stock_movements")
+    .insert({ product_id: productId, kind: "in", quantity, unit_cost: unitCost, note });
+  if (error) throw error;
+  if (unitCost != null && unitCost > 0) {
+    const { error: e2 } = await supabase.from("products").update({ unit_cost: unitCost }).eq("id", productId);
+    if (e2) throw e2;
+  }
 }

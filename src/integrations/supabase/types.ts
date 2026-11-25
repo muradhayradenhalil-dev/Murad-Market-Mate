@@ -115,13 +115,51 @@ export type Database = {
         }
         Relationships: []
       }
+      products: {
+        Row: {
+          created_at: string
+          id: string
+          low_stock_alert: number
+          name: string
+          stock: number
+          unit: string
+          unit_cost: number
+          unit_price: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          low_stock_alert?: number
+          name: string
+          stock?: number
+          unit?: string
+          unit_cost?: number
+          unit_price?: number
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          low_stock_alert?: number
+          name?: string
+          stock?: number
+          unit?: string
+          unit_cost?: number
+          unit_price?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       sale_items: {
         Row: {
           created_at: string
           id: string
           item_name: string
+          product_id: string | null
           quantity: number
           sale_id: string
+          unit: string | null
           unit_cost: number
           unit_price: number
           user_id: string
@@ -130,8 +168,10 @@ export type Database = {
           created_at?: string
           id?: string
           item_name: string
+          product_id?: string | null
           quantity: number
           sale_id: string
+          unit?: string | null
           unit_cost?: number
           unit_price: number
           user_id?: string
@@ -140,13 +180,22 @@ export type Database = {
           created_at?: string
           id?: string
           item_name?: string
+          product_id?: string | null
           quantity?: number
           sale_id?: string
+          unit?: string | null
           unit_cost?: number
           unit_price?: number
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "sale_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sale_items_sale_id_fkey"
             columns: ["sale_id"]
@@ -190,6 +239,60 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_movements: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          moved_on: string
+          note: string | null
+          product_id: string
+          quantity: number
+          sale_id: string | null
+          unit_cost: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          moved_on?: string
+          note?: string | null
+          product_id: string
+          quantity: number
+          sale_id?: string | null
+          unit_cost?: number | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          moved_on?: string
+          note?: string | null
+          product_id?: string
+          quantity?: number
+          sale_id?: string | null
+          unit_cost?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
             referencedColumns: ["id"]
           },
         ]

@@ -1,15 +1,16 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { CreditCard, LayoutDashboard, LogOut, ReceiptText, ShoppingBasket } from "lucide-react";
+import { CreditCard, LayoutDashboard, LogOut, Package, ReceiptText, ShoppingBasket } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { LanguageToggle } from "./LanguageToggle";
 
-const NAV: { to: "/dashboard" | "/sales" | "/credit" | "/expenses"; key: DictKey; icon: typeof LayoutDashboard }[] = [
+const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses"; key: DictKey; icon: typeof LayoutDashboard }[] = [
   { to: "/dashboard", key: "dashboard", icon: LayoutDashboard },
   { to: "/sales", key: "sales", icon: ShoppingBasket },
+  { to: "/inventory", key: "inventory", icon: Package },
   { to: "/credit", key: "credit", icon: CreditCard },
   { to: "/expenses", key: "expenses", icon: ReceiptText },
 ];
@@ -65,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{children}</main>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 backdrop-blur md:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-4">
+        <div className="mx-auto grid max-w-md grid-cols-5">
           {NAV.map((n) => (
             <Link
               key={n.to}

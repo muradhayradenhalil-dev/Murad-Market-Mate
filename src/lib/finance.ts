@@ -132,3 +132,18 @@ export function totalsByCategory(expenses: ExpenseLike[]) {
   }
   return out;
 }
+
+export type StockStatus = "ok" | "low" | "out";
+/** Stock at or below zero is out; at or below the alert level (when set) is low. */
+export function stockStatus(stock: number | string, alertAt: number | string): StockStatus {
+  const s = Number(stock);
+  const a = Number(alertAt);
+  if (s <= 0) return "out";
+  if (a > 0 && s <= a) return "low";
+  return "ok";
+}
+
+/** Line total for a weighed or counted item, rounded to cents. */
+export function lineTotal(amount: number | string, unitPrice: number | string) {
+  return Math.round(Number(amount) * Number(unitPrice) * 100) / 100;
+}

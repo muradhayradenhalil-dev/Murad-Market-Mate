@@ -7,14 +7,15 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { itemsCost, itemsRevenue, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
-import { useI18n } from "@/lib/i18n";
-import { createCustomer, createSale, customersQuery } from "@/lib/shop-data";
+import { itemsCost, itemsRevenue, lineTotal, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
+import { useI18n, type DictKey } from "@/lib/i18n";
+import { createCustomer, createSale, customersQuery, productsQuery } from "@/lib/shop-data";
 import { MethodPicker } from "./MethodBadge";
 import { Money } from "./Money";
 
-type Row = { item_name: string; quantity: string; unit_price: string; unit_cost: string };
-const emptyRow = (): Row => ({ item_name: "", quantity: "1", unit_price: "", unit_cost: "" });
+type Row = { item_name: string; quantity: string; unit_price: string; unit_cost: string; product_id: string; unit: string };
+const emptyRow = (): Row => ({ item_name: "", quantity: "1", unit_price: "", unit_cost: "", product_id: "", unit: "" });
+const FREE = "__free";
 
 export function NewSaleDialog({
   open,
@@ -28,6 +29,7 @@ export function NewSaleDialog({
   const { t } = useI18n();
   const qc = useQueryClient();
   const { data: customers = [] } = useQuery(customersQuery());
+  const { data: products = [] } = useQuery(productsQuery());
   const [date, setDate] = useState(defaultDate);
   const [rows, setRows] = useState<Row[]>([emptyRow()]);
   const [method, setMethod] = useState<PaymentMethod>("cash");
@@ -51,6 +53,8 @@ export function NewSaleDialog({
     quantity: Number(r.quantity) || 0,
     unit_price: Number(r.unit_price) || 0,
     unit_cost: Number(r.unit_cost) || 0,
+    product_id: r.product_id || null,
+    unit: r.unit || null,
   }));
   const valid = parsed.filter((r) => r.item_name && r.quantity > 0 && r.unit_price >= 0 && r.unit_price !== 0);
   const total = itemsRevenue(valid);
@@ -100,6 +104,35 @@ export function NewSaleDialog({
           <div className="space-y-3">
             {rows.map((r, i) => (
               <div key={i} className="rounded-xl border bg-muted/50 p-3">
+                {products.length > 0 ? (
+                  <Select
+                    value={r.product_id || FREE}
+                    onValueChange={(v) => {
+                      if (v === FREE) return update(i, { product_id: "", unit: "" });
+                      const p = products.find((x) => x.id === v);
+                      if (p)
+                        update(i, {
+                          product_id: p.id,
+                          unit: p.unit,
+                          item_name: p.name,
+                          unit_price: String(p.unit_price),
+                          unit_cost: String(p.unit_cost),
+                        });
+                    }}
+                  >
+                    <SelectTrigger className="mb-2 bg-card" aria-label={t("pickProduct")}>
+                      <SelectValue placeholder={t("pickProduct")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={FREE}>{t("freeItem")}</SelectItem>
+                      {products.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name} · {Number(p.stock)} {t(`unit_${p.unit}` as DictKey)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : null}
                 <div className="flex items-center gap-2">
                   <Input
                     aria-label={t("itemName")}
@@ -121,9 +154,12 @@ export function NewSaleDialog({
                   ) : null}
                 </div>
                 <div className="mt-2 grid grid-cols-3 gap-2">
-                  <NumField label={t("quantity")} value={r.quantity} onChange={(v) => update(i, { quantity: v })} />
+                  <NumField label={r.unit ? `${t("amountSold")} (${t(`unit_${r.unit}` as DictKey)})` : t("quantity")} value={r.quantity} onChange={(v) => update(i, { quantity: v })} />
                   <NumField label={t("unitPrice")} value={r.unit_price} onChange={(v) => update(i, { unit_price: v })} />
                   <NumField label={t("unitCost")} value={r.unit_cost} onChange={(v) => update(i, { unit_cost: v })} />
+                </div>
+                <div className="mt-2 text-right text-sm text-muted-foreground">
+                  = <Money value={lineTotal(Number(r.quantity) || 0, Number(r.unit_price) || 0)} className="font-semibold text-foreground" />
                 </div>
               </div>
             ))}
