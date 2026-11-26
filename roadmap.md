@@ -6,3 +6,10 @@
 - [x] Dashboard: daily revenue, net profit, payment breakdown, 7-day chart
 - [x] Amharic / English switch everywhere
 - [x] Shop name "Murad Shop" in header
+- [x] Stock: products by kg/g/piece/litre, weight × price totals, incoming goods, auto deduction on sale, low-stock alerts
+- [ ] Employee multi-user activity tracking
+- [ ] Bank & Telebirr inflow/outflow ledger
+- [ ] Credit reminders via SMS / Telegram
+- [ ] Equb & loan tracker
+- [ ] Industry presets (café, restaurant, retail)
+- [ ] Manual sync / backup button
