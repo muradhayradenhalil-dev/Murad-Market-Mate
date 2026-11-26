@@ -15,6 +15,13 @@
       "when": 1795594919970,
       "tag": "0001_products_inventory",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795692546457,
+      "tag": "0002_money_accounts_ledger",
+      "breakpoints": true
     }
   ]
 }

@@ -191,3 +191,33 @@ export async function addStock(productId: string, quantity: number, unitCost: nu
     if (e2) throw e2;
   }
 }
+
+export type MoneyAccount = Tables["money_accounts"]["Row"];
+export type AccountTxn = Tables["account_transactions"]["Row"];
+export type AccountKind = "bank" | "telebirr" | "cash";
+export const ACCOUNT_KINDS: AccountKind[] = ["bank", "telebirr", "cash"];
+
+export const moneyAccountsQuery = () =>
+  queryOptions({
+    queryKey: ["money_accounts"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("money_accounts").select("*").order("created_at");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+export const accountTxnsQuery = () =>
+  queryOptions({
+    queryKey: ["account_transactions"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("account_transactions")
+        .select("*")
+        .order("txn_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .range(0, 9999);
+      if (error) throw error;
+      return data;
+    },
+  });

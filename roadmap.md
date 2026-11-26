@@ -8,7 +8,7 @@
 - [x] Shop name "Murad Shop" in header
 - [x] Stock: products by kg/g/piece/litre, weight × price totals, incoming goods, auto deduction on sale, low-stock alerts
 - [ ] Employee multi-user activity tracking
-- [ ] Bank & Telebirr inflow/outflow ledger
+- [x] Bank & Telebirr ledger: accounts, daily money in/out, daily summary
 - [ ] Credit reminders via SMS / Telegram
 - [ ] Equb & loan tracker
 - [ ] Industry presets (café, restaurant, retail)

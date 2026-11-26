@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_transactions: {
+        Row: {
+          account_id: string
+          amount: number
+          created_at: string
+          description: string | null
+          direction: string
+          id: string
+          txn_date: string
+          user_id: string
+        }
+        Insert: {
+          account_id: string
+          amount: number
+          created_at?: string
+          description?: string | null
+          direction: string
+          id?: string
+          txn_date?: string
+          user_id?: string
+        }
+        Update: {
+          account_id?: string
+          amount?: number
+          created_at?: string
+          description?: string | null
+          direction?: string
+          id?: string
+          txn_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_transactions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           created_at: string
@@ -111,6 +152,33 @@ export type Database = {
           expense_date?: string
           id?: string
           method?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      money_accounts: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          name: string
+          opening_balance: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind?: string
+          name: string
+          opening_balance?: number
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string
+          opening_balance?: number
           user_id?: string
         }
         Relationships: []

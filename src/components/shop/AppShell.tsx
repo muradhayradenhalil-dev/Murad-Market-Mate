@@ -1,18 +1,19 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { CreditCard, LayoutDashboard, LogOut, Package, ReceiptText, ShoppingBasket } from "lucide-react";
+import { CreditCard, LayoutDashboard, LogOut, Wallet, Package, ReceiptText, ShoppingBasket } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { LanguageToggle } from "./LanguageToggle";
 
-const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses"; key: DictKey; icon: typeof LayoutDashboard }[] = [
+const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts"; key: DictKey; icon: typeof LayoutDashboard }[] = [
   { to: "/dashboard", key: "dashboard", icon: LayoutDashboard },
   { to: "/sales", key: "sales", icon: ShoppingBasket },
   { to: "/inventory", key: "inventory", icon: Package },
   { to: "/credit", key: "credit", icon: CreditCard },
   { to: "/expenses", key: "expenses", icon: ReceiptText },
+  { to: "/accounts", key: "accounts", icon: Wallet },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -66,12 +67,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{children}</main>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 backdrop-blur md:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-5">
+        <div className="mx-auto grid max-w-lg grid-cols-6">
           {NAV.map((n) => (
             <Link
               key={n.to}
               to={n.to}
-              className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold text-muted-foreground"
+              className="flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold text-muted-foreground"
               activeProps={{ className: "text-primary" }}
             >
               <n.icon className="size-5" />

@@ -147,3 +147,32 @@ export function stockStatus(stock: number | string, alertAt: number | string): S
 export function lineTotal(amount: number | string, unitPrice: number | string) {
   return Math.round(Number(amount) * Number(unitPrice) * 100) / 100;
 }
+
+export type AccountLike = { id: string; opening_balance: number | string };
+export type AccountTxnLike = { account_id: string; direction: string; amount: number | string; txn_date: string };
+export type AccountDay = { accountId: string; opening: number; inflow: number; outflow: number; closing: number; current: number };
+
+/**
+ * Per-account report for one day: opening = starting balance + all movements before the day,
+ * closing = opening + money in − money out on the day, current = balance after every movement.
+ */
+export function accountDayReport(accounts: AccountLike[], txns: AccountTxnLike[], date: string): Record<string, AccountDay> {
+  const out: Record<string, AccountDay> = {};
+  for (const a of accounts) {
+    const o = num(a.opening_balance);
+    out[a.id] = { accountId: a.id, opening: o, inflow: 0, outflow: 0, closing: o, current: o };
+  }
+  for (const t of txns) {
+    const row = out[t.account_id];
+    if (!row) continue;
+    const signed = t.direction === "in" ? num(t.amount) : -num(t.amount);
+    row.current = round2(row.current + signed);
+    if (t.txn_date < date) row.opening = round2(row.opening + signed);
+    else if (t.txn_date === date) {
+      if (signed > 0) row.inflow = round2(row.inflow + signed);
+      else row.outflow = round2(row.outflow - signed);
+    }
+  }
+  for (const r of Object.values(out)) r.closing = round2(r.opening + r.inflow - r.outflow);
+  return out;
+}
