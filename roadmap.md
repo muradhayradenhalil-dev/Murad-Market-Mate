@@ -9,7 +9,7 @@
 - [x] Stock: products by kg/g/piece/litre, weight × price totals, incoming goods, auto deduction on sale, low-stock alerts
 - [ ] Employee multi-user activity tracking
 - [x] Bank & Telebirr ledger: accounts, daily money in/out, daily summary
-- [ ] Credit reminders via SMS / Telegram
+- [ ] Credit reminders via SMS / Telegram (balances + reminder messages)
 - [ ] Equb & loan tracker
 - [ ] Industry presets (café, restaurant, retail)
 - [ ] Manual sync / backup button
