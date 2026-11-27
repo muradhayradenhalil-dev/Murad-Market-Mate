@@ -166,6 +166,8 @@ const en = {
   transactionSaved: "Transaction saved.",
   accountSaved: "Account saved.",
   allAccounts: "All accounts",
+  remindSms: "SMS reminder",
+  remindTelegram: "Telegram reminder",
   edit: "Edit",
 };
 
@@ -335,6 +337,8 @@ const am: Record<DictKey, string> = {
   transactionSaved: "እንቅስቃሴው ተቀምጧል።",
   accountSaved: "ሂሳቡ ተቀምጧል።",
   allAccounts: "ሁሉም ሂሳቦች",
+  remindSms: "በSMS አስታውስ",
+  remindTelegram: "በቴሌግራም አስታውስ",
   edit: "አስተካክል",
 };
 

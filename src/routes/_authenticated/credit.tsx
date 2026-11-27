@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, CreditCard, HandCoins, Phone, Trash2, TrendingUp, UserPlus, Wallet } from "lucide-react";
+import { ChevronDown, MessageSquare, Send, CreditCard, HandCoins, Phone, Trash2, TrendingUp, UserPlus, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
@@ -23,6 +23,7 @@ import {
   type SaleWithItems,
 } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
+import { reminderMessage, smsLink, telegramLink } from "@/lib/reminders";
 
 export const Route = createFileRoute("/_authenticated/credit")({
   head: () => ({
@@ -215,6 +216,20 @@ function CustomerRow({
             <Button variant="default" size="sm" onClick={onPay}>
               <HandCoins /> {t("recordPayment")}
             </Button>
+            {owes && customer.phone ? (
+              <Button asChild variant="outline" size="sm">
+                <a href={smsLink(customer.phone, reminderMessage(customer.name, balance.balance))}>
+                  <MessageSquare /> {t("remindSms")}
+                </a>
+              </Button>
+            ) : null}
+            {owes ? (
+              <Button asChild variant="outline" size="sm">
+                <a href={telegramLink(reminderMessage(customer.name, balance.balance))} target="_blank" rel="noreferrer">
+                  <Send /> {t("remindTelegram")}
+                </a>
+              </Button>
+            ) : null}
             {sales.length === 0 ? (
               <Button
                 variant="ghost"
