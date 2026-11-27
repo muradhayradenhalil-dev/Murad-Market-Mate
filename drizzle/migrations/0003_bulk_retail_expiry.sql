@@ -1,0 +1,2 @@
+ALTER TABLE public.products ADD COLUMN bulk_unit_name text, ADD COLUMN units_per_bulk numeric, ADD COLUMN expiry_date date;
+ALTER TABLE public.stock_movements ADD COLUMN expiry_date date, ADD COLUMN bulk_qty numeric, ADD COLUMN bulk_price numeric;

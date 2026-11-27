@@ -176,3 +176,20 @@ export function accountDayReport(accounts: AccountLike[], txns: AccountTxnLike[]
   for (const r of Object.values(out)) r.closing = round2(r.opening + r.inflow - r.outflow);
   return out;
 }
+
+/** Convert a bulk purchase (e.g. 3 sacks × 50 kg at 4,500 Br each) into retail units and a per-unit cost. */
+export function bulkToRetail(packs: number, unitsPerPack: number, pricePerPack: number) {
+  const quantity = round2(packs * unitsPerPack);
+  const unitCost = unitsPerPack > 0 ? round2(pricePerPack / unitsPerPack) : 0;
+  return { quantity, unitCost, totalCost: round2(packs * pricePerPack) };
+}
+
+export type ExpiryStatus = "expired" | "soon" | "ok" | "none";
+/** Expired on or before today; "soon" within the next 7 days. */
+export function expiryStatus(expiry: string | null | undefined, today: string, soonDays = 7): ExpiryStatus {
+  if (!expiry) return "none";
+  const days = Math.round((Date.parse(expiry) - Date.parse(today)) / 86400000);
+  if (days < 0) return "expired";
+  if (days <= soonDays) return "soon";
+  return "ok";
+}

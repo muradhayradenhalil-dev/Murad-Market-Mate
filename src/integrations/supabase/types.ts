@@ -185,7 +185,9 @@ export type Database = {
       }
       products: {
         Row: {
+          bulk_unit_name: string | null
           created_at: string
+          expiry_date: string | null
           id: string
           low_stock_alert: number
           name: string
@@ -193,10 +195,13 @@ export type Database = {
           unit: string
           unit_cost: number
           unit_price: number
+          units_per_bulk: number | null
           user_id: string
         }
         Insert: {
+          bulk_unit_name?: string | null
           created_at?: string
+          expiry_date?: string | null
           id?: string
           low_stock_alert?: number
           name: string
@@ -204,10 +209,13 @@ export type Database = {
           unit?: string
           unit_cost?: number
           unit_price?: number
+          units_per_bulk?: number | null
           user_id?: string
         }
         Update: {
+          bulk_unit_name?: string | null
           created_at?: string
+          expiry_date?: string | null
           id?: string
           low_stock_alert?: number
           name?: string
@@ -215,6 +223,7 @@ export type Database = {
           unit?: string
           unit_cost?: number
           unit_price?: number
+          units_per_bulk?: number | null
           user_id?: string
         }
         Relationships: []
@@ -313,7 +322,10 @@ export type Database = {
       }
       stock_movements: {
         Row: {
+          bulk_price: number | null
+          bulk_qty: number | null
           created_at: string
+          expiry_date: string | null
           id: string
           kind: string
           moved_on: string
@@ -325,7 +337,10 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          bulk_price?: number | null
+          bulk_qty?: number | null
           created_at?: string
+          expiry_date?: string | null
           id?: string
           kind: string
           moved_on?: string
@@ -337,7 +352,10 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          bulk_price?: number | null
+          bulk_qty?: number | null
           created_at?: string
+          expiry_date?: string | null
           id?: string
           kind?: string
           moved_on?: string
