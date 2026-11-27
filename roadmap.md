@@ -10,7 +10,6 @@
 - [ ] Employee multi-user activity tracking
 - [x] Bank & Telebirr ledger: accounts, daily money in/out, daily summary
 - [x] Credit reminders: tap-to-send SMS / Telegram with balance
-- [ ] Fully automatic reminders (waiting on choice of SMS or Telegram service)
 - [ ] Equb & loan tracker
 - [ ] Industry presets (café, restaurant, retail)
 - [ ] Manual sync / backup button
