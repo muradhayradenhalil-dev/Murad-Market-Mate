@@ -14,19 +14,21 @@ export function CustomerDialog({ open, onOpenChange }: { open: boolean; onOpenCh
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
+  const [limit, setLimit] = useState("");
 
   useEffect(() => {
     if (open) {
       setName("");
       setPhone("");
       setNote("");
+      setLimit("");
     }
   }, [open]);
 
   const save = useMutation({
     mutationFn: async () => {
       if (!name.trim()) throw new Error(t("nameRequired"));
-      await createCustomer({ name: name.trim(), phone: phone.trim() || null, note: note.trim() || null });
+      await createCustomer({ name: name.trim(), phone: phone.trim() || null, note: note.trim() || null, credit_limit: Number(limit) > 0 ? Number(limit) : null });
     },
     onSuccess: () => {
       toast.success(t("customerSaved"));
@@ -60,6 +62,10 @@ export function CustomerDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <div className="space-y-1.5">
             <Label htmlFor="c-note">{t("note")}</Label>
             <Input id="c-note" value={note} onChange={(e) => setNote(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="c-limit">{t("creditLimit")}</Label>
+            <Input id="c-limit" type="number" inputMode="decimal" min="0" step="any" className="num" value={limit} onChange={(e) => setLimit(e.target.value)} />
           </div>
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

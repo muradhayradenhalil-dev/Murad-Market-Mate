@@ -49,3 +49,14 @@ describe("customer debt", () => {
     expect(b["c1"]?.profit).toBe(120);
   });
 });
+
+import { creditLimitCheck } from "@/lib/finance";
+describe("credit limit", () => {
+  it("blocks credit that pushes the balance over the limit", () => {
+    expect(creditLimitCheck(900, 1000, 150).allowed).toBe(false);
+    expect(creditLimitCheck(900, 1000, 100).allowed).toBe(true);
+  });
+  it("no limit allows anything", () => {
+    expect(creditLimitCheck(30304.44, null, 5000).allowed).toBe(true);
+  });
+});

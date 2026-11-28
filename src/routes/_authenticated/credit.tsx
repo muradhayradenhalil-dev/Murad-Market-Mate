@@ -10,12 +10,13 @@ import { Money } from "@/components/shop/Money";
 import { PaymentDialog } from "@/components/shop/PaymentDialog";
 import { StatCard } from "@/components/shop/StatCard";
 import { Button } from "@/components/ui/button";
-import { customerBalances, itemsRevenue, saleProfit, type CustomerBalance } from "@/lib/finance";
+import { creditLimitCheck, customerBalances, itemsRevenue, saleProfit, type CustomerBalance } from "@/lib/finance";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import {
   creditSalesQuery,
   customersQuery,
+  setCreditLimit,
   deleteRow,
   paymentsQuery,
   type Customer,
@@ -139,6 +140,18 @@ function CustomerRow({
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const owes = balance.balance > 0;
+  const limitInfo = creditLimitCheck(balance.balance, customer.credit_limit);
+  const limitMut = useMutation({
+    mutationFn: (v: number | null) => setCreditLimit(customer.id, v),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["customers"] }),
+    onError: () => toast.error(t("somethingWrong")),
+  });
+  function editLimit() {
+    const v = window.prompt(t("creditLimit"), customer.credit_limit ? String(customer.credit_limit) : "");
+    if (v === null) return;
+    const n = Number(v);
+    limitMut.mutate(n > 0 ? n : null);
+  }
 
   const history = [
     ...sales.map((s) => ({ kind: "sale" as const, date: s.sale_date, created: s.created_at, id: s.id, sale: s })),
@@ -192,6 +205,11 @@ function CustomerRow({
         <div className="text-right">
           <p className="text-[11px] font-semibold text-muted-foreground">{owes ? t("owes") : t("paidUp")}</p>
           <Money value={balance.balance} className={cn("font-display text-lg font-bold", owes && "text-loss")} />
+          {limitInfo.hasLimit ? (
+            <p className={cn("text-[11px]", limitInfo.over ? "font-semibold text-loss" : "text-muted-foreground")}>
+              {limitInfo.over ? t("overLimit") : t("limitLabel")} · <Money value={Number(customer.credit_limit)} />
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -215,6 +233,9 @@ function CustomerRow({
           <div className="mt-3 flex flex-wrap gap-2">
             <Button variant="default" size="sm" onClick={onPay}>
               <HandCoins /> {t("recordPayment")}
+            </Button>
+            <Button variant="outline" size="sm" onClick={editLimit}>
+              <CreditCard /> {t("setLimit")}
             </Button>
             {owes && customer.phone ? (
               <Button asChild variant="outline" size="sm">

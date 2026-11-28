@@ -9,7 +9,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { itemsCost, itemsRevenue, lineTotal, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
 import { useI18n, type DictKey } from "@/lib/i18n";
-import { createCustomer, createSale, customersQuery, productsQuery } from "@/lib/shop-data";
+import { createCustomer, createSale, creditSalesQuery, customersQuery, paymentsQuery, productsQuery } from "@/lib/shop-data";
+import { creditLimitCheck, customerBalances } from "@/lib/finance";
+import { formatMoney } from "@/lib/format";
 import { MethodPicker } from "./MethodBadge";
 import { Money } from "./Money";
 
@@ -26,10 +28,12 @@ export function NewSaleDialog({
   onOpenChange: (o: boolean) => void;
   defaultDate: string;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const qc = useQueryClient();
   const { data: customers = [] } = useQuery(customersQuery());
   const { data: products = [] } = useQuery(productsQuery());
+  const { data: creditSales = [] } = useQuery(creditSalesQuery());
+  const { data: allPayments = [] } = useQuery(paymentsQuery());
   const [date, setDate] = useState(defaultDate);
   const [rows, setRows] = useState<Row[]>([emptyRow()]);
   const [method, setMethod] = useState<PaymentMethod>("cash");
@@ -70,6 +74,10 @@ export function NewSaleDialog({
           cid = c.id;
         } else if (customerId) {
           cid = customerId;
+          const c = customers.find((x) => x.id === customerId);
+          const bal = customerBalances([customerId], creditSales, allPayments)[customerId]?.balance ?? 0;
+          const chk = creditLimitCheck(bal, c?.credit_limit, total);
+          if (!chk.allowed) throw new Error(`${t("limitExceeded")} ${formatMoney(Math.max(0, chk.remaining), lang)}`);
         } else {
           throw new Error(t("customerRequired"));
         }

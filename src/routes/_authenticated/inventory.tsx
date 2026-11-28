@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { stockStatus } from "@/lib/finance";
+import { bulkToRetail, expiryStatus, stockStatus } from "@/lib/finance";
+import { formatDate, todayISO } from "@/lib/format";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import {
   addStock,
@@ -39,7 +40,8 @@ export const Route = createFileRoute("/_authenticated/inventory")({
 const unitKey = (u: string) => `unit_${u}` as DictKey;
 
 function InventoryPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const today = todayISO();
   const qc = useQueryClient();
   const { data = [], isLoading } = useQuery(productsQuery());
   const [editing, setEditing] = useState<Product | null | "new">(null);
@@ -107,6 +109,16 @@ function InventoryPage() {
                     {st !== "ok" ? (
                       <p className="text-[11px] font-semibold text-loss">{t(st === "out" ? "outOfStock" : "lowStock")}</p>
                     ) : null}
+                    {(() => {
+                      const ex = Number(p.stock) > 0 ? expiryStatus(p.expiry_date, today) : "none";
+                      if (ex === "none") return null;
+                      return (
+                        <p className={`text-[11px] ${ex === "ok" ? "text-muted-foreground" : "font-semibold text-loss"}`}>
+                          {ex === "expired" ? t("expired") : ex === "soon" ? t("expiresSoon") : t("expiryDate")} ·{" "}
+                          {formatDate(p.expiry_date as string, lang, { weekday: undefined })}
+                        </p>
+                      );
+                    })()}
                   </div>
                   <Button variant="ghost" size="icon" aria-label={t("restock")} title={t("restock")} onClick={() => setRestocking(p)}>
                     <PackagePlus />
@@ -146,6 +158,8 @@ function ProductDialog({ product, onClose }: { product: Product | null | "new"; 
   const [cost, setCost] = useState("");
   const [alertAt, setAlertAt] = useState("");
   const [start, setStart] = useState("");
+  const [bulkName, setBulkName] = useState("");
+  const [perBulk, setPerBulk] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -155,6 +169,8 @@ function ProductDialog({ product, onClose }: { product: Product | null | "new"; 
     setCost(existing ? String(existing.unit_cost) : "");
     setAlertAt(existing ? String(existing.low_stock_alert) : "");
     setStart("");
+    setBulkName(existing?.bulk_unit_name ?? "");
+    setPerBulk(existing?.units_per_bulk ? String(existing.units_per_bulk) : "");
   }, [open, existing]);
 
   const save = useMutation({
@@ -167,6 +183,8 @@ function ProductDialog({ product, onClose }: { product: Product | null | "new"; 
         unit_price: Number(price) || 0,
         unit_cost: Number(cost) || 0,
         low_stock_alert: Number(alertAt) || 0,
+        bulk_unit_name: bulkName.trim() || null,
+        units_per_bulk: Number(perBulk) > 0 ? Number(perBulk) : null,
       });
     },
     onSuccess: () => {
@@ -222,6 +240,12 @@ function ProductDialog({ product, onClose }: { product: Product | null | "new"; 
             <Field label={t("lowStockAlert")}>
               <Num value={alertAt} onChange={setAlertAt} />
             </Field>
+            <Field label={t("bulkUnitName")}>
+              <Input value={bulkName} onChange={(e) => setBulkName(e.target.value)} />
+            </Field>
+            <Field label={`${t("unitsPerBulk")} (${t(unitKey(unit))})`}>
+              <Num value={perBulk} onChange={setPerBulk} />
+            </Field>
           </div>
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
@@ -243,20 +267,36 @@ function RestockDialog({ product, onClose }: { product: Product | null; onClose:
   const [qty, setQty] = useState("");
   const [cost, setCost] = useState("");
   const [note, setNote] = useState("");
+  const [bulk, setBulk] = useState(false);
+  const [packs, setPacks] = useState("");
+  const [perPack, setPerPack] = useState("");
+  const [packPrice, setPackPrice] = useState("");
+  const [expiry, setExpiry] = useState("");
 
   useEffect(() => {
     if (product) {
       setQty("");
       setCost(String(product.unit_cost));
       setNote("");
+      setBulk(!!product.units_per_bulk);
+      setPacks("");
+      setPerPack(product.units_per_bulk ? String(product.units_per_bulk) : "");
+      setPackPrice("");
+      setExpiry("");
     }
   }, [product]);
+  const conv = bulkToRetail(Number(packs) || 0, Number(perPack) || 0, Number(packPrice) || 0);
 
   const save = useMutation({
     mutationFn: async () => {
-      const n = Number(qty);
+      const n = bulk ? conv.quantity : Number(qty);
       if (!product || !(n > 0)) throw new Error(t("amountRequired"));
-      await addStock(product.id, n, Number(cost) || null, note.trim() || null);
+      const uc = bulk ? conv.unitCost || null : Number(cost) || null;
+      await addStock(product.id, n, uc, note.trim() || null, {
+        expiry_date: expiry || null,
+        bulk_qty: bulk ? Number(packs) : null,
+        bulk_price: bulk ? Number(packPrice) || null : null,
+      });
     },
     onSuccess: () => {
       toast.success(t("stockAdded"));
@@ -281,6 +321,29 @@ function RestockDialog({ product, onClose }: { product: Product | null; onClose:
             save.mutate();
           }}
         >
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={bulk} onChange={(e) => setBulk(e.target.checked)} className="size-4 accent-primary" />
+            {t("buyBulk")}
+          </label>
+          {bulk ? (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label={`${t("bulkCount")}${product?.bulk_unit_name ? ` (${product.bulk_unit_name})` : ""}`}>
+                  <Num value={packs} onChange={setPacks} />
+                </Field>
+                <Field label={`${t("unitsPerBulk")}${product ? ` (${t(unitKey(product.unit))})` : ""}`}>
+                  <Num value={perPack} onChange={setPerPack} />
+                </Field>
+                <Field label={t("pricePerBulk")}>
+                  <Num value={packPrice} onChange={setPackPrice} />
+                </Field>
+              </div>
+              <div className="rounded-xl bg-muted p-3 text-sm">
+                {t("bulkResult")}: <b className="num">{conv.quantity} {product ? t(unitKey(product.unit)) : ""}</b> · {t("costPerUnit")}:{" "}
+                <Money value={conv.unitCost} className="font-semibold" /> · {t("total")}: <Money value={conv.totalCost} className="font-semibold" />
+              </div>
+            </>
+          ) : (
           <div className="grid grid-cols-2 gap-3">
             <Field label={`${t("incomingQty")}${product ? ` (${t(unitKey(product.unit))})` : ""}`}>
               <Num value={qty} onChange={setQty} />
@@ -289,6 +352,10 @@ function RestockDialog({ product, onClose }: { product: Product | null; onClose:
               <Num value={cost} onChange={setCost} />
             </Field>
           </div>
+          )}
+          <Field label={t("expiryDate")}>
+            <Input type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
+          </Field>
           <Field label={t("note")}>
             <Input value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>

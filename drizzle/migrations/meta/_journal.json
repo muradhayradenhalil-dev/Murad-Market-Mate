@@ -29,6 +29,13 @@
       "when": 1795759722913,
       "tag": "0003_bulk_retail_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795859136578,
+      "tag": "0004_customer_credit_limit",
+      "breakpoints": true
     }
   ]
 }

@@ -13,3 +13,5 @@
 - [ ] Equb & loan tracker
 - [ ] Industry presets (café, restaurant, retail)
 - [ ] Manual sync / backup button
+- [x] Bulk-to-retail stock conversion + expiry dates
+- [x] Per-customer credit limits with warnings

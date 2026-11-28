@@ -184,6 +184,14 @@ export function bulkToRetail(packs: number, unitsPerPack: number, pricePerPack: 
   return { quantity, unitCost, totalCost: round2(packs * pricePerPack) };
 }
 
+/** Credit limit check: null/0 limit means unlimited. Allowed when balance + new credit stays within the limit. */
+export function creditLimitCheck(balance: number, limit: number | string | null | undefined, newCredit = 0) {
+  const l = Number(limit) || 0;
+  if (l <= 0) return { hasLimit: false, allowed: true, remaining: Infinity, over: false };
+  const after = round2(balance + newCredit);
+  return { hasLimit: true, allowed: after <= l, remaining: round2(l - balance), over: balance > l };
+}
+
 export type ExpiryStatus = "expired" | "soon" | "ok" | "none";
 /** Expired on or before today; "soon" within the next 7 days. */
 export function expiryStatus(expiry: string | null | undefined, today: string, soonDays = 7): ExpiryStatus {

@@ -128,10 +128,10 @@ export async function createSale(input: {
   return data;
 }
 
-export async function createCustomer(input: { name: string; phone?: string | null; note?: string | null }) {
+export async function createCustomer(input: { name: string; phone?: string | null; note?: string | null; credit_limit?: number | null }) {
   const { data, error } = await supabase
     .from("customers")
-    .insert({ name: input.name, phone: input.phone ?? null, note: input.note ?? null })
+    .insert({ name: input.name, phone: input.phone ?? null, note: input.note ?? null, credit_limit: input.credit_limit ?? null })
     .select()
     .single();
   if (error) throw error;
@@ -161,8 +161,12 @@ export async function saveProduct(input: {
   unit_cost: number;
   low_stock_alert: number;
   starting_stock?: number;
+  bulk_unit_name?: string | null;
+  units_per_bulk?: number | null;
 }) {
   const fields = {
+    bulk_unit_name: input.bulk_unit_name ?? null,
+    units_per_bulk: input.units_per_bulk ?? null,
     name: input.name,
     unit: input.unit,
     unit_price: input.unit_price,
@@ -181,11 +185,35 @@ export async function saveProduct(input: {
   }
 }
 
-export async function addStock(productId: string, quantity: number, unitCost: number | null, note: string | null) {
-  const { error } = await supabase
-    .from("stock_movements")
-    .insert({ product_id: productId, kind: "in", quantity, unit_cost: unitCost, note });
+export async function setCreditLimit(customerId: string, limit: number | null) {
+  const { error } = await supabase.from("customers").update({ credit_limit: limit }).eq("id", customerId);
   if (error) throw error;
+}
+
+export async function addStock(
+  productId: string,
+  quantity: number,
+  unitCost: number | null,
+  note: string | null,
+  extra: { expiry_date?: string | null; bulk_qty?: number | null; bulk_price?: number | null } = {},
+) {
+  const { error } = await supabase.from("stock_movements").insert({
+    product_id: productId,
+    kind: "in",
+    quantity,
+    unit_cost: unitCost,
+    note,
+    expiry_date: extra.expiry_date ?? null,
+    bulk_qty: extra.bulk_qty ?? null,
+    bulk_price: extra.bulk_price ?? null,
+  });
+  if (error) throw error;
+  if (extra.expiry_date) {
+    // Product shows the nearest expiry among stock still on hand: earlier date wins unless stock had run out.
+    const { data: p } = await supabase.from("products").select("expiry_date, stock").eq("id", productId).single();
+    const keepOld = p?.expiry_date && Number(p.stock) - quantity > 0 && p.expiry_date < extra.expiry_date;
+    if (!keepOld) await supabase.from("products").update({ expiry_date: extra.expiry_date }).eq("id", productId);
+  }
   if (unitCost != null && unitCost > 0) {
     const { error: e2 } = await supabase.from("products").update({ unit_cost: unitCost }).eq("id", productId);
     if (e2) throw e2;
