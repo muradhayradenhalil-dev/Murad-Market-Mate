@@ -15,3 +15,4 @@
 - [ ] Manual sync / backup button
 - [x] Bulk-to-retail stock conversion + expiry dates
 - [x] Per-customer credit limits with warnings
+- [ ] Settings page: language, customers table edit, data export/backup
