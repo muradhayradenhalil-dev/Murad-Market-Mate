@@ -35,3 +35,18 @@ describe("expiry", () => {
     expect(expiryStatus(null, "2026-01-10")).toBe("none");
   });
 });
+
+import { batchProfits } from "@/lib/finance";
+describe("profit per batch (FIFO)", () => {
+  it("oldest batch is sold first and profit uses each batch's cost", () => {
+    const r = batchProfits(
+      [
+        { id: "a", quantity: 10, unit_cost: 80, date: "2026-01-01" },
+        { id: "b", quantity: 10, unit_cost: 90, date: "2026-01-05" },
+      ],
+      [{ quantity: 12, unit_price: 100 }],
+    );
+    expect(r[0]).toMatchObject({ sold: 10, left: 0, revenue: 1000, cost: 800, profit: 200 });
+    expect(r[1]).toMatchObject({ sold: 2, left: 8, revenue: 200, cost: 180, profit: 20 });
+  });
+});

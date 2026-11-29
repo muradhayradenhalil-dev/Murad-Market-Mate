@@ -249,3 +249,56 @@ export const accountTxnsQuery = () =>
       return data;
     },
   });
+
+export async function updateCustomer(id: string, fields: { name: string; phone: string | null; credit_limit: number | null }) {
+  const { error } = await supabase.from("customers").update(fields).eq("id", id);
+  if (error) throw error;
+}
+
+const BACKUP_TABLES = [
+  "customers",
+  "sales",
+  "sale_items",
+  "debt_payments",
+  "expenses",
+  "products",
+  "stock_movements",
+  "money_accounts",
+  "account_transactions",
+] as const;
+
+/** Every record the owner has, as one JSON object keyed by table. */
+export async function exportAllData() {
+  const out: Record<string, unknown[]> = {};
+  for (const tbl of BACKUP_TABLES) {
+    const { data, error } = await supabase.from(tbl).select("*").range(0, 49999);
+    if (error) throw error;
+    out[tbl] = data ?? [];
+  }
+  return { exported_at: new Date().toISOString(), ...out };
+}
+
+export const productBatchesQuery = (productId: string) =>
+  queryOptions({
+    queryKey: ["product_batches", productId],
+    queryFn: async () => {
+      const [ins, items] = await Promise.all([
+        supabase
+          .from("stock_movements")
+          .select("*")
+          .eq("product_id", productId)
+          .eq("kind", "in")
+          .order("moved_on")
+          .order("created_at"),
+        supabase
+          .from("sale_items")
+          .select("quantity, unit_price, created_at, sales(sale_date)")
+          .eq("product_id", productId)
+          .order("created_at")
+          .range(0, 9999),
+      ]);
+      if (ins.error) throw ins.error;
+      if (items.error) throw items.error;
+      return { batches: ins.data, sales: items.data };
+    },
+  });

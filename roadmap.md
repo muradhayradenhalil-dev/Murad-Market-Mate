@@ -12,7 +12,8 @@
 - [x] Credit reminders: tap-to-send SMS / Telegram with balance
 - [ ] Equb & loan tracker
 - [ ] Industry presets (café, restaurant, retail)
-- [ ] Manual sync / backup button
+- [x] Manual sync / backup button (Settings)
 - [x] Bulk-to-retail stock conversion + expiry dates
 - [x] Per-customer credit limits with warnings
-- [ ] Settings page: language, customers table edit, data export/backup
+- [x] Settings page: language, customers table edit, data export/backup
+- [x] Profit per stock batch (FIFO)

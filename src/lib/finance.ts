@@ -201,3 +201,45 @@ export function expiryStatus(expiry: string | null | undefined, today: string, s
   if (days <= soonDays) return "soon";
   return "ok";
 }
+
+export type BatchIn = { id: string; quantity: number | string; unit_cost: number | string | null; date: string; expiry_date?: string | null };
+export type BatchSale = { quantity: number | string; unit_price: number | string };
+export type BatchProfit = { id: string; date: string; expiry_date: string | null; received: number; sold: number; left: number; unitCost: number; revenue: number; cost: number; profit: number };
+
+/**
+ * Profit per delivery batch, first-in first-out: sales (in time order) use up the oldest batch first.
+ * Revenue = sold qty × that sale's price; cost = sold qty × the batch's cost per unit.
+ */
+export function batchProfits(batches: BatchIn[], sales: BatchSale[]): BatchProfit[] {
+  const rows = batches.map((b) => ({
+    id: b.id,
+    date: b.date,
+    expiry_date: b.expiry_date ?? null,
+    received: num(b.quantity),
+    sold: 0,
+    left: num(b.quantity),
+    unitCost: num(b.unit_cost ?? 0),
+    revenue: 0,
+    cost: 0,
+    profit: 0,
+  }));
+  let i = 0;
+  for (const s of sales) {
+    let q = num(s.quantity);
+    const price = num(s.unit_price);
+    while (q > 1e-9 && i < rows.length) {
+      const r = rows[i]!;
+      const take = Math.min(q, r.left);
+      r.sold += take;
+      r.left -= take;
+      r.revenue += take * price;
+      q -= take;
+      if (r.left <= 1e-9) i++;
+    }
+  }
+  return rows.map((r) => {
+    const cost = round2(r.sold * r.unitCost);
+    const revenue = round2(r.revenue);
+    return { ...r, sold: round2(r.sold), left: round2(r.left), revenue, cost, profit: round2(revenue - cost) };
+  });
+}

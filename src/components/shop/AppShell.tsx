@@ -1,13 +1,13 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { CreditCard, LayoutDashboard, LogOut, Wallet, Package, ReceiptText, ShoppingBasket } from "lucide-react";
+import { CreditCard, LayoutDashboard, LogOut, Wallet, Package, ReceiptText, Settings, ShoppingBasket } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { LanguageToggle } from "./LanguageToggle";
 
-const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts"; key: DictKey; icon: typeof LayoutDashboard }[] = [
+const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/settings"; key: DictKey; icon: typeof LayoutDashboard }[] = [
   { to: "/dashboard", key: "dashboard", icon: LayoutDashboard },
   { to: "/sales", key: "sales", icon: ShoppingBasket },
   { to: "/inventory", key: "inventory", icon: Package },
@@ -56,6 +56,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <Button asChild variant="ghost" size="icon" aria-label={t("settings")} title={t("settings")}>
+              <Link to="/settings">
+                <Settings />
+              </Link>
+            </Button>
             <LanguageToggle />
             <Button variant="ghost" size="icon" onClick={signOut} aria-label={t("signOut")} title={t("signOut")}>
               <LogOut />

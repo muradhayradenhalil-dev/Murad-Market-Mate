@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PackagePlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { BarChart3, PackagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
@@ -10,13 +10,14 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { bulkToRetail, expiryStatus, stockStatus } from "@/lib/finance";
+import { batchProfits, bulkToRetail, expiryStatus, stockStatus } from "@/lib/finance";
 import { formatDate, todayISO } from "@/lib/format";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import {
   addStock,
   deleteRow,
   PRODUCT_UNITS,
+  productBatchesQuery,
   productsQuery,
   saveProduct,
   type Product,
@@ -46,6 +47,7 @@ function InventoryPage() {
   const { data = [], isLoading } = useQuery(productsQuery());
   const [editing, setEditing] = useState<Product | null | "new">(null);
   const [restocking, setRestocking] = useState<Product | null>(null);
+  const [batchesOf, setBatchesOf] = useState<Product | null>(null);
   const [q, setQ] = useState("");
 
   const list = data.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()));
@@ -120,6 +122,9 @@ function InventoryPage() {
                       );
                     })()}
                   </div>
+                  <Button variant="ghost" size="icon" aria-label={t("batchProfit")} title={t("batchProfit")} onClick={() => setBatchesOf(p)}>
+                    <BarChart3 />
+                  </Button>
                   <Button variant="ghost" size="icon" aria-label={t("restock")} title={t("restock")} onClick={() => setRestocking(p)}>
                     <PackagePlus />
                   </Button>
@@ -143,6 +148,7 @@ function InventoryPage() {
 
       <ProductDialog product={editing} onClose={() => setEditing(null)} />
       <RestockDialog product={restocking} onClose={() => setRestocking(null)} />
+      <BatchDialog product={batchesOf} onClose={() => setBatchesOf(null)} />
     </div>
   );
 }
@@ -393,5 +399,53 @@ function Num({ value, onChange }: { value: string; onChange: (v: string) => void
       onChange={(e) => onChange(e.target.value)}
       className="num"
     />
+  );
+}
+
+function BatchDialog({ product, onClose }: { product: Product | null; onClose: () => void }) {
+  const { t, lang } = useI18n();
+  const { data } = useQuery({ ...productBatchesQuery(product?.id ?? ""), enabled: !!product });
+  const rows = data
+    ? batchProfits(
+        data.batches.map((b) => ({ id: b.id, quantity: b.quantity, unit_cost: b.unit_cost, date: b.moved_on, expiry_date: b.expiry_date })),
+        data.sales,
+      )
+    : [];
+  const u = product ? t(unitKey(product.unit)) : "";
+  return (
+    <Dialog open={product !== null} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="font-display text-xl">
+            {t("batchProfit")} · {product?.name}
+          </DialogTitle>
+        </DialogHeader>
+        {!data ? (
+          <p className="text-sm text-muted-foreground">{t("loading")}</p>
+        ) : rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("noBatches")}</p>
+        ) : (
+          <ul className="space-y-2">
+            {rows.map((r) => (
+              <li key={r.id} className="rounded-xl border bg-card p-3 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">{formatDate(r.date, lang)}</span>
+                  <Money value={r.profit} signed className="font-display font-bold" />
+                </div>
+                <p className="num mt-1 text-xs text-muted-foreground">
+                  {t("batchReceived")} {r.received} {u} · {t("batchSold")} {r.sold} · {t("batchLeft")} {r.left} · {t("costPerUnit")}{" "}
+                  <Money value={r.unitCost} />
+                </p>
+                {r.expiry_date ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t("expiryDate")}: {formatDate(r.expiry_date, lang, { weekday: undefined })}
+                  </p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
