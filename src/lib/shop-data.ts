@@ -147,9 +147,7 @@ export const productsQuery = () =>
   queryOptions({
     queryKey: ["products"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("products").select("*").order("name");
-      if (error) throw error;
-      return data;
+      return fetchAll<Product>((from, to) => supabase.from("products").select("*").order("name").range(from, to));
     },
   });
 
@@ -163,11 +161,13 @@ export async function saveProduct(input: {
   starting_stock?: number;
   bulk_unit_name?: string | null;
   units_per_bulk?: number | null;
+  category?: string | null;
 }) {
   const fields = {
     bulk_unit_name: input.bulk_unit_name ?? null,
     units_per_bulk: input.units_per_bulk ?? null,
     name: input.name,
+    category: input.category?.trim() || null,
     unit: input.unit,
     unit_price: input.unit_price,
     unit_cost: input.unit_cost,
@@ -301,4 +301,34 @@ export const productBatchesQuery = (productId: string) =>
       if (items.error) throw items.error;
       return { batches: ins.data, sales: items.data };
     },
+  });
+
+/** Reads every row page by page (1,000 at a time) so lists never stop at a row limit. */
+export async function fetchAll<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
+): Promise<T[]> {
+  const size = 1000;
+  const out: T[] = [];
+  for (let from = 0; ; from += size) {
+    const { data, error } = await page(from, from + size - 1);
+    if (error) throw error;
+    const rows = (data ?? []) as T[];
+    out.push(...rows);
+    if (rows.length < size) return out;
+  }
+}
+
+export type CategorySaleRow = { product_id: string | null; quantity: number; unit_price: number; unit_cost: number; sales: { payment_method: string } | null };
+export const productSalesQuery = () =>
+  queryOptions({
+    queryKey: ["sales", "by_product"],
+    queryFn: () =>
+      fetchAll<CategorySaleRow>((from, to) =>
+        supabase
+          .from("sale_items")
+          .select("product_id, quantity, unit_price, unit_cost, sales(payment_method)")
+          .not("product_id", "is", null)
+          .order("created_at")
+          .range(from, to),
+      ),
   });

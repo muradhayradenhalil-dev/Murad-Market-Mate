@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { batchProfits, bulkToRetail, expiryStatus, stockStatus } from "@/lib/finance";
+import { categoryReport, PAYMENT_METHODS, batchProfits, bulkToRetail, expiryStatus, stockStatus } from "@/lib/finance";
 import { formatDate, todayISO } from "@/lib/format";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import {
@@ -19,6 +19,7 @@ import {
   PRODUCT_UNITS,
   productBatchesQuery,
   productsQuery,
+  productSalesQuery,
   saveProduct,
   type Product,
   type ProductUnit,
@@ -49,8 +50,17 @@ function InventoryPage() {
   const [restocking, setRestocking] = useState<Product | null>(null);
   const [batchesOf, setBatchesOf] = useState<Product | null>(null);
   const [q, setQ] = useState("");
+  const [cat, setCat] = useState<string | null>(null);
+  const { data: soldItems = [] } = useQuery(productSalesQuery());
+  const report = categoryReport(
+    data,
+    soldItems.map((i) => ({ ...i, payment_method: i.sales?.payment_method ?? "" })),
+  );
+  const catName = (c: string) => c || t("uncategorized");
 
-  const list = data.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const list = data.filter(
+    (p) => p.name.toLowerCase().includes(q.trim().toLowerCase()) && (cat === null || (p.category?.trim() || "") === cat),
+  );
   const value = data.reduce((s, p) => s + Math.max(Number(p.stock), 0) * Number(p.unit_cost), 0);
   const lowCount = data.filter((p) => stockStatus(p.stock, p.low_stock_alert) !== "ok").length;
 
@@ -85,6 +95,37 @@ function InventoryPage() {
         </div>
       </section>
 
+      {report.length > 0 && data.length > 0 ? (
+        <section className="mt-4">
+          <h2 className="mb-2 font-display text-lg font-bold">{t("categoryReport")}</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {report.map((r) => (
+              <button
+                type="button"
+                key={r.category}
+                onClick={() => setCat(cat === r.category ? null : r.category)}
+                className={`rounded-xl border bg-card p-4 text-left shadow-soft ${cat === r.category ? "ring-2 ring-primary" : ""}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="min-w-0 truncate font-semibold">{catName(r.category)}</p>
+                  <span className="shrink-0 text-xs text-muted-foreground">{r.productCount} {t("products")}</span>
+                </div>
+                <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                  <div><dt className="text-muted-foreground">{t("sales")}</dt><dd><Money value={r.revenue} className="font-bold" /></dd></div>
+                  <div><dt className="text-muted-foreground">{t("stockValue")}</dt><dd><Money value={r.stockValue} className="font-bold" /></dd></div>
+                  <div><dt className="text-muted-foreground">{t("profitLoss")}</dt><dd><Money value={r.profit} signed className={`font-bold ${r.profit < 0 ? "text-loss" : ""}`} /></dd></div>
+                </dl>
+                <p className="mt-2 flex flex-wrap gap-x-3 text-[11px] text-muted-foreground">
+                  {PAYMENT_METHODS.map((m) => (
+                    <span key={m}>{t(m as DictKey)}: <Money value={r.byMethod[m]} /></span>
+                  ))}
+                </p>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {data.length > 0 ? (
         <Input className="mt-4 bg-card" placeholder={t("searchProducts")} value={q} onChange={(e) => setQ(e.target.value)} />
       ) : null}
@@ -100,6 +141,7 @@ function InventoryPage() {
                 <li key={p.id} className="flex items-center gap-2 p-4">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{p.name}</p>
+                    {p.category ? <p className="truncate text-[11px] text-muted-foreground">{p.category}</p> : null}
                     <p className="text-xs text-muted-foreground">
                       <Money value={Number(p.unit_price)} /> / {t(unitKey(p.unit))}
                     </p>
@@ -166,6 +208,9 @@ function ProductDialog({ product, onClose }: { product: Product | null | "new"; 
   const [start, setStart] = useState("");
   const [bulkName, setBulkName] = useState("");
   const [perBulk, setPerBulk] = useState("");
+  const [category, setCategory] = useState("");
+  const { data: allProducts = [] } = useQuery(productsQuery());
+  const knownCats = [...new Set(allProducts.map((p) => p.category?.trim()).filter(Boolean))] as string[];
 
   useEffect(() => {
     if (!open) return;
@@ -175,6 +220,7 @@ function ProductDialog({ product, onClose }: { product: Product | null | "new"; 
     setCost(existing ? String(existing.unit_cost) : "");
     setAlertAt(existing ? String(existing.low_stock_alert) : "");
     setStart("");
+    setCategory(existing?.category ?? "");
     setBulkName(existing?.bulk_unit_name ?? "");
     setPerBulk(existing?.units_per_bulk ? String(existing.units_per_bulk) : "");
   }, [open, existing]);
@@ -185,6 +231,7 @@ function ProductDialog({ product, onClose }: { product: Product | null | "new"; 
       await saveProduct({
         ...(existing ? { id: existing.id } : { starting_stock: Number(start) || 0 }),
         name: name.trim(),
+        category,
         unit,
         unit_price: Number(price) || 0,
         unit_cost: Number(cost) || 0,
@@ -216,6 +263,14 @@ function ProductDialog({ product, onClose }: { product: Product | null | "new"; 
         >
           <Field label={t("productName")}>
             <Input value={name} onChange={(e) => setName(e.target.value)} required />
+          </Field>
+          <Field label={t("productCategory")}>
+            <Input list="product-categories" value={category} onChange={(e) => setCategory(e.target.value)} />
+            <datalist id="product-categories">
+              {knownCats.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
           </Field>
           <Field label={t("unit")}>
             <Select value={unit} onValueChange={(v) => setUnit(v as ProductUnit)}>

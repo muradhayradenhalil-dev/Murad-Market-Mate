@@ -189,6 +189,7 @@ export type Database = {
       products: {
         Row: {
           bulk_unit_name: string | null
+          category: string | null
           created_at: string
           expiry_date: string | null
           id: string
@@ -203,6 +204,7 @@ export type Database = {
         }
         Insert: {
           bulk_unit_name?: string | null
+          category?: string | null
           created_at?: string
           expiry_date?: string | null
           id?: string
@@ -217,6 +219,7 @@ export type Database = {
         }
         Update: {
           bulk_unit_name?: string | null
+          category?: string | null
           created_at?: string
           expiry_date?: string | null
           id?: string

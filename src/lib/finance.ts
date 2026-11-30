@@ -243,3 +243,51 @@ export function batchProfits(batches: BatchIn[], sales: BatchSale[]): BatchProfi
     return { ...r, sold: round2(r.sold), left: round2(r.left), revenue, cost, profit: round2(revenue - cost) };
   });
 }
+
+export type CategoryRow = {
+  category: string;
+  productCount: number;
+  stockValue: number;
+  revenue: number;
+  cost: number;
+  profit: number;
+  byMethod: Record<PaymentMethod, number>;
+};
+/**
+ * Per-category totals. Sales are linked to a category through the product they were sold as;
+ * profit = revenue − cost of the items sold (negative = loss); stock value = remaining stock × cost.
+ * Products with no category are grouped under "".
+ */
+export function categoryReport(
+  products: { id: string; category: string | null; stock: number | string; unit_cost: number | string }[],
+  items: { product_id: string | null; quantity: number | string; unit_price: number | string; unit_cost: number | string; payment_method: string }[],
+): CategoryRow[] {
+  const map = new Map<string, CategoryRow>();
+  const catOf = new Map<string, string>();
+  const row = (c: string) => {
+    let r = map.get(c);
+    if (!r) {
+      r = { category: c, productCount: 0, stockValue: 0, revenue: 0, cost: 0, profit: 0, byMethod: { cash: 0, telebirr: 0, bank: 0, credit: 0 } };
+      map.set(c, r);
+    }
+    return r;
+  };
+  for (const p of products) {
+    const c = p.category?.trim() || "";
+    catOf.set(p.id, c);
+    const r = row(c);
+    r.productCount++;
+    r.stockValue = round2(r.stockValue + Math.max(num(p.stock), 0) * num(p.unit_cost));
+  }
+  for (const i of items) {
+    if (!i.product_id || !catOf.has(i.product_id)) continue;
+    const r = row(catOf.get(i.product_id)!);
+    const rev = num(i.quantity) * num(i.unit_price);
+    r.revenue = round2(r.revenue + rev);
+    r.cost = round2(r.cost + num(i.quantity) * num(i.unit_cost));
+    const m = i.payment_method as PaymentMethod;
+    if (m in r.byMethod) r.byMethod[m] = round2(r.byMethod[m] + rev);
+  }
+  const out = [...map.values()].map((r) => ({ ...r, profit: round2(r.revenue - r.cost) }));
+  return out.sort((a, b) => (a.category === "" ? 1 : b.category === "" ? -1 : a.category.localeCompare(b.category)));
+}

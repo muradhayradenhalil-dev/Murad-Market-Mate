@@ -36,6 +36,13 @@
       "when": 1795859136578,
       "tag": "0004_customer_credit_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796063696162,
+      "tag": "0005_product_category",
+      "breakpoints": true
     }
   ]
 }

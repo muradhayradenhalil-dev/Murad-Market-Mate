@@ -17,3 +17,4 @@
 - [x] Per-customer credit limits with warnings
 - [x] Settings page: language, customers table edit, data export/backup
 - [x] Profit per stock batch (FIFO)
+- [x] Product categories with per-category sales, stock, profit and payment methods
