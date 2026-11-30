@@ -162,12 +162,14 @@ export async function saveProduct(input: {
   bulk_unit_name?: string | null;
   units_per_bulk?: number | null;
   category?: string | null;
+  barcode?: string | null;
 }) {
   const fields = {
     bulk_unit_name: input.bulk_unit_name ?? null,
     units_per_bulk: input.units_per_bulk ?? null,
     name: input.name,
     category: input.category?.trim() || null,
+    barcode: input.barcode?.trim() || null,
     unit: input.unit,
     unit_price: input.unit_price,
     unit_cost: input.unit_cost,

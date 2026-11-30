@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, PackagePlus, Pencil, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { BarChart3, PackagePlus, Pencil, Plus, Printer, ScanLine, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { BarcodeScanner } from "@/components/shop/BarcodeScanner";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
 import { Money } from "@/components/shop/Money";
@@ -51,6 +52,23 @@ function InventoryPage() {
   const [batchesOf, setBatchesOf] = useState<Product | null>(null);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [newCode, setNewCode] = useState("");
+  const onScan = useCallback(
+    (code: string) => {
+      setScanning(false);
+      const hit = data.find((p) => p.barcode === code);
+      if (hit) {
+        setQ(code);
+        setRestocking(hit);
+      } else {
+        toast(t("scanNewProduct"));
+        setNewCode(code);
+        setEditing("new");
+      }
+    },
+    [data, t],
+  );
   const { data: soldItems = [] } = useQuery(productSalesQuery());
   const report = categoryReport(
     data,
@@ -59,7 +77,9 @@ function InventoryPage() {
   const catName = (c: string) => c || t("uncategorized");
 
   const list = data.filter(
-    (p) => p.name.toLowerCase().includes(q.trim().toLowerCase()) && (cat === null || (p.category?.trim() || "") === cat),
+    (p) =>
+      (p.name.toLowerCase().includes(q.trim().toLowerCase()) || (!!q.trim() && p.barcode === q.trim())) &&
+      (cat === null || (p.category?.trim() || "") === cat),
   );
   const value = data.reduce((s, p) => s + Math.max(Number(p.stock), 0) * Number(p.unit_cost), 0);
   const lowCount = data.filter((p) => stockStatus(p.stock, p.low_stock_alert) !== "ok").length;
@@ -78,9 +98,17 @@ function InventoryPage() {
       <PageHeader
         title={t("inventory")}
         action={
-          <Button variant="hero" onClick={() => setEditing("new")}>
-            <Plus /> {t("newProduct")}
-          </Button>
+          <div className="flex gap-2 print:hidden">
+            <Button variant="outline" onClick={() => window.print()}>
+              <Printer /> {t("printStock")}
+            </Button>
+            <Button variant="outline" onClick={() => setScanning(true)}>
+              <ScanLine /> {t("scanBarcode")}
+            </Button>
+            <Button variant="hero" onClick={() => { setNewCode(""); setEditing("new"); }}>
+              <Plus /> {t("newProduct")}
+            </Button>
+          </div>
         }
       />
 
@@ -96,7 +124,7 @@ function InventoryPage() {
       </section>
 
       {report.length > 0 && data.length > 0 ? (
-        <section className="mt-4">
+        <section className="mt-4 print:hidden">
           <h2 className="mb-2 font-display text-lg font-bold">{t("categoryReport")}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {report.map((r) => (
@@ -127,7 +155,7 @@ function InventoryPage() {
       ) : null}
 
       {data.length > 0 ? (
-        <Input className="mt-4 bg-card" placeholder={t("searchProducts")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <Input className="mt-4 bg-card print:hidden" placeholder={t("searchProducts")} value={q} onChange={(e) => setQ(e.target.value)} />
       ) : null}
 
       <div className="mt-4 overflow-hidden rounded-2xl border bg-card shadow-soft">
@@ -164,6 +192,7 @@ function InventoryPage() {
                       );
                     })()}
                   </div>
+                  <div className="flex print:hidden">
                   <Button variant="ghost" size="icon" aria-label={t("batchProfit")} title={t("batchProfit")} onClick={() => setBatchesOf(p)}>
                     <BarChart3 />
                   </Button>
@@ -181,6 +210,7 @@ function InventoryPage() {
                   >
                     <Trash2 />
                   </Button>
+                  </div>
                 </li>
               );
             })}
@@ -188,14 +218,15 @@ function InventoryPage() {
         )}
       </div>
 
-      <ProductDialog product={editing} onClose={() => setEditing(null)} />
+      <ProductDialog product={editing} initialBarcode={newCode} onClose={() => setEditing(null)} />
+      <BarcodeScanner open={scanning} onClose={() => setScanning(false)} onResult={onScan} />
       <RestockDialog product={restocking} onClose={() => setRestocking(null)} />
       <BatchDialog product={batchesOf} onClose={() => setBatchesOf(null)} />
     </div>
   );
 }
 
-function ProductDialog({ product, onClose }: { product: Product | null | "new"; onClose: () => void }) {
+function ProductDialog({ product, initialBarcode, onClose }: { product: Product | null | "new"; initialBarcode: string; onClose: () => void }) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const open = product !== null;
@@ -209,6 +240,9 @@ function ProductDialog({ product, onClose }: { product: Product | null | "new"; 
   const [bulkName, setBulkName] = useState("");
   const [perBulk, setPerBulk] = useState("");
   const [category, setCategory] = useState("");
+  const [barcode, setBarcode] = useState("");
+  const [scan, setScan] = useState(false);
+  const onCode = useCallback((c: string) => { setBarcode(c); setScan(false); }, []);
   const { data: allProducts = [] } = useQuery(productsQuery());
   const knownCats = [...new Set(allProducts.map((p) => p.category?.trim()).filter(Boolean))] as string[];
 
@@ -221,9 +255,10 @@ function ProductDialog({ product, onClose }: { product: Product | null | "new"; 
     setAlertAt(existing ? String(existing.low_stock_alert) : "");
     setStart("");
     setCategory(existing?.category ?? "");
+    setBarcode(existing?.barcode ?? initialBarcode);
     setBulkName(existing?.bulk_unit_name ?? "");
     setPerBulk(existing?.units_per_bulk ? String(existing.units_per_bulk) : "");
-  }, [open, existing]);
+  }, [open, existing, initialBarcode]);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -232,6 +267,7 @@ function ProductDialog({ product, onClose }: { product: Product | null | "new"; 
         ...(existing ? { id: existing.id } : { starting_stock: Number(start) || 0 }),
         name: name.trim(),
         category,
+        barcode,
         unit,
         unit_price: Number(price) || 0,
         unit_cost: Number(cost) || 0,
@@ -271,6 +307,15 @@ function ProductDialog({ product, onClose }: { product: Product | null | "new"; 
                 <option key={c} value={c} />
               ))}
             </datalist>
+          </Field>
+          <Field label={t("barcode")}>
+            <div className="flex gap-2">
+              <Input value={barcode} onChange={(e) => setBarcode(e.target.value)} />
+              <Button type="button" variant="outline" size="icon" aria-label={t("scanBarcode")} onClick={() => setScan(true)}>
+                <ScanLine />
+              </Button>
+            </div>
+            <BarcodeScanner open={scan} onClose={() => setScan(false)} onResult={onCode} />
           </Field>
           <Field label={t("unit")}>
             <Select value={unit} onValueChange={(v) => setUnit(v as ProductUnit)}>

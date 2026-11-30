@@ -36,3 +36,4 @@ use the editor.
 - All user-facing text goes through `src/lib/i18n.tsx` (English + Amharic dictionaries share one key set). Why: the app must stay fully bilingual.
 - Product stock changes only through `stock_movements` rows (a trigger updates `products.stock`; `create_sale` inserts sale deductions). Why: one auditable history and stock returns when a sale is deleted.
 - Category reports use `categoryReport` in finance.ts; large lists load through `fetchAll` (paged 1,000 rows) in shop-data.ts. Why: no silent row limits as inventory grows.
+- Barcode scanning uses `@zxing/browser`, imported dynamically inside `BarcodeScanner` (camera only in the browser). Why: works on iOS Safari, where the native BarcodeDetector is missing.

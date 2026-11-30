@@ -188,6 +188,7 @@ export type Database = {
       }
       products: {
         Row: {
+          barcode: string | null
           bulk_unit_name: string | null
           category: string | null
           created_at: string
@@ -203,6 +204,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          barcode?: string | null
           bulk_unit_name?: string | null
           category?: string | null
           created_at?: string
@@ -218,6 +220,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          barcode?: string | null
           bulk_unit_name?: string | null
           category?: string | null
           created_at?: string

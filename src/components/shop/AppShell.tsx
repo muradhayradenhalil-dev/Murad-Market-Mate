@@ -30,8 +30,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen pb-24 md:pb-10">
-      <div className="tibeb" aria-hidden />
-      <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
+      <div className="tibeb print:hidden" aria-hidden />
+      <header className="sticky top-0 z-30 print:hidden border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <Link to="/dashboard" className="flex items-center gap-2.5">
             <span className="flex size-9 items-center justify-center rounded-xl surface-hero font-display text-lg font-bold">
@@ -71,7 +71,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{children}</main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t bg-card/95 backdrop-blur md:hidden">
         <div className="mx-auto grid max-w-lg grid-cols-6">
           {NAV.map((n) => (
             <Link
