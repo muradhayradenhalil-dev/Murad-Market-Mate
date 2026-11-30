@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { CreditCard, LayoutDashboard, LogOut, Wallet, Package, ReceiptText, Settings, ShoppingBasket, Truck } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { shopProfileQuery } from "@/lib/shop-data";
+import { CreditCard, LayoutDashboard, LogOut, Wallet, Package, PiggyBank, ReceiptText, Settings, ShoppingBasket, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +9,7 @@ import { useI18n, type DictKey } from "@/lib/i18n";
 import { canOpen, type ShopRole } from "@/lib/roles";
 import { LanguageToggle } from "./LanguageToggle";
 
-const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/settings"; key: DictKey; icon: typeof LayoutDashboard }[] = [
+const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/equb" | "/settings"; key: DictKey; icon: typeof LayoutDashboard }[] = [
   { to: "/dashboard", key: "dashboard", icon: LayoutDashboard },
   { to: "/sales", key: "sales", icon: ShoppingBasket },
   { to: "/inventory", key: "inventory", icon: Package },
@@ -16,6 +17,7 @@ const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses
   { to: "/expenses", key: "expenses", icon: ReceiptText },
   { to: "/accounts", key: "accounts", icon: Wallet },
   { to: "/suppliers", key: "suppliers", icon: Truck },
+  { to: "/equb", key: "equb", icon: PiggyBank },
 ];
 
 export function AppShell({ children, role }: { children: ReactNode; role: ShopRole }) {
@@ -23,6 +25,9 @@ export function AppShell({ children, role }: { children: ReactNode; role: ShopRo
   const nav = NAV.filter((n) => canOpen(role, n.to));
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { data: shop } = useQuery(shopProfileQuery());
+  const profile = shop?.profile;
+  const logoUrl = shop?.logoUrl;
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -37,11 +42,15 @@ export function AppShell({ children, role }: { children: ReactNode; role: ShopRo
       <header className="sticky top-0 z-30 print:hidden border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <Link to={nav[0]?.to ?? "/sales"} className="flex items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center rounded-xl surface-hero font-display text-lg font-bold">
-              ሙ
-            </span>
+            {logoUrl ? (
+              <img src={logoUrl} alt="" className="size-9 rounded-xl object-cover" />
+            ) : (
+              <span className="flex size-9 items-center justify-center rounded-xl surface-hero font-display text-lg font-bold">
+                ሙ
+              </span>
+            )}
             <span className="leading-tight">
-              <span className="block font-display text-lg font-bold">{t("shopName")}</span>
+              <span className="block font-display text-lg font-bold">{profile?.store_name || t("shopName")}</span>
               <span className="hidden text-xs text-muted-foreground sm:block">{t("tagline")}</span>
             </span>
           </Link>

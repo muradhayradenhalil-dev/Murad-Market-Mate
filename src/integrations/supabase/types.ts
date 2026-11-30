@@ -126,6 +126,83 @@ export type Database = {
           },
         ]
       }
+      equb_entries: {
+        Row: {
+          amount: number
+          created_at: string
+          entry_date: string
+          group_id: string
+          id: string
+          kind: string
+          note: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          entry_date?: string
+          group_id: string
+          id?: string
+          kind: string
+          note?: string | null
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          entry_date?: string
+          group_id?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equb_entries_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "equb_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      equb_groups: {
+        Row: {
+          contribution: number
+          created_at: string
+          frequency: string
+          id: string
+          members: number
+          name: string
+          note: string | null
+          start_date: string
+          user_id: string
+        }
+        Insert: {
+          contribution?: number
+          created_at?: string
+          frequency?: string
+          id?: string
+          members?: number
+          name: string
+          note?: string | null
+          start_date?: string
+          user_id?: string
+        }
+        Update: {
+          contribution?: number
+          created_at?: string
+          frequency?: string
+          id?: string
+          members?: number
+          name?: string
+          note?: string | null
+          start_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       expenses: {
         Row: {
           amount: number
@@ -356,6 +433,39 @@ export type Database = {
           member_id?: string | null
           owner_id?: string
           role?: string
+        }
+        Relationships: []
+      }
+      shop_profile: {
+        Row: {
+          address: string | null
+          logo_path: string | null
+          owner_id: string
+          phone: string | null
+          receipt_footer: string | null
+          store_name: string | null
+          tin: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          logo_path?: string | null
+          owner_id?: string
+          phone?: string | null
+          receipt_footer?: string | null
+          store_name?: string | null
+          tin?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          logo_path?: string | null
+          owner_id?: string
+          phone?: string | null
+          receipt_footer?: string | null
+          store_name?: string | null
+          tin?: string | null
+          updated_at?: string
         }
         Relationships: []
       }

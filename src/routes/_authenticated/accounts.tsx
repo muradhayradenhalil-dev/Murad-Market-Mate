@@ -242,7 +242,7 @@ function AccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
           </div>
           <div className="space-y-2">
             <Label>{t("accountKind")}</Label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {ACCOUNT_KINDS.map((k) => (
                 <button
                   key={k}

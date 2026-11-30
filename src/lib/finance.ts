@@ -305,3 +305,31 @@ export function supplierBalances(entries: SupplierEntryLike[]) {
   }
   return out;
 }
+
+export type EqubEntryLike = { group_id: string; kind: string; amount: number | string };
+/**
+ * Equb (ROSCA) per group: paid in = all contributions, received = payouts taken,
+ * pot = contribution × members (one round's payout), net = received − paid in
+ * (positive = the shop has taken more than it has put in, i.e. still owes future contributions).
+ */
+export function equbSummary(group: { id: string; contribution: number | string; members: number | string }, entries: EqubEntryLike[]) {
+  let paid = 0;
+  let received = 0;
+  let rounds = 0;
+  for (const e of entries) {
+    if (e.group_id !== group.id) continue;
+    if (e.kind === "contribution") { paid += num(e.amount); rounds++; }
+    else if (e.kind === "payout") received += num(e.amount);
+  }
+  const members = Math.max(1, Math.floor(num(group.members)));
+  const pot = round2(num(group.contribution) * members);
+  const totalDue = pot; // one contribution per round, `members` rounds
+  return {
+    paid: round2(paid),
+    received: round2(received),
+    rounds,
+    pot,
+    remainingToPay: round2(Math.max(totalDue - paid, 0)),
+    net: round2(received - paid),
+  };
+}

@@ -15,13 +15,15 @@ export const methodIcon = {
   telebirr: Smartphone,
   bank: Landmark,
   credit: CreditCard,
+  card: CreditCard,
 } as const;
 
-export const methodBg: Record<PaymentMethod, string> = {
+export const methodBg: Record<PaymentMethod | "card", string> = {
   cash: "bg-cash",
   telebirr: "bg-telebirr",
   bank: "bg-bank",
   credit: "bg-credit",
+  card: "bg-primary",
 };
 
 export const methodText: Record<PaymentMethod, string> = {

@@ -64,6 +64,13 @@
       "when": 1796067882323,
       "tag": "0008_staff_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796069712510,
+      "tag": "0009_shop_profile_equb_cards",
+      "breakpoints": true
     }
   ]
 }

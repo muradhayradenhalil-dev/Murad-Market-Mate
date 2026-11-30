@@ -138,7 +138,7 @@ export async function createCustomer(input: { name: string; phone?: string | nul
   return data;
 }
 
-export async function deleteRow(table: "sales" | "expenses" | "debt_payments" | "customers" | "products" | "suppliers" | "supplier_entries" | "shop_members", id: string) {
+export async function deleteRow(table: "sales" | "expenses" | "debt_payments" | "customers" | "products" | "suppliers" | "supplier_entries" | "shop_members" | "equb_groups" | "equb_entries", id: string) {
   const { error } = await supabase.from(table).delete().eq("id", id);
   if (error) throw error;
 }
@@ -224,8 +224,8 @@ export async function addStock(
 
 export type MoneyAccount = Tables["money_accounts"]["Row"];
 export type AccountTxn = Tables["account_transactions"]["Row"];
-export type AccountKind = "bank" | "telebirr" | "cash";
-export const ACCOUNT_KINDS: AccountKind[] = ["bank", "telebirr", "cash"];
+export type AccountKind = "bank" | "telebirr" | "cash" | "card";
+export const ACCOUNT_KINDS: AccountKind[] = ["bank", "telebirr", "cash", "card"];
 
 export const moneyAccountsQuery = () =>
   queryOptions({
@@ -386,4 +386,61 @@ export const staffQuery = () =>
       if (error) throw error;
       return data;
     },
+  });
+
+export type ShopProfile = Tables["shop_profile"]["Row"];
+/** Store details for receipts plus a short-lived URL for the logo (bucket is private). */
+export const shopProfileQuery = () =>
+  queryOptions({
+    queryKey: ["shop_profile"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("shop_profile").select("*").maybeSingle();
+      if (error) throw error;
+      let logoUrl: string | null = null;
+      if (data?.logo_path) {
+        const { data: signed } = await supabase.storage.from("shop-logos").createSignedUrl(data.logo_path, 60 * 60 * 12);
+        logoUrl = signed?.signedUrl ?? null;
+      }
+      return { profile: data, logoUrl };
+    },
+    staleTime: 1000 * 60 * 30,
+  });
+
+export async function saveShopProfile(fields: Partial<Omit<ShopProfile, "owner_id" | "updated_at">>) {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Not signed in");
+  const { error } = await supabase
+    .from("shop_profile")
+    .upsert({ owner_id: u.user.id, ...fields, updated_at: new Date().toISOString() });
+  if (error) throw error;
+}
+
+export async function uploadShopLogo(file: File) {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Not signed in");
+  const ext = (file.name.split(".").pop() || "png").toLowerCase();
+  const path = `${u.user.id}/logo-${Date.now()}.${ext}`;
+  const { error } = await supabase.storage.from("shop-logos").upload(path, file, { upsert: true, contentType: file.type });
+  if (error) throw error;
+  await saveShopProfile({ logo_path: path });
+}
+
+export type EqubGroup = Tables["equb_groups"]["Row"];
+export type EqubEntry = Tables["equb_entries"]["Row"];
+export const equbGroupsQuery = () =>
+  queryOptions({
+    queryKey: ["equb_groups"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("equb_groups").select("*").order("created_at");
+      if (error) throw error;
+      return data;
+    },
+  });
+export const equbEntriesQuery = () =>
+  queryOptions({
+    queryKey: ["equb_entries"],
+    queryFn: () =>
+      fetchAll<EqubEntry>((from, to) =>
+        supabase.from("equb_entries").select("*").order("entry_date", { ascending: false }).order("created_at", { ascending: false }).range(from, to),
+      ),
   });
