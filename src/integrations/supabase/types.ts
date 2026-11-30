@@ -329,6 +329,36 @@ export type Database = {
           },
         ]
       }
+      shop_members: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          email: string
+          id: string
+          member_id: string | null
+          owner_id: string
+          role: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          email: string
+          id?: string
+          member_id?: string | null
+          owner_id?: string
+          role?: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          email?: string
+          id?: string
+          member_id?: string | null
+          owner_id?: string
+          role?: string
+        }
+        Relationships: []
+      }
       stock_movements: {
         Row: {
           bulk_price: number | null
@@ -392,11 +422,96 @@ export type Database = {
           },
         ]
       }
+      supplier_entries: {
+        Row: {
+          amount: number
+          created_at: string
+          entry_date: string
+          id: string
+          kind: string
+          method: string | null
+          note: string | null
+          product_id: string | null
+          quantity: number | null
+          supplier_id: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          entry_date?: string
+          id?: string
+          kind: string
+          method?: string | null
+          note?: string | null
+          product_id?: string | null
+          quantity?: number | null
+          supplier_id: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          entry_date?: string
+          id?: string
+          kind?: string
+          method?: string | null
+          note?: string | null
+          product_id?: string | null
+          quantity?: number | null
+          supplier_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_entries_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_entries_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      suppliers: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          note: string | null
+          phone: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          note?: string | null
+          phone?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          note?: string | null
+          phone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      claim_staff_invite: { Args: never; Returns: string }
       create_sale: {
         Args: {
           p_customer_id: string
@@ -407,6 +522,9 @@ export type Database = {
         }
         Returns: string
       }
+      shop_can: { Args: { area: string }; Returns: boolean }
+      shop_owner_id: { Args: never; Returns: string }
+      shop_role: { Args: never; Returns: string }
     }
     Enums: {
       [_ in never]: never

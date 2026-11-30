@@ -138,7 +138,7 @@ export async function createCustomer(input: { name: string; phone?: string | nul
   return data;
 }
 
-export async function deleteRow(table: "sales" | "expenses" | "debt_payments" | "customers" | "products", id: string) {
+export async function deleteRow(table: "sales" | "expenses" | "debt_payments" | "customers" | "products" | "suppliers" | "supplier_entries" | "shop_members", id: string) {
   const { error } = await supabase.from(table).delete().eq("id", id);
   if (error) throw error;
 }
@@ -267,6 +267,8 @@ const BACKUP_TABLES = [
   "stock_movements",
   "money_accounts",
   "account_transactions",
+  "suppliers",
+  "supplier_entries",
 ] as const;
 
 /** Every record the owner has, as one JSON object keyed by table. */
@@ -333,4 +335,55 @@ export const productSalesQuery = () =>
           .order("created_at")
           .range(from, to),
       ),
+  });
+
+export type Supplier = Tables["suppliers"]["Row"];
+export type SupplierEntry = Tables["supplier_entries"]["Row"];
+
+export const suppliersQuery = () =>
+  queryOptions({
+    queryKey: ["suppliers"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("suppliers").select("*").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+export const supplierEntriesQuery = () =>
+  queryOptions({
+    queryKey: ["supplier_entries"],
+    queryFn: () =>
+      fetchAll<SupplierEntry>((from, to) =>
+        supabase.from("supplier_entries").select("*").order("entry_date", { ascending: false }).order("created_at", { ascending: false }).range(from, to),
+      ),
+  });
+
+/** A delivery linked to a product also adds that quantity to stock (cost per unit = amount ÷ quantity). */
+export async function addSupplierEntry(input: {
+  supplier_id: string;
+  kind: "delivery" | "payment";
+  amount: number;
+  method: string | null;
+  product_id: string | null;
+  quantity: number | null;
+  entry_date: string;
+  note: string | null;
+}) {
+  const { error } = await supabase.from("supplier_entries").insert(input);
+  if (error) throw error;
+  if (input.kind === "delivery" && input.product_id && input.quantity && input.quantity > 0) {
+    await addStock(input.product_id, input.quantity, input.amount > 0 ? Math.round((input.amount / input.quantity) * 100) / 100 : null, input.note);
+  }
+}
+
+export type ShopMember = Tables["shop_members"]["Row"];
+export const staffQuery = () =>
+  queryOptions({
+    queryKey: ["shop_members"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("shop_members").select("*").order("created_at");
+      if (error) throw error;
+      return data;
+    },
   });

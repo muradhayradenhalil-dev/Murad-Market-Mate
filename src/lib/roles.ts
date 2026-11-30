@@ -1,0 +1,25 @@
+export type ShopRole = "owner" | "manager" | "cashier" | "stock";
+export const STAFF_ROLES = ["manager", "cashier", "stock"] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
+
+export type AppPath = "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/settings";
+
+const ACCESS: Record<ShopRole, AppPath[]> = {
+  owner: ["/dashboard", "/sales", "/inventory", "/credit", "/expenses", "/accounts", "/suppliers", "/settings"],
+  manager: ["/dashboard", "/sales", "/inventory", "/credit", "/expenses", "/accounts", "/suppliers"],
+  cashier: ["/sales", "/credit"],
+  stock: ["/inventory", "/suppliers"],
+};
+
+export function asRole(v: unknown): ShopRole {
+  return v === "manager" || v === "cashier" || v === "stock" ? v : "owner";
+}
+
+/** Whether a role may open a page. Database rules enforce the same split on the data itself. */
+export function canOpen(role: ShopRole, path: string) {
+  return ACCESS[role].some((p) => path === p || path.startsWith(`${p}/`));
+}
+
+export function homeFor(role: ShopRole): AppPath {
+  return ACCESS[role][0] ?? "/sales";
+}

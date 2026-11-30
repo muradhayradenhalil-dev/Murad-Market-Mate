@@ -31,9 +31,11 @@ use the editor.
 
 ## Project rules
 - Signed-in pages live under `src/routes/_authenticated/` (client-only gate, redirects to `/auth`); `/` is a public landing that forwards signed-in users to `/dashboard`. Why: the session is in browser storage, so SSR cannot gate.
-- Data is read and written from the browser with the generated client and owner-scoped RLS (`user_id = auth.uid()`); sales and their items are created together via the `create_sale` database function. Why: one owner per account, and a sale must never exist without items.
+- Data is read and written from the browser with the generated client and shop-scoped RLS (`user_id = shop_owner_id()` plus `shop_can(area)`; staff rows in `shop_members`); sales and their items are created together via the `create_sale` database function. Why: one owner per account, and a sale must never exist without items.
 - All money math (revenue, profit, debt balances) lives in `src/lib/finance.ts` and is covered by `src/test/finance.test.ts`. Why: one tested source of truth for every screen.
 - All user-facing text goes through `src/lib/i18n.tsx` (English + Amharic dictionaries share one key set). Why: the app must stay fully bilingual.
 - Product stock changes only through `stock_movements` rows (a trigger updates `products.stock`; `create_sale` inserts sale deductions). Why: one auditable history and stock returns when a sale is deleted.
 - Category reports use `categoryReport` in finance.ts; large lists load through `fetchAll` (paged 1,000 rows) in shop-data.ts. Why: no silent row limits as inventory grows.
 - Barcode scanning uses `@zxing/browser`, imported dynamically inside `BarcodeScanner` (camera only in the browser). Why: works on iOS Safari, where the native BarcodeDetector is missing.
+- Supplier debts are computed by `supplierBalances` in finance.ts (deliveries − payments); a delivery linked to a product also inserts a stock_movements 'in' row. Why: one source for owed amounts and stock stays auditable.
+- Page access by role lives in `src/lib/roles.ts` (tested in roles.test.ts) and mirrors the DB `shop_can` areas; the `_authenticated` gate calls `claim_staff_invite` and redirects disallowed pages. Why: UI hiding and DB enforcement must agree.

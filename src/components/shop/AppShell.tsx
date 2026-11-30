@@ -1,23 +1,26 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { CreditCard, LayoutDashboard, LogOut, Wallet, Package, ReceiptText, Settings, ShoppingBasket } from "lucide-react";
+import { CreditCard, LayoutDashboard, LogOut, Wallet, Package, ReceiptText, Settings, ShoppingBasket, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type DictKey } from "@/lib/i18n";
+import { canOpen, type ShopRole } from "@/lib/roles";
 import { LanguageToggle } from "./LanguageToggle";
 
-const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/settings"; key: DictKey; icon: typeof LayoutDashboard }[] = [
+const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/settings"; key: DictKey; icon: typeof LayoutDashboard }[] = [
   { to: "/dashboard", key: "dashboard", icon: LayoutDashboard },
   { to: "/sales", key: "sales", icon: ShoppingBasket },
   { to: "/inventory", key: "inventory", icon: Package },
   { to: "/credit", key: "credit", icon: CreditCard },
   { to: "/expenses", key: "expenses", icon: ReceiptText },
   { to: "/accounts", key: "accounts", icon: Wallet },
+  { to: "/suppliers", key: "suppliers", icon: Truck },
 ];
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, role }: { children: ReactNode; role: ShopRole }) {
   const { t } = useI18n();
+  const nav = NAV.filter((n) => canOpen(role, n.to));
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -33,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="tibeb print:hidden" aria-hidden />
       <header className="sticky top-0 z-30 print:hidden border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Link to="/dashboard" className="flex items-center gap-2.5">
+          <Link to={nav[0]?.to ?? "/sales"} className="flex items-center gap-2.5">
             <span className="flex size-9 items-center justify-center rounded-xl surface-hero font-display text-lg font-bold">
               ሙ
             </span>
@@ -43,7 +46,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           </Link>
           <nav className="ml-6 hidden items-center gap-1 md:flex">
-            {NAV.map((n) => (
+            {nav.map((n) => (
               <Link
                 key={n.to}
                 to={n.to}
@@ -56,11 +59,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <Button asChild variant="ghost" size="icon" aria-label={t("settings")} title={t("settings")}>
-              <Link to="/settings">
-                <Settings />
-              </Link>
-            </Button>
+            {role === "owner" ? (
+              <Button asChild variant="ghost" size="icon" aria-label={t("settings")} title={t("settings")}>
+                <Link to="/settings">
+                  <Settings />
+                </Link>
+              </Button>
+            ) : (
+              <span className="hidden rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold sm:inline">{t(`role_${role}`)}</span>
+            )}
             <LanguageToggle />
             <Button variant="ghost" size="icon" onClick={signOut} aria-label={t("signOut")} title={t("signOut")}>
               <LogOut />
@@ -72,8 +79,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{children}</main>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t bg-card/95 backdrop-blur md:hidden">
-        <div className="mx-auto grid max-w-lg grid-cols-6">
-          {NAV.map((n) => (
+        <div className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col">
+          {nav.map((n) => (
             <Link
               key={n.to}
               to={n.to}

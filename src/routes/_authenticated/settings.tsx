@@ -4,6 +4,7 @@ import { Download, RefreshCw, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
+import { StaffSection } from "@/components/shop/StaffSection";
 import { LanguageToggle } from "@/components/shop/LanguageToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,6 +70,8 @@ function SettingsPage() {
           </div>
         </div>
       </section>
+
+      <StaffSection />
 
       <section>
         <h2 className="mb-3 text-lg font-bold">

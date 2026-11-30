@@ -291,3 +291,17 @@ export function categoryReport(
   const out = [...map.values()].map((r) => ({ ...r, profit: round2(r.revenue - r.cost) }));
   return out.sort((a, b) => (a.category === "" ? 1 : b.category === "" ? -1 : a.category.localeCompare(b.category)));
 }
+
+export type SupplierEntryLike = { supplier_id: string; kind: string; amount: number | string };
+/** Per supplier: delivered (what we owe for goods received), paid, and balance = delivered − paid (positive = we still owe). */
+export function supplierBalances(entries: SupplierEntryLike[]) {
+  const out = new Map<string, { delivered: number; paid: number; balance: number }>();
+  for (const e of entries) {
+    const r = out.get(e.supplier_id) ?? { delivered: 0, paid: 0, balance: 0 };
+    if (e.kind === "delivery") r.delivered = round2(r.delivered + num(e.amount));
+    else if (e.kind === "payment") r.paid = round2(r.paid + num(e.amount));
+    r.balance = round2(r.delivered - r.paid);
+    out.set(e.supplier_id, r);
+  }
+  return out;
+}

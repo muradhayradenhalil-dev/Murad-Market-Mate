@@ -7,7 +7,7 @@
 - [x] Amharic / English switch everywhere
 - [x] Shop name "Murad Shop" in header
 - [x] Stock: products by kg/g/piece/litre, weight × price totals, incoming goods, auto deduction on sale, low-stock alerts
-- [ ] Employee multi-user activity tracking
+- [ ] Per-employee activity tracking (who recorded each sale)
 - [x] Bank & Telebirr ledger: accounts, daily money in/out, daily summary
 - [x] Credit reminders: tap-to-send SMS / Telegram with balance
 - [ ] Equb & loan tracker
@@ -18,3 +18,5 @@
 - [x] Settings page: language, customers table edit, data export/backup
 - [x] Profit per stock batch (FIFO)
 - [x] Product categories with per-category sales, stock, profit and payment methods
+- [x] Suppliers: deliveries, payments, amount owed, history
+- [x] Staff logins with roles (manager, cashier, stock keeper)
