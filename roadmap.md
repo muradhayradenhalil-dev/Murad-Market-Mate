@@ -10,7 +10,8 @@
 - [ ] Per-employee activity tracking (who recorded each sale)
 - [x] Bank & Telebirr ledger: accounts, daily money in/out, daily summary
 - [x] Credit reminders: tap-to-send SMS / Telegram with balance
-- [ ] Equb & loan tracker
+- [x] Equb tracker (contributions, payouts)
+- [ ] Personal loan tracker
 - [ ] Industry presets (café, restaurant, retail)
 - [x] Manual sync / backup button (Settings)
 - [x] Bulk-to-retail stock conversion + expiry dates
@@ -20,3 +21,5 @@
 - [x] Product categories with per-category sales, stock, profit and payment methods
 - [x] Suppliers: deliveries, payments, amount owed, history
 - [x] Staff logins with roles (manager, cashier, stock keeper)
+- [x] Store details & logo in Settings, printable receipts
+- [x] Credit card accounts in Money

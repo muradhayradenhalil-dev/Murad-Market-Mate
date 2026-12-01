@@ -60,3 +60,16 @@ describe("credit limit", () => {
     expect(creditLimitCheck(30304.44, null, 5000).allowed).toBe(true);
   });
 });
+
+import { equbSummary } from "@/lib/finance";
+describe("equbSummary", () => {
+  it("paid, received, pot and left to pay", () => {
+    const s = equbSummary({ id: "g", contribution: 500, members: 10 }, [
+      { group_id: "g", kind: "contribution", amount: 500 },
+      { group_id: "g", kind: "contribution", amount: "500" },
+      { group_id: "g", kind: "payout", amount: 5000 },
+      { group_id: "x", kind: "contribution", amount: 999 },
+    ]);
+    expect(s).toEqual({ paid: 1000, received: 5000, rounds: 2, pot: 5000, remainingToPay: 4000, net: 4000 });
+  });
+});

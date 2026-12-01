@@ -39,3 +39,5 @@ use the editor.
 - Barcode scanning uses `@zxing/browser`, imported dynamically inside `BarcodeScanner` (camera only in the browser). Why: works on iOS Safari, where the native BarcodeDetector is missing.
 - Supplier debts are computed by `supplierBalances` in finance.ts (deliveries − payments); a delivery linked to a product also inserts a stock_movements 'in' row. Why: one source for owed amounts and stock stays auditable.
 - Page access by role lives in `src/lib/roles.ts` (tested in roles.test.ts) and mirrors the DB `shop_can` areas; the `_authenticated` gate calls `claim_staff_invite` and redirects disallowed pages. Why: UI hiding and DB enforcement must agree.
+- Store details live in `shop_profile` (one row per owner); logos in the private `shop-logos` bucket under `<owner_id>/`, shown via signed URLs. Why: staff read, only the owner edits.
+- Equb math is `equbSummary` in finance.ts; Equb tables use the `money` area. Why: same access as other money pages.
