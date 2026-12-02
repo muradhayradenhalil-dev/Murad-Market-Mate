@@ -71,6 +71,13 @@
       "when": 1796069712510,
       "tag": "0009_shop_profile_equb_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796180624593,
+      "tag": "0010_personal_loans",
+      "breakpoints": true
     }
   ]
 }

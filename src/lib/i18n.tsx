@@ -3,6 +3,26 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export type Lang = "en" | "am";
 
 const en = {
+  loans: "Personal loans",
+  addLoan: "New loan",
+  borrower: "Borrower",
+  lentOn: "Lending date",
+  dueOn: "Due date (optional)",
+  totalLent: "Money lent",
+  noLoans: "No personal loans recorded.",
+  searchLoans: "Search borrowers",
+  allLoans: "All loans",
+  loan_unpaid: "Unpaid",
+  loan_partial: "Partly repaid",
+  loan_repaid: "Repaid",
+  loan_overdue: "Overdue",
+  loanSaved: "Loan saved.",
+  repaymentTooMuch: "Repayment cannot exceed the remaining balance.",
+  invalidLoanDate: "Check the lending, due and repayment dates.",
+  printBlocked: "Allow pop-ups to print your receipt.",
+  loanReceipt: "Loan receipt",
+  repaymentReceipt: "Repayment receipt",
+
   staff: "Staff",
   staffHint: "Add an employee's email and pick a role. They sign up or sign in with that email to join your shop.",
   addStaff: "Add staff",
@@ -268,7 +288,7 @@ const en = {
   receiptFooter: "Receipt message",
   uploadLogo: "Upload logo",
   logoSaved: "Logo updated.",
-  printReceipt: "Receipt",
+  printReceipt: "Print receipt",
   receiptThanks: "Thank you!",
   history: "History",
 };
@@ -276,6 +296,26 @@ const en = {
 export type DictKey = keyof typeof en;
 
 const am: Record<DictKey, string> = {
+  loans: "የግል ብድሮች",
+  addLoan: "አዲስ ብድር",
+  borrower: "ተበዳሪ",
+  lentOn: "የብድር ቀን",
+  dueOn: "የክፍያ ቀን (አማራጭ)",
+  totalLent: "የተበደረ ገንዘብ",
+  noLoans: "እስካሁን የግል ብድር አልተመዘገበም።",
+  searchLoans: "ተበዳሪዎችን ፈልግ",
+  allLoans: "ሁሉም ብድሮች",
+  loan_unpaid: "ያልተከፈለ",
+  loan_partial: "በከፊል የተከፈለ",
+  loan_repaid: "ተከፍሏል",
+  loan_overdue: "ጊዜው ያለፈ",
+  loanSaved: "ብድሩ ተመዝግቧል።",
+  repaymentTooMuch: "ክፍያው ከቀሪ ሂሳቡ መብለጥ አይችልም።",
+  invalidLoanDate: "የብድር እና የክፍያ ቀኖችን ያረጋግጡ።",
+  printBlocked: "ደረሰኝ ለማተም ብቅ ባይ መስኮቶችን ይፍቀዱ።",
+  loanReceipt: "የብድር ደረሰኝ",
+  repaymentReceipt: "የክፍያ ደረሰኝ",
+
   staff: "ሰራተኞች",
   staffHint: "የሰራተኛውን ኢሜይል ያስገቡ እና ሚና ይምረጡ። በዚያ ኢሜይል ተመዝግበው ወይም ገብተው ሱቅዎን ይቀላቀላሉ።",
   addStaff: "ሰራተኛ ጨምር",
@@ -541,7 +581,7 @@ const am: Record<DictKey, string> = {
   receiptFooter: "የደረሰኝ መልዕክት",
   uploadLogo: "አርማ ጫን",
   logoSaved: "አርማ ተቀይሯል።",
-  printReceipt: "ደረሰኝ",
+  printReceipt: "ደረሰኝ አትም",
   receiptThanks: "እናመሰግናለን!",
   history: "ታሪክ",
 };

@@ -41,3 +41,6 @@ use the editor.
 - Page access by role lives in `src/lib/roles.ts` (tested in roles.test.ts) and mirrors the DB `shop_can` areas; the `_authenticated` gate calls `claim_staff_invite` and redirects disallowed pages. Why: UI hiding and DB enforcement must agree.
 - Store details live in `shop_profile` (one row per owner); logos in the private `shop-logos` bucket under `<owner_id>/`, shown via signed URLs. Why: staff read, only the owner edits.
 - Equb math is `equbSummary` in finance.ts; Equb tables use the `money` area. Why: same access as other money pages.
+
+- Personal loans are principal-only, separate from sales credit; loanSummary owns balance/status math and loan_repayments validates amounts under a locked parent loan. Why: repayments must not inflate revenue or overpay a loan.
+- Browser receipts share print-receipt.ts and wait for fonts and logos before printing. Why: sales and loan receipts need consistent branding and complete output.

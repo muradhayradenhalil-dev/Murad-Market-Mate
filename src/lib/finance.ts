@@ -333,3 +333,15 @@ export function equbSummary(group: { id: string; contribution: number | string; 
     net: round2(received - paid),
   };
 }
+
+export type LoanLike = { id: string; amount: number | string; due_on: string | null };
+export type LoanRepaymentLike = { loan_id: string; amount: number | string };
+export type LoanStatus = "unpaid" | "partial" | "repaid" | "overdue";
+/** Principal-only loans remain separate from sales revenue and customer credit. */
+export function loanSummary(loan: LoanLike, repayments: LoanRepaymentLike[], today: string) {
+  const lent = num(loan.amount);
+  const paid = round2(repayments.filter((r) => r.loan_id === loan.id).reduce((sum, r) => sum + num(r.amount), 0));
+  const balance = round2(Math.max(lent - paid, 0));
+  const status: LoanStatus = balance === 0 ? "repaid" : loan.due_on && loan.due_on < today ? "overdue" : paid > 0 ? "partial" : "unpaid";
+  return { lent, paid, balance, status };
+}

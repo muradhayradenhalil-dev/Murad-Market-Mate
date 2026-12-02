@@ -20,6 +20,8 @@ export const Route = createFileRoute("/_authenticated/settings")({
       { name: "description", content: "Manage shop data, customers, language and backups." },
       { property: "og:title", content: "Settings — Murad Shop" },
       { property: "og:description", content: "Manage shop data, customers, language and backups." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SettingsPage,

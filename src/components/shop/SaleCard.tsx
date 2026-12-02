@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { itemsRevenue, saleProfit } from "@/lib/finance";
 import { useI18n } from "@/lib/i18n";
 import { formatMoney } from "@/lib/format";
+import { printBrowserReceipt } from "@/lib/print-receipt";
+import type { DictKey } from "@/lib/i18n";
 import { deleteRow, shopProfileQuery, type SaleWithItems } from "@/lib/shop-data";
 import { MethodBadge } from "./MethodBadge";
 import { Money } from "./Money";
@@ -24,19 +26,14 @@ export function SaleCard({ sale, allowDelete }: { sale: SaleWithItems; allowDele
   const { data: shop } = useQuery(shopProfileQuery());
   const printReceipt = () => {
     const p = shop?.profile;
-    const esc = (v: string) => v.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-    const rows = sale.sale_items
-      .map((i) => `<tr><td>${esc(i.item_name)}<br><small>${Number(i.quantity)} × ${formatMoney(Number(i.unit_price), lang)}</small></td><td style="text-align:right">${formatMoney(Number(i.quantity) * Number(i.unit_price), lang)}</td></tr>`)
-      .join("");
-    const w = window.open("", "_blank", "width=380,height=640");
-    if (!w) return;
-    w.document.write(`<!doctype html><html><head><title>${esc(t("printReceipt"))}</title><style>body{font-family:sans-serif;width:72mm;margin:0 auto;padding:8px;font-size:12px}h1{font-size:16px;margin:4px 0}table{width:100%;border-collapse:collapse}td{padding:3px 0;border-bottom:1px dashed #999}.c{text-align:center}img{max-width:60px;max-height:60px}</style></head><body>
-<div class="c">${shop?.logoUrl ? `<img src="${shop.logoUrl}" alt="">` : ""}<h1>${esc(p?.store_name || t("shopName"))}</h1>
-${p?.address ? `<div>${esc(p.address)}</div>` : ""}${p?.phone ? `<div>${esc(p.phone)}</div>` : ""}${p?.tin ? `<div>${esc(t("tin"))}: ${esc(p.tin)}</div>` : ""}</div>
-<p>${esc(t("date"))}: ${sale.sale_date} ${time}<br>${sale.customers?.name ? esc(sale.customers.name) + "<br>" : ""}${esc(sale.payment_method)}</p>
-<table>${rows}<tr><td><b>${esc(t("total"))}</b></td><td style="text-align:right"><b>${formatMoney(itemsRevenue(sale.sale_items), lang)}</b></td></tr></table>
-<p class="c">${esc(p?.receipt_footer || t("receiptThanks"))}</p><script>window.onload=()=>{window.print()}</script></body></html>`);
-    w.document.close();
+    const printed = printBrowserReceipt({
+      title: t("printReceipt"), lang, storeName: p?.store_name || t("shopName"), logoUrl: shop?.logoUrl,
+      contact: [p?.address, p?.phone, p?.tin ? `${t("tin")}: ${p.tin}` : null].filter((v): v is string => Boolean(v)),
+      lines: [`${t("date")}: ${sale.sale_date} ${time}`, sale.customers?.name || "", t((sale.payment_method === "credit" ? "creditMethod" : sale.payment_method) as DictKey), sale.note || ""].filter(Boolean),
+      rows: [...sale.sale_items.map((i) => ({ label: `${i.item_name} (${Number(i.quantity)} × ${formatMoney(Number(i.unit_price), lang)})`, value: formatMoney(Number(i.quantity) * Number(i.unit_price), lang) })), { label: t("total"), value: formatMoney(itemsRevenue(sale.sale_items), lang) }],
+      footer: p?.receipt_footer || t("receiptThanks"),
+    });
+    if (!printed) toast.error(t("printBlocked"));
   };
   const time = new Date(sale.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 

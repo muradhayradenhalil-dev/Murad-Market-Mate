@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { shopProfileQuery } from "@/lib/shop-data";
-import { CreditCard, LayoutDashboard, LogOut, Wallet, Package, PiggyBank, ReceiptText, Settings, ShoppingBasket, Truck } from "lucide-react";
+import { HandCoins, CreditCard, LayoutDashboard, LogOut, Wallet, Package, PiggyBank, ReceiptText, Settings, ShoppingBasket, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,7 +9,7 @@ import { useI18n, type DictKey } from "@/lib/i18n";
 import { canOpen, type ShopRole } from "@/lib/roles";
 import { LanguageToggle } from "./LanguageToggle";
 
-const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/equb" | "/settings"; key: DictKey; icon: typeof LayoutDashboard }[] = [
+const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/equb" | "/loans" | "/settings"; key: DictKey; icon: typeof LayoutDashboard }[] = [
   { to: "/dashboard", key: "dashboard", icon: LayoutDashboard },
   { to: "/sales", key: "sales", icon: ShoppingBasket },
   { to: "/inventory", key: "inventory", icon: Package },
@@ -18,6 +18,7 @@ const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses
   { to: "/accounts", key: "accounts", icon: Wallet },
   { to: "/suppliers", key: "suppliers", icon: Truck },
   { to: "/equb", key: "equb", icon: PiggyBank },
+  { to: "/loans", key: "loans", icon: HandCoins },
 ];
 
 export function AppShell({ children, role }: { children: ReactNode; role: ShopRole }) {
@@ -54,7 +55,7 @@ export function AppShell({ children, role }: { children: ReactNode; role: ShopRo
               <span className="hidden text-xs text-muted-foreground sm:block">{t("tagline")}</span>
             </span>
           </Link>
-          <nav className="ml-6 hidden items-center gap-1 md:flex">
+          <nav className="ml-6 hidden min-w-0 flex-1 flex-wrap items-center gap-1 md:flex">
             {nav.map((n) => (
               <Link
                 key={n.to}
@@ -88,7 +89,7 @@ export function AppShell({ children, role }: { children: ReactNode; role: ShopRo
       <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{children}</main>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t bg-card/95 backdrop-blur md:hidden">
-        <div className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col">
+        <div className="mx-auto grid max-w-lg grid-cols-5">
           {nav.map((n) => (
             <Link
               key={n.to}

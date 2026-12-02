@@ -21,6 +21,8 @@ export const Route = createFileRoute("/_authenticated/sales")({
       { name: "description", content: "Record sales with items, quantities, prices and payment method." },
       { property: "og:title", content: "Daily sales — Murad Shop" },
       { property: "og:description", content: "Record sales with items, quantities, prices and payment method." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SalesPage,

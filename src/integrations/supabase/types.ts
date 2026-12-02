@@ -25,6 +25,7 @@ export type Database = {
           txn_date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           amount: number
@@ -65,6 +66,7 @@ export type Database = {
           phone: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credit_limit?: number | null
@@ -96,6 +98,7 @@ export type Database = {
           paid_on: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -137,6 +140,7 @@ export type Database = {
           note: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -179,6 +183,7 @@ export type Database = {
           start_date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           contribution?: number
           created_at?: string
@@ -214,6 +219,7 @@ export type Database = {
           method: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category?: string
@@ -236,6 +242,48 @@ export type Database = {
         }
         Relationships: []
       }
+      loan_repayments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          loan_id: string
+          method: string
+          note: string | null
+          paid_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          loan_id: string
+          method?: string
+          note?: string | null
+          paid_on?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          loan_id?: string
+          method?: string
+          note?: string | null
+          paid_on?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loan_repayments_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "personal_loans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       money_accounts: {
         Row: {
           created_at: string
@@ -245,6 +293,7 @@ export type Database = {
           opening_balance: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -259,6 +308,43 @@ export type Database = {
           kind?: string
           name?: string
           opening_balance?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      personal_loans: {
+        Row: {
+          amount: number
+          borrower_name: string
+          created_at: string
+          due_on: string | null
+          id: string
+          lent_on: string
+          note: string | null
+          phone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          borrower_name: string
+          created_at?: string
+          due_on?: string | null
+          id?: string
+          lent_on?: string
+          note?: string | null
+          phone?: string | null
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          borrower_name?: string
+          created_at?: string
+          due_on?: string | null
+          id?: string
+          lent_on?: string
+          note?: string | null
+          phone?: string | null
           user_id?: string
         }
         Relationships: []
@@ -280,6 +366,7 @@ export type Database = {
           units_per_bulk: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           barcode?: string | null
           bulk_unit_name?: string | null
@@ -327,6 +414,7 @@ export type Database = {
           unit_price: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -378,6 +466,7 @@ export type Database = {
           sale_date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id?: string | null
@@ -416,6 +505,7 @@ export type Database = {
           owner_id: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -447,6 +537,7 @@ export type Database = {
           tin: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           logo_path?: string | null
@@ -485,6 +576,7 @@ export type Database = {
           unit_cost: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bulk_price?: number | null
           bulk_qty?: number | null
@@ -546,6 +638,7 @@ export type Database = {
           supplier_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -598,6 +691,7 @@ export type Database = {
           phone: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -621,7 +715,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      claim_staff_invite: { Args: never; Returns: string }
+      claim_staff_invite: { Args: Record<PropertyKey, never>; Returns: string }
       create_sale: {
         Args: {
           p_customer_id: string
@@ -633,8 +727,8 @@ export type Database = {
         Returns: string
       }
       shop_can: { Args: { area: string }; Returns: boolean }
-      shop_owner_id: { Args: never; Returns: string }
-      shop_role: { Args: never; Returns: string }
+      shop_owner_id: { Args: Record<PropertyKey, never>; Returns: string }
+      shop_role: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       [_ in never]: never

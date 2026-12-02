@@ -31,6 +31,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       { name: "description", content: "Today's revenue, net profit and sales by payment method." },
       { property: "og:title", content: "Dashboard — Murad Shop" },
       { property: "og:description", content: "Today's revenue, net profit and sales by payment method." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Dashboard,

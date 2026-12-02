@@ -32,6 +32,8 @@ export const Route = createFileRoute("/_authenticated/accounts")({
       { name: "description", content: "Daily money in and out across bank accounts and Telebirr." },
       { property: "og:title", content: "Bank & Telebirr — Murad Shop" },
       { property: "og:description", content: "Daily money in and out across bank accounts and Telebirr." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AccountsPage,

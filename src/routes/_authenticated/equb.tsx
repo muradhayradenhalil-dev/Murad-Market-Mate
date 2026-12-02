@@ -23,6 +23,8 @@ export const Route = createFileRoute("/_authenticated/equb")({
       { name: "description", content: "Track Equb (ROSCA) contributions and payouts." },
       { property: "og:title", content: "Equb — Murad Shop" },
       { property: "og:description", content: "Track Equb (ROSCA) contributions and payouts." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: EqubPage,

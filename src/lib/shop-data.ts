@@ -138,7 +138,7 @@ export async function createCustomer(input: { name: string; phone?: string | nul
   return data;
 }
 
-export async function deleteRow(table: "sales" | "expenses" | "debt_payments" | "customers" | "products" | "suppliers" | "supplier_entries" | "shop_members" | "equb_groups" | "equb_entries", id: string) {
+export async function deleteRow(table: "sales" | "expenses" | "debt_payments" | "customers" | "products" | "suppliers" | "supplier_entries" | "shop_members" | "equb_groups" | "equb_entries" | "personal_loans" | "loan_repayments", id: string) {
   const { error } = await supabase.from(table).delete().eq("id", id);
   if (error) throw error;
 }
@@ -269,6 +269,8 @@ const BACKUP_TABLES = [
   "account_transactions",
   "suppliers",
   "supplier_entries",
+  "personal_loans",
+  "loan_repayments",
 ] as const;
 
 /** Every record the owner has, as one JSON object keyed by table. */
@@ -444,3 +446,14 @@ export const equbEntriesQuery = () =>
         supabase.from("equb_entries").select("*").order("entry_date", { ascending: false }).order("created_at", { ascending: false }).range(from, to),
       ),
   });
+
+export type PersonalLoan = Tables["personal_loans"]["Row"];
+export type LoanRepayment = Tables["loan_repayments"]["Row"];
+export const loansQuery = () => queryOptions({
+  queryKey: ["personal_loans"],
+  queryFn: () => fetchAll<PersonalLoan>((from, to) => supabase.from("personal_loans").select("*").order("lent_on", { ascending: false }).order("id").range(from, to)),
+});
+export const loanRepaymentsQuery = () => queryOptions({
+  queryKey: ["loan_repayments"],
+  queryFn: () => fetchAll<LoanRepayment>((from, to) => supabase.from("loan_repayments").select("*").order("paid_on", { ascending: false }).order("id").range(from, to)),
+});
