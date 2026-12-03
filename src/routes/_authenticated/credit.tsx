@@ -76,6 +76,8 @@ function CreditPage() {
     { outstanding: 0, credit: 0, profit: 0 },
   );
 
+  const alerts = rows.filter(({ customer, b }) => { const info = creditLimitCheck(b.balance, customer.credit_limit); return info.hasLimit && info.remaining <= 0; });
+
   return (
     <div>
       <PageHeader
@@ -95,6 +97,7 @@ function CreditPage() {
         <StatCard label={t("creditProfit")} value={totals.profit} icon={TrendingUp} signed />
       </section>
 
+      {alerts.length > 0 ? <section role="status" className="mt-4 border-l-4 border-destructive bg-destructive/10 p-4"><h2 className="font-semibold">{t("creditAlerts")}</h2><ul className="mt-2 space-y-1 text-sm">{alerts.map(({ customer, b }) => <li key={customer.id}>{customer.name} · {t(creditLimitCheck(b.balance, customer.credit_limit).over ? "overLimit" : "atLimit")} · <Money value={b.balance} /></li>)}</ul></section> : null}
       <h2 className="mb-3 mt-6 text-lg font-bold">{t("customers")}</h2>
       {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed bg-card/60 p-8 text-center text-sm text-muted-foreground">

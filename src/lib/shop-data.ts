@@ -1,3 +1,5 @@
+import { fetchAll, STOCK_PAGE_SIZE, stockPageRange } from "./pagination";
+export { fetchAll, STOCK_PAGE_SIZE } from "./pagination";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -17,89 +19,30 @@ export type SaleWithItems = Tables["sales"]["Row"] & {
 
 const SALE_SELECT = "*, sale_items(*), customers(name)";
 
-export const salesRangeQuery = (from: string, to: string) =>
-  queryOptions({
-    queryKey: ["sales", from, to],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("sales")
-        .select(SALE_SELECT)
-        .gte("sale_date", from)
-        .lte("sale_date", to)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data as unknown as SaleWithItems[];
-    },
-  });
-
-export const creditSalesQuery = () =>
-  queryOptions({
-    queryKey: ["sales", "credit"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("sales")
-        .select(SALE_SELECT)
-        .eq("payment_method", "credit")
-        .order("sale_date", { ascending: false })
-        .range(0, 4999);
-      if (error) throw error;
-      return data as unknown as SaleWithItems[];
-    },
-  });
-
-export const customersQuery = () =>
-  queryOptions({
-    queryKey: ["customers"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("customers").select("*").order("name");
-      if (error) throw error;
-      return data;
-    },
-  });
-
-export const paymentsQuery = () =>
-  queryOptions({
-    queryKey: ["debt_payments", "all"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("debt_payments")
-        .select("*")
-        .order("paid_on", { ascending: false })
-        .range(0, 4999);
-      if (error) throw error;
-      return data;
-    },
-  });
-
-export const paymentsRangeQuery = (from: string, to: string) =>
-  queryOptions({
-    queryKey: ["debt_payments", from, to],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("debt_payments")
-        .select("*")
-        .gte("paid_on", from)
-        .lte("paid_on", to);
-      if (error) throw error;
-      return data;
-    },
-  });
-
-export const expensesRangeQuery = (from: string, to: string) =>
-  queryOptions({
-    queryKey: ["expenses", from, to],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("expenses")
-        .select("*")
-        .gte("expense_date", from)
-        .lte("expense_date", to)
-        .order("expense_date", { ascending: false })
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-  });
+export const salesRangeQuery = (from: string, to: string) => queryOptions({
+  queryKey: ["sales", from, to],
+  queryFn: () => fetchAll<SaleWithItems>((a, b) => supabase.from("sales").select(SALE_SELECT).gte("sale_date", from).lte("sale_date", to).order("created_at", { ascending: false }).order("id").range(a, b)),
+});
+export const creditSalesQuery = () => queryOptions({
+  queryKey: ["sales", "credit"],
+  queryFn: () => fetchAll<SaleWithItems>((a, b) => supabase.from("sales").select(SALE_SELECT).eq("payment_method", "credit").order("sale_date", { ascending: false }).order("id").range(a, b)),
+});
+export const customersQuery = () => queryOptions({
+  queryKey: ["customers"],
+  queryFn: () => fetchAll<Customer>((a, b) => supabase.from("customers").select("*").order("name").order("id").range(a, b)),
+});
+export const paymentsQuery = () => queryOptions({
+  queryKey: ["debt_payments", "all"],
+  queryFn: () => fetchAll<DebtPayment>((a, b) => supabase.from("debt_payments").select("*").order("paid_on", { ascending: false }).order("id").range(a, b)),
+});
+export const paymentsRangeQuery = (from: string, to: string) => queryOptions({
+  queryKey: ["debt_payments", from, to],
+  queryFn: () => fetchAll<DebtPayment>((a, b) => supabase.from("debt_payments").select("*").gte("paid_on", from).lte("paid_on", to).order("id").range(a, b)),
+});
+export const expensesRangeQuery = (from: string, to: string) => queryOptions({
+  queryKey: ["expenses", from, to],
+  queryFn: () => fetchAll<Expense>((a, b) => supabase.from("expenses").select("*").gte("expense_date", from).lte("expense_date", to).order("expense_date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(a, b)),
+});
 
 export type NewSaleItem = {
   item_name: string;
@@ -309,21 +252,6 @@ export const productBatchesQuery = (productId: string) =>
     },
   });
 
-/** Reads every row page by page (1,000 at a time) so lists never stop at a row limit. */
-export async function fetchAll<T>(
-  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
-): Promise<T[]> {
-  const size = 1000;
-  const out: T[] = [];
-  for (let from = 0; ; from += size) {
-    const { data, error } = await page(from, from + size - 1);
-    if (error) throw error;
-    const rows = (data ?? []) as T[];
-    out.push(...rows);
-    if (rows.length < size) return out;
-  }
-}
-
 export type CategorySaleRow = { product_id: string | null; quantity: number; unit_price: number; unit_cost: number; sales: { payment_method: string } | null };
 export const productSalesQuery = () =>
   queryOptions({
@@ -457,3 +385,33 @@ export const loanRepaymentsQuery = () => queryOptions({
   queryKey: ["loan_repayments"],
   queryFn: () => fetchAll<LoanRepayment>((from, to) => supabase.from("loan_repayments").select("*").order("paid_on", { ascending: false }).order("id").range(from, to)),
 });
+
+export type StockOverview = Pick<Product, "id" | "category" | "stock" | "unit_cost" | "low_stock_alert">;
+export const stockOverviewQuery = () => queryOptions({
+  queryKey: ["products", "overview"], staleTime: 60_000,
+  queryFn: () => fetchAll<StockOverview>((a, b) => supabase.from("products").select("id,category,stock,unit_cost,low_stock_alert").order("id").range(a, b)),
+});
+function filteredStock(search: string, category: string | null) {
+  let query = supabase.from("products").select("*", { count: "exact" });
+  const term = search.trim().replace(/[%_\\]/g, "\\$&");
+  if (term) query = query.or(`name.ilike.${JSON.stringify(`%${term}%`)},barcode.eq.${JSON.stringify(search.trim())}`);
+  if (category !== null) query = category === "" ? query.or('category.is.null,category.eq.""') : query.eq("category", category);
+  return query.order("name").order("id");
+}
+export const stockPageQuery = (page: number, search: string, category: string | null) => queryOptions({
+  queryKey: ["products", "page", page, search, category], staleTime: 60_000,
+  queryFn: async () => {
+    const range = stockPageRange(page);
+    const { data, error, count } = await filteredStock(search, category).range(range.from, range.to);
+    if (error) throw error;
+    return { rows: data ?? [], total: count ?? 0 };
+  },
+});
+export async function stockForPrint(search: string, category: string | null) {
+  return fetchAll<Product>((a, b) => filteredStock(search, category).range(a, b));
+}
+export async function findBarcode(code: string) {
+  const { data, error } = await supabase.from("products").select("*").eq("barcode", code).limit(1).maybeSingle();
+  if (error) throw error;
+  return data;
+}

@@ -3,6 +3,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export type Lang = "en" | "am";
 
 const en = {
+  page: "Page",
+  previousPage: "Previous page",
+  nextPage: "Next page",
+  cashFlowSummary: "Cash flow summary",
+  creditAlerts: "Credit limit alerts",
+  atLimit: "At credit limit",
   loans: "Personal loans",
   addLoan: "New loan",
   borrower: "Borrower",
@@ -296,6 +302,12 @@ const en = {
 export type DictKey = keyof typeof en;
 
 const am: Record<DictKey, string> = {
+  page: "ገጽ",
+  previousPage: "ያለፈው ገጽ",
+  nextPage: "ቀጣዩ ገጽ",
+  cashFlowSummary: "የገንዘብ ፍሰት ማጠቃለያ",
+  creditAlerts: "የዱቤ ገደብ ማስጠንቀቂያዎች",
+  atLimit: "የዱቤ ገደብ ላይ ደርሷል",
   loans: "የግል ብድሮች",
   addLoan: "አዲስ ብድር",
   borrower: "ተበዳሪ",

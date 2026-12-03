@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS products_shop_name_page_idx ON public.products(user_id, name, id);

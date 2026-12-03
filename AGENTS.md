@@ -35,7 +35,7 @@ use the editor.
 - All money math (revenue, profit, debt balances) lives in `src/lib/finance.ts` and is covered by `src/test/finance.test.ts`. Why: one tested source of truth for every screen.
 - All user-facing text goes through `src/lib/i18n.tsx` (English + Amharic dictionaries share one key set). Why: the app must stay fully bilingual.
 - Product stock changes only through `stock_movements` rows (a trigger updates `products.stock`; `create_sale` inserts sale deductions). Why: one auditable history and stock returns when a sale is deleted.
-- Category reports use `categoryReport` in finance.ts; large lists load through `fetchAll` (paged 1,000 rows) in shop-data.ts. Why: no silent row limits as inventory grows.
+- Category reports use `categoryReport` in finance.ts; complete reports load through `fetchAll` (paged 1,000 rows) in pagination.ts, re-exported by shop-data.ts. Why: no silent row limits as inventory grows.
 - Barcode scanning uses `@zxing/browser`, imported dynamically inside `BarcodeScanner` (camera only in the browser). Why: works on iOS Safari, where the native BarcodeDetector is missing.
 - Supplier debts are computed by `supplierBalances` in finance.ts (deliveries − payments); a delivery linked to a product also inserts a stock_movements 'in' row. Why: one source for owed amounts and stock stays auditable.
 - Page access by role lives in `src/lib/roles.ts` (tested in roles.test.ts) and mirrors the DB `shop_can` areas; the `_authenticated` gate calls `claim_staff_invite` and redirects disallowed pages. Why: UI hiding and DB enforcement must agree.
@@ -44,3 +44,8 @@ use the editor.
 
 - Personal loans are principal-only, separate from sales credit; loanSummary owns balance/status math and loan_repayments validates amounts under a locked parent loan. Why: repayments must not inflate revenue or overpay a loan.
 - Browser receipts share print-receipt.ts and wait for fonts and logos before printing. Why: sales and loan receipts need consistent branding and complete output.
+
+- Stock lists request 50 rows with server-side search/category filters; lightweight stock metadata feeds totals and category math, while sales-by-category loads only on demand. Why: large stock lists must not render or transfer every full product before use.
+- Dashboard and credit total inputs use deterministic fetchAll pagination. Why: balances and daily totals must include records beyond the Data API row cap.
+
+- Pagination bounds and full-report collection live in pagination.ts and are tested independently. Why: list page limits and full financial totals have different loading requirements.

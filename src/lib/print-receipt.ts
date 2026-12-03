@@ -12,16 +12,10 @@ export type ReceiptDetails = {
 };
 
 /** Opens from a user click and prints only after all receipt assets load. */
-export function printBrowserReceipt(receipt: ReceiptDetails): boolean {
-  const w = window.open("", "_blank", "width=420,height=680");
+export function printBrowserReceipt(receipt: ReceiptDetails, target?: Window | null): boolean {
+  const w = target === undefined ? window.open("", "_blank", "width=420,height=680") : target;
   if (!w) return false;
   const esc = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  w.addEventListener("load", async () => {
-    await w.document.fonts.ready;
-    await Promise.all(Array.from(w.document.images).map((image) => image.decode().catch(() => undefined)));
-    w.focus();
-    w.print();
-  }, { once: true });
   w.document.write(`<!doctype html><html lang="${receipt.lang}"><head><meta charset="utf-8"><title>${esc(receipt.title)}</title><style>
     body{font-family:Arial,sans-serif;max-width:72mm;margin:0 auto;padding:12px;font-size:12px;overflow-wrap:anywhere}
     h1{font-size:18px;margin:6px 0}h2{font-size:14px}header,footer{text-align:center}img{max-width:64px;max-height:64px}
@@ -31,5 +25,14 @@ export function printBrowserReceipt(receipt: ReceiptDetails): boolean {
   <h2>${esc(receipt.title)}</h2>${receipt.lines.map((line) => `<p>${esc(line)}</p>`).join("")}
   <table>${receipt.rows.map((row) => `<tr><td>${esc(row.label)}</td><td>${esc(row.value)}</td></tr>`).join("")}</table><footer>${esc(receipt.footer)}</footer></body></html>`);
   w.document.close();
+  // document.write may replace an already-loaded blank document, so do not
+  // depend on its window load event firing a second time.
+  w.setTimeout(async () => {
+    await w.document.fonts.ready;
+    await Promise.all(Array.from(w.document.images).map((image) => image.decode().catch(() => undefined)));
+    if (w.closed) return;
+    w.focus();
+    w.print();
+  }, 100);
   return true;
 }

@@ -78,6 +78,13 @@
       "when": 1796180624593,
       "tag": "0010_personal_loans",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796267338888,
+      "tag": "0011_stock_paging_index",
+      "breakpoints": true
     }
   ]
 }

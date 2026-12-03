@@ -102,6 +102,7 @@ function Dashboard() {
         <DateNav value={day} onChange={setDay} />
       </div>
 
+      <h2 className="mb-3 text-lg font-bold">{t("cashFlowSummary")}</h2>
       <section className="grid gap-4 lg:grid-cols-3">
         <div className="relative overflow-hidden rounded-2xl surface-hero p-5 lg:col-span-2">
           <div className="grid gap-6 sm:grid-cols-2">

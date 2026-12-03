@@ -11,7 +11,7 @@
 - [x] Bank & Telebirr ledger: accounts, daily money in/out, daily summary
 - [x] Credit reminders: tap-to-send SMS / Telegram with balance
 - [x] Equb tracker (contributions, payouts)
-- [ ] Personal loan tracker with repayments, statuses and receipts
+- [x] Personal loan tracker with repayments, statuses and receipts
 - [ ] Industry presets (café, restaurant, retail)
 - [x] Manual sync / backup button (Settings)
 - [x] Bulk-to-retail stock conversion + expiry dates
@@ -24,4 +24,7 @@
 - [x] Store details & logo in Settings, printable receipts
 - [x] Credit card accounts in Money
 
-- [ ] Verify direct browser receipt printing
+- [x] Verify direct browser receipt printing
+- [x] Optimize high-volume stock pagination
+- [x] Verify dashboard gross/net profit, debt collected and outstanding debt
+- [x] Verify customer debt tracking, credit limits and automatic in-app alerts

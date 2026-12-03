@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, PackagePlus, Pencil, Plus, Printer, ScanLine, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, BarChart3, PackagePlus, Pencil, Plus, Printer, ScanLine, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { BarcodeScanner } from "@/components/shop/BarcodeScanner";
 import { toast } from "sonner";
@@ -11,15 +11,16 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { printBrowserReceipt } from "@/lib/print-receipt";
 import { categoryReport, PAYMENT_METHODS, batchProfits, bulkToRetail, expiryStatus, stockStatus } from "@/lib/finance";
-import { formatDate, todayISO } from "@/lib/format";
+import { formatDate, formatMoney, todayISO } from "@/lib/format";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import {
   addStock,
   deleteRow,
   PRODUCT_UNITS,
   productBatchesQuery,
-  productsQuery,
+  stockPageQuery, stockOverviewQuery, stockForPrint, findBarcode, STOCK_PAGE_SIZE,
   productSalesQuery,
   saveProduct,
   type Product,
@@ -46,7 +47,10 @@ function InventoryPage() {
   const { t, lang } = useI18n();
   const today = todayISO();
   const qc = useQueryClient();
-  const { data = [], isLoading } = useQuery(productsQuery());
+  const [page, setPage] = useState(0);
+  const [search, setSearch] = useState("");
+  const [showReport, setShowReport] = useState(false);
+  const { data: overview = [] } = useQuery(stockOverviewQuery());
   const [editing, setEditing] = useState<Product | null | "new">(null);
   const [restocking, setRestocking] = useState<Product | null>(null);
   const [batchesOf, setBatchesOf] = useState<Product | null>(null);
@@ -55,34 +59,40 @@ function InventoryPage() {
   const [scanning, setScanning] = useState(false);
   const [newCode, setNewCode] = useState("");
   const onScan = useCallback(
-    (code: string) => {
+    async (code: string) => {
       setScanning(false);
-      const hit = data.find((p) => p.barcode === code);
+      try {
+      const hit = await findBarcode(code);
       if (hit) {
-        setQ(code);
+        setQ(code); setSearch(code); setPage(0);
         setRestocking(hit);
       } else {
         toast(t("scanNewProduct"));
         setNewCode(code);
         setEditing("new");
       }
+      } catch { toast.error(t("somethingWrong")); }
     },
-    [data, t],
+    [t],
   );
-  const { data: soldItems = [] } = useQuery(productSalesQuery());
+  const { data: stockPage, isLoading } = useQuery(stockPageQuery(page, search, cat));
+  const data = stockPage?.rows ?? [];
+  const categories = [...new Set(overview.map((p) => p.category?.trim() || ""))];
+  useEffect(() => { const timer = setTimeout(() => { setSearch(q); setPage(0); }, 250); return () => clearTimeout(timer); }, [q]);
+  const { data: soldItems = [] } = useQuery({ ...productSalesQuery(), enabled: showReport });
   const report = categoryReport(
-    data,
+    overview,
     soldItems.map((i) => ({ ...i, payment_method: i.sales?.payment_method ?? "" })),
   );
   const catName = (c: string) => c || t("uncategorized");
 
-  const list = data.filter(
-    (p) =>
-      (p.name.toLowerCase().includes(q.trim().toLowerCase()) || (!!q.trim() && p.barcode === q.trim())) &&
-      (cat === null || (p.category?.trim() || "") === cat),
-  );
-  const value = data.reduce((s, p) => s + Math.max(Number(p.stock), 0) * Number(p.unit_cost), 0);
-  const lowCount = data.filter((p) => stockStatus(p.stock, p.low_stock_alert) !== "ok").length;
+  const list = data;
+  const value = overview.reduce((sum, p) => sum + Math.max(Number(p.stock), 0) * Number(p.unit_cost), 0);
+  const lowCount = overview.filter((p) => stockStatus(p.stock, p.low_stock_alert) !== "ok").length;
+  const printing = useMutation({ mutationFn: async (w: Window) => ({ products: await stockForPrint(search, cat), w }), onSuccess: ({ products, w }) => {
+    const printed = printBrowserReceipt({ title: t("inventory"), lang, storeName: t("shopName"), contact: [], lines: [today], rows: products.map((p) => ({ label: `${p.name} · ${p.stock} ${t(unitKey(p.unit))}`, value: formatMoney(Number(p.unit_price), lang) })), footer: "" }, w);
+    if (!printed) toast.error(t("printBlocked"));
+  }, onError: () => toast.error(t("somethingWrong")) });
 
   const del = useMutation({
     mutationFn: (id: string) => deleteRow("products", id),
@@ -99,7 +109,7 @@ function InventoryPage() {
         title={t("inventory")}
         action={
           <div className="flex gap-2 print:hidden">
-            <Button variant="outline" onClick={() => window.print()}>
+            <Button variant="outline" disabled={printing.isPending} onClick={() => { const w = window.open("", "_blank", "width=420,height=680"); if (!w) { toast.error(t("printBlocked")); return; } printing.mutate(w); }}>
               <Printer /> {t("printStock")}
             </Button>
             <Button variant="outline" onClick={() => setScanning(true)}>
@@ -123,7 +133,8 @@ function InventoryPage() {
         </div>
       </section>
 
-      {report.length > 0 && data.length > 0 ? (
+      <div className="mt-4 flex flex-wrap gap-3 print:hidden"><Button variant="outline" onClick={() => setShowReport((v) => !v)} aria-pressed={showReport}><BarChart3 />{t("categoryReport")}</Button><Select value={cat === null ? "__all__" : `cat:${cat}`} onValueChange={(v) => { setCat(v === "__all__" ? null : v.slice(4)); setPage(0); }}><SelectTrigger className="w-48" aria-label={t("productCategory")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__all__">{t("allCategories")}</SelectItem>{categories.map((c) => <SelectItem key={c} value={`cat:${c}`}>{catName(c)}</SelectItem>)}</SelectContent></Select></div>
+      {showReport && report.length > 0 ? (
         <section className="mt-4 print:hidden">
           <h2 className="mb-2 font-display text-lg font-bold">{t("categoryReport")}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -131,7 +142,7 @@ function InventoryPage() {
               <button
                 type="button"
                 key={r.category}
-                onClick={() => setCat(cat === r.category ? null : r.category)}
+                onClick={() => { setCat(cat === r.category ? null : r.category); setPage(0); }}
                 className={`rounded-xl border bg-card p-4 text-left shadow-soft ${cat === r.category ? "ring-2 ring-primary" : ""}`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -145,7 +156,7 @@ function InventoryPage() {
                 </dl>
                 <p className="mt-2 flex flex-wrap gap-x-3 text-[11px] text-muted-foreground">
                   {PAYMENT_METHODS.map((m) => (
-                    <span key={m}>{t(m as DictKey)}: <Money value={r.byMethod[m]} /></span>
+                    <span key={m}>{t(m === "credit" ? "creditMethod" : m)}: <Money value={r.byMethod[m]} /></span>
                   ))}
                 </p>
               </button>
@@ -154,8 +165,8 @@ function InventoryPage() {
         </section>
       ) : null}
 
-      {data.length > 0 ? (
-        <Input className="mt-4 bg-card print:hidden" placeholder={t("searchProducts")} value={q} onChange={(e) => setQ(e.target.value)} />
+      {overview.length > 0 ? (
+        <Input aria-label={t("searchProducts")} className="mt-4 bg-card print:hidden" placeholder={t("searchProducts")} value={q} onChange={(e) => setQ(e.target.value)} />
       ) : null}
 
       <div className="mt-4 overflow-hidden rounded-2xl border bg-card shadow-soft">
@@ -166,7 +177,7 @@ function InventoryPage() {
             {list.map((p) => {
               const st = stockStatus(p.stock, p.low_stock_alert);
               return (
-                <li key={p.id} className="flex items-center gap-2 p-4">
+                <li key={p.id} className="flex flex-wrap items-center gap-2 p-4">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{p.name}</p>
                     {p.category ? <p className="truncate text-[11px] text-muted-foreground">{p.category}</p> : null}
@@ -218,6 +229,7 @@ function InventoryPage() {
         )}
       </div>
 
+      <div className="mt-4 flex items-center justify-between print:hidden"><span className="text-sm text-muted-foreground">{t("page")} {page + 1} / {Math.max(1, Math.ceil((stockPage?.total ?? 0) / STOCK_PAGE_SIZE))} · {stockPage?.total ?? 0} {t("products")}</span><div className="flex gap-1"><Button size="icon" variant="outline" aria-label={t("previousPage")} title={t("previousPage")} disabled={page === 0 || isLoading} onClick={() => setPage((p) => p - 1)}><ChevronLeft /></Button><Button size="icon" variant="outline" aria-label={t("nextPage")} title={t("nextPage")} disabled={(page + 1) * STOCK_PAGE_SIZE >= (stockPage?.total ?? 0) || isLoading} onClick={() => setPage((p) => p + 1)}><ChevronRight /></Button></div></div>
       <ProductDialog product={editing} initialBarcode={newCode} onClose={() => setEditing(null)} />
       <BarcodeScanner open={scanning} onClose={() => setScanning(false)} onResult={onScan} />
       <RestockDialog product={restocking} onClose={() => setRestocking(null)} />
@@ -243,7 +255,7 @@ function ProductDialog({ product, initialBarcode, onClose }: { product: Product 
   const [barcode, setBarcode] = useState("");
   const [scan, setScan] = useState(false);
   const onCode = useCallback((c: string) => { setBarcode(c); setScan(false); }, []);
-  const { data: allProducts = [] } = useQuery(productsQuery());
+  const { data: allProducts = [] } = useQuery(stockOverviewQuery());
   const knownCats = [...new Set(allProducts.map((p) => p.category?.trim()).filter(Boolean))] as string[];
 
   useEffect(() => {
