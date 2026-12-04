@@ -1,0 +1,291 @@
+import process from "node:process";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import { EXPENSE_CATEGORIES, PAYMENT_METHODS, itemsRevenue } from "./finance";
+
+type Db = SupabaseClient<Database>;
+
+/** A Supabase client acting as the signed-in caller, so shop RLS and role areas apply to every voice action. */
+export async function voiceShopClient(token: string): Promise<Db> {
+  const url = process.env["SUPABASE_URL"];
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key || !token) throw new Error("Sign in to use the voice assistant");
+  const db = createClient<Database>(url, key, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await db.auth.getUser(token);
+  if (error || !data.user) throw new Error("Sign in to use the voice assistant");
+  return db;
+}
+
+/** Shop day in Ethiopia (UTC+3). */
+const shopToday = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+
+type SaleItemArg = { product_id: string; quantity: number; unit_price: number | null };
+type Proposal =
+  | { kind: "sale"; payment_method: string; customer_id: string | null; items: { product_id: string; item_name: string; quantity: number; unit_price: number; unit_cost: number; unit: string }[]; total: number }
+  | { kind: "expense"; amount: number; category: string; description: string | null; method: string }
+  | { kind: "stock_in"; product_id: string; product_name: string; quantity: number; unit_cost: number | null };
+
+export type VoiceOperation = {
+  id: string;
+  status: "awaiting_confirmation" | "executing" | "succeeded" | "failed" | "cancelled";
+  proposal: Proposal;
+  record_id?: string;
+  error?: string;
+};
+
+export type ShopUpdate = { operation: VoiceOperation };
+
+const obj = (v: unknown): Record<string, unknown> => {
+  if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error("Invalid arguments");
+  return v as Record<string, unknown>;
+};
+const pos = (v: unknown, name: string) => {
+  if (typeof v !== "number" || !Number.isFinite(v) || v <= 0 || v > 1e9) throw new Error(`Invalid ${name}`);
+  return v;
+};
+const str = (v: unknown, max = 200) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+
+const nullableNumber = { anyOf: [{ type: "number" }, { type: "null" }] };
+const nullableString = { anyOf: [{ type: "string" }, { type: "null" }] };
+
+export const shopToolDefinitions = [
+  {
+    type: "function" as const,
+    name: "find_products",
+    description: "Search stock products by name (Amharic or English) or barcode. Returns id, name, unit, price, cost and stock.",
+    parameters: { type: "object", properties: { query: { type: "string" } }, required: ["query"], additionalProperties: false },
+    strict: true,
+  },
+  {
+    type: "function" as const,
+    name: "find_customers",
+    description: "Search customers by name or phone. Needed before a credit sale.",
+    parameters: { type: "object", properties: { query: { type: "string" } }, required: ["query"], additionalProperties: false },
+    strict: true,
+  },
+  {
+    type: "function" as const,
+    name: "today_overview",
+    description: "Today's sales revenue, number of sales, expenses total and low-stock products.",
+    parameters: { type: "object", properties: {}, required: [], additionalProperties: false },
+    strict: true,
+  },
+  {
+    type: "function" as const,
+    name: "propose_sale",
+    description: "Prepare (not save) a sale. Use product ids from find_products. unit_price null uses the product price. Returns an operation_id to confirm.",
+    parameters: {
+      type: "object",
+      properties: {
+        items: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { product_id: { type: "string" }, quantity: { type: "number" }, unit_price: nullableNumber },
+            required: ["product_id", "quantity", "unit_price"],
+            additionalProperties: false,
+          },
+        },
+        payment_method: { type: "string", enum: PAYMENT_METHODS },
+        customer_id: nullableString,
+      },
+      required: ["items", "payment_method", "customer_id"],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    type: "function" as const,
+    name: "propose_expense",
+    description: "Prepare (not save) an expense for today. Returns an operation_id to confirm.",
+    parameters: {
+      type: "object",
+      properties: {
+        amount: { type: "number" },
+        category: { type: "string", enum: [...EXPENSE_CATEGORIES] },
+        description: nullableString,
+        method: { type: "string", enum: ["cash", "telebirr", "bank"] },
+      },
+      required: ["amount", "category", "description", "method"],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    type: "function" as const,
+    name: "propose_stock_in",
+    description: "Prepare (not save) incoming stock for a product. Returns an operation_id to confirm.",
+    parameters: {
+      type: "object",
+      properties: { product_id: { type: "string" }, quantity: { type: "number" }, unit_cost: nullableNumber },
+      required: ["product_id", "quantity", "unit_cost"],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    type: "function" as const,
+    name: "confirm_operation",
+    description: "Save a prepared operation. Call ONLY after the owner clearly said yes to that exact summary after hearing it.",
+    parameters: { type: "object", properties: { operation_id: { type: "string" } }, required: ["operation_id"], additionalProperties: false },
+    strict: true,
+  },
+  {
+    type: "function" as const,
+    name: "cancel_operation",
+    description: "Discard a prepared operation that was not saved yet.",
+    parameters: { type: "object", properties: { operation_id: { type: "string" } }, required: ["operation_id"], additionalProperties: false },
+    strict: true,
+  },
+];
+
+/** Per-call tool runner. Writes go through propose → confirm, and each operation executes at most once. */
+export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) {
+  const operations = new Map<string, VoiceOperation>();
+
+  function propose(proposal: Proposal) {
+    // A new proposal replaces any unconfirmed one: the request changed.
+    for (const op of operations.values()) {
+      if (op.status === "awaiting_confirmation") {
+        op.status = "cancelled";
+        onUpdate({ operation: { ...op } });
+      }
+    }
+    const op: VoiceOperation = { id: crypto.randomUUID(), status: "awaiting_confirmation", proposal };
+    operations.set(op.id, op);
+    onUpdate({ operation: { ...op } });
+    return { operation_id: op.id, status: op.status, summary: proposal, next_step: "Read this summary to the owner and ask them to confirm." };
+  }
+
+  async function execute(op: VoiceOperation) {
+    const p = op.proposal;
+    if (p.kind === "sale") {
+      const { data, error } = await db.rpc("create_sale", {
+        p_sale_date: shopToday(),
+        p_payment_method: p.payment_method,
+        p_customer_id: p.customer_id as string,
+        p_note: "Voice assistant",
+        p_items: p.items,
+      });
+      if (error) throw new Error(error.message);
+      return data;
+    }
+    if (p.kind === "expense") {
+      const { data, error } = await db
+        .from("expenses")
+        .insert({ expense_date: shopToday(), amount: p.amount, category: p.category, description: p.description, method: p.method })
+        .select("id")
+        .single();
+      if (error) throw new Error(error.message);
+      return data.id;
+    }
+    const { data, error } = await db
+      .from("stock_movements")
+      .insert({ product_id: p.product_id, kind: "in", quantity: p.quantity, unit_cost: p.unit_cost, note: "Voice assistant" })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    return data.id;
+  }
+
+  async function run(name: string, rawArgs: unknown): Promise<unknown> {
+    const args = obj(rawArgs);
+    if (name === "find_products") {
+      const q = (str(args["query"], 80) ?? "").replace(/[%,()]/g, " ");
+      const { data, error } = await db
+        .from("products")
+        .select("id, name, unit, unit_price, unit_cost, stock, category")
+        .or(`name.ilike.%${q}%,barcode.eq.${q}`)
+        .limit(8);
+      if (error) throw new Error(error.message);
+      return { products: data };
+    }
+    if (name === "find_customers") {
+      const q = (str(args["query"], 80) ?? "").replace(/[%,()]/g, " ");
+      const { data, error } = await db.from("customers").select("id, name, phone, credit_limit").or(`name.ilike.%${q}%,phone.ilike.%${q}%`).limit(8);
+      if (error) throw new Error(error.message);
+      return { customers: data };
+    }
+    if (name === "today_overview") {
+      const today = shopToday();
+      const [sales, expenses, low] = await Promise.all([
+        db.from("sales").select("id, sale_items(quantity, unit_price, unit_cost)").eq("sale_date", today).limit(1000),
+        db.from("expenses").select("amount").eq("expense_date", today).limit(1000),
+        db.from("products").select("name, stock, low_stock_alert, unit").limit(1000),
+      ]);
+      if (sales.error || expenses.error || low.error) throw new Error("Could not load today's numbers");
+      const items = (sales.data ?? []).flatMap((s) => s.sale_items ?? []);
+      return {
+        date: today,
+        sales_count: sales.data?.length ?? 0,
+        revenue_birr: itemsRevenue(items),
+        expenses_birr: Math.round((expenses.data ?? []).reduce((t, e) => t + Number(e.amount), 0) * 100) / 100,
+        low_stock: (low.data ?? []).filter((p) => Number(p.stock) <= Number(p.low_stock_alert)).slice(0, 10),
+      };
+    }
+    if (name === "propose_sale") {
+      const method = args["payment_method"];
+      if (typeof method !== "string" || !PAYMENT_METHODS.includes(method as never)) throw new Error("Invalid payment method");
+      const customer = str(args["customer_id"], 64);
+      if (method === "credit" && !customer) return { error: "A credit sale needs a customer. Use find_customers first." };
+      const raw = Array.isArray(args["items"]) ? (args["items"] as unknown[]) : [];
+      if (!raw.length || raw.length > 30) throw new Error("Invalid items");
+      const wanted: SaleItemArg[] = raw.map((r) => {
+        const o = obj(r);
+        const id = str(o["product_id"], 64);
+        if (!id) throw new Error("Invalid product");
+        return { product_id: id, quantity: pos(o["quantity"], "quantity"), unit_price: o["unit_price"] == null ? null : pos(o["unit_price"], "price") };
+      });
+      const { data, error } = await db.from("products").select("id, name, unit, unit_price, unit_cost, stock").in("id", wanted.map((w) => w.product_id));
+      if (error) throw new Error(error.message);
+      const items = wanted.map((w) => {
+        const p = data?.find((x) => x.id === w.product_id);
+        if (!p) throw new Error("Unknown product; use find_products");
+        return { product_id: p.id, item_name: p.name, quantity: w.quantity, unit_price: w.unit_price ?? Number(p.unit_price), unit_cost: Number(p.unit_cost), unit: p.unit };
+      });
+      return propose({ kind: "sale", payment_method: method, customer_id: customer, items, total: itemsRevenue(items) });
+    }
+    if (name === "propose_expense") {
+      const category = args["category"];
+      const method = args["method"];
+      if (typeof category !== "string" || !EXPENSE_CATEGORIES.includes(category as never)) throw new Error("Invalid category");
+      if (method !== "cash" && method !== "telebirr" && method !== "bank") throw new Error("Invalid method");
+      return propose({ kind: "expense", amount: pos(args["amount"], "amount"), category, description: str(args["description"]), method });
+    }
+    if (name === "propose_stock_in") {
+      const id = str(args["product_id"], 64);
+      if (!id) throw new Error("Invalid product");
+      const { data, error } = await db.from("products").select("id, name").eq("id", id).maybeSingle();
+      if (error || !data) throw new Error("Unknown product; use find_products");
+      const cost = args["unit_cost"] == null ? null : pos(args["unit_cost"], "cost");
+      return propose({ kind: "stock_in", product_id: data.id, product_name: data.name, quantity: pos(args["quantity"], "quantity"), unit_cost: cost });
+    }
+    if (name === "confirm_operation" || name === "cancel_operation") {
+      const op = operations.get(String(args["operation_id"]));
+      if (!op) return { error: "Unknown operation_id" };
+      if (op.status !== "awaiting_confirmation") return { operation_id: op.id, status: op.status, record_id: op.record_id ?? null, note: "Already handled; not repeated." };
+      if (name === "cancel_operation") {
+        op.status = "cancelled";
+        onUpdate({ operation: { ...op } });
+        return { operation_id: op.id, status: op.status };
+      }
+      op.status = "executing"; // claimed synchronously, so a retry cannot run it twice
+      onUpdate({ operation: { ...op } });
+      try {
+        op.record_id = String(await execute(op));
+        op.status = "succeeded";
+      } catch (e) {
+        op.status = "failed";
+        op.error = e instanceof Error ? e.message : "Save failed";
+      }
+      onUpdate({ operation: { ...op } });
+      return { operation_id: op.id, status: op.status, record_id: op.record_id ?? null, error: op.error ?? null };
+    }
+    throw new Error("Unsupported backend tool");
+  }
+
+  return { run };
+}

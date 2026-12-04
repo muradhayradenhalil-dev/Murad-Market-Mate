@@ -12,6 +12,7 @@
 - [x] Credit reminders: tap-to-send SMS / Telegram with balance
 - [x] Equb tracker (contributions, payouts)
 - [x] Personal loan tracker with repayments, statuses and receipts
+- [x] Bilingual voice assistant (sales, stock, expenses), larger logo, share + install on any device
 - [ ] Industry presets (café, restaurant, retail)
 - [x] Manual sync / backup button (Settings)
 - [x] Bulk-to-retail stock conversion + expiry dates

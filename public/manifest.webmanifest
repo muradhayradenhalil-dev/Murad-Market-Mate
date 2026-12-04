@@ -1,0 +1,10 @@
+{
+  "name": "Murad Shop — ሙራድ ሱቅ",
+  "short_name": "Murad Shop",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf7f0",
+  "theme_color": "#1f5f4a",
+  "icons": [{ "src": "/favicon.ico", "sizes": "48x48", "type": "image/x-icon" }]
+}

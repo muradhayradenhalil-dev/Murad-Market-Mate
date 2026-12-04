@@ -1,13 +1,15 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { shopProfileQuery } from "@/lib/shop-data";
-import { HandCoins, CreditCard, LayoutDashboard, LogOut, Wallet, Package, PiggyBank, ReceiptText, Settings, ShoppingBasket, Truck } from "lucide-react";
+import { Share2, HandCoins, CreditCard, LayoutDashboard, LogOut, Wallet, Package, PiggyBank, ReceiptText, Settings, ShoppingBasket, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { canOpen, type ShopRole } from "@/lib/roles";
+import { toast } from "sonner";
 import { LanguageToggle } from "./LanguageToggle";
+import { VoiceAssistant } from "./VoiceAssistant";
 
 const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/equb" | "/loans" | "/settings"; key: DictKey; icon: typeof LayoutDashboard }[] = [
   { to: "/dashboard", key: "dashboard", icon: LayoutDashboard },
@@ -30,6 +32,18 @@ export function AppShell({ children, role }: { children: ReactNode; role: ShopRo
   const profile = shop?.profile;
   const logoUrl = shop?.logoUrl;
 
+  async function share() {
+    const url = window.location.origin;
+    const title = profile?.store_name || t("shopName");
+    try {
+      if (navigator.share) return await navigator.share({ title, url });
+      await navigator.clipboard.writeText(url);
+      toast.success(t("linkCopied"));
+    } catch {
+      /* user closed the share sheet */
+    }
+  }
+
   async function signOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
@@ -44,14 +58,14 @@ export function AppShell({ children, role }: { children: ReactNode; role: ShopRo
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <Link to={nav[0]?.to ?? "/sales"} className="flex items-center gap-2.5">
             {logoUrl ? (
-              <img src={logoUrl} alt="" className="size-9 rounded-xl object-cover" />
+              <img src={logoUrl} alt="" className="size-12 shrink-0 rounded-2xl border object-cover shadow-sm md:size-14" />
             ) : (
-              <span className="flex size-9 items-center justify-center rounded-xl surface-hero font-display text-lg font-bold">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl surface-hero font-display text-2xl font-bold md:size-14">
                 ሙ
               </span>
             )}
             <span className="leading-tight">
-              <span className="block font-display text-lg font-bold">{profile?.store_name || t("shopName")}</span>
+              <span className="block truncate font-display text-lg font-bold md:text-xl">{profile?.store_name || t("shopName")}</span>
               <span className="hidden text-xs text-muted-foreground sm:block">{t("tagline")}</span>
             </span>
           </Link>
@@ -68,7 +82,10 @@ export function AppShell({ children, role }: { children: ReactNode; role: ShopRo
               </Link>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+            <Button variant="ghost" size="icon" onClick={share} aria-label={t("shareApp")} title={t("shareApp")}>
+              <Share2 />
+            </Button>
             {role === "owner" ? (
               <Button asChild variant="ghost" size="icon" aria-label={t("settings")} title={t("settings")}>
                 <Link to="/settings">
@@ -87,6 +104,7 @@ export function AppShell({ children, role }: { children: ReactNode; role: ShopRo
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{children}</main>
+      <VoiceAssistant />
 
       <nav className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t bg-card/95 backdrop-blur md:hidden">
         <div className="mx-auto grid max-w-lg grid-cols-5">
