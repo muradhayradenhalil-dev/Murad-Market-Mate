@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, MessageSquare, Send, CreditCard, HandCoins, Phone, Trash2, TrendingUp, UserPlus, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -236,6 +236,9 @@ function CustomerRow({
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link to="/credit/$customerId" params={{ customerId: customer.id }}>{t("openCustomer")}</Link>
+            </Button>
             <Button variant="default" size="sm" onClick={onPay}>
               <HandCoins /> {t("recordPayment")}
             </Button>

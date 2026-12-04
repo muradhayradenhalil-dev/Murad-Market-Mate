@@ -1,7 +1,7 @@
 import process from "node:process";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { EXPENSE_CATEGORIES, PAYMENT_METHODS, itemsRevenue } from "./finance";
+import { EXPENSE_CATEGORIES, PAYMENT_METHODS, creditLimitCheck, customerBalances, itemsRevenue } from "./finance";
 
 type Db = SupabaseClient<Database>;
 
@@ -64,6 +64,13 @@ export const shopToolDefinitions = [
     name: "find_customers",
     description: "Search customers by name or phone. Needed before a credit sale.",
     parameters: { type: "object", properties: { query: { type: "string" } }, required: ["query"], additionalProperties: false },
+    strict: true,
+  },
+  {
+    type: "function" as const,
+    name: "customer_details",
+    description: "A customer's credit limit, balance owed, credit left and recent credit sales and payments. Use an id from find_customers.",
+    parameters: { type: "object", properties: { customer_id: { type: "string" } }, required: ["customer_id"], additionalProperties: false },
     strict: true,
   },
   {
@@ -213,6 +220,29 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
       const all = await db.from("customers").select("id, name, phone, credit_limit").order("name").limit(300);
       if (all.error) throw new Error(all.error.message);
       return { customers: [], no_exact_match: true, catalog: all.data, hint: "Pick the customer whose name matches the spoken name in Amharic (ፊደል) or Latin spelling. Ask if two are similar." };
+    }
+    if (name === "customer_details") {
+      const id = str(args["customer_id"], 64);
+      if (!id) throw new Error("Invalid customer");
+      const [c, sales, pays] = await Promise.all([
+        db.from("customers").select("id, name, phone, credit_limit").eq("id", id).maybeSingle(),
+        db.from("sales").select("sale_date, payment_method, customer_id, sale_items(quantity, unit_price, unit_cost, item_name)").eq("customer_id", id).eq("payment_method", "credit").order("sale_date", { ascending: false }).limit(1000),
+        db.from("debt_payments").select("customer_id, amount, paid_on, method").eq("customer_id", id).order("paid_on", { ascending: false }).limit(1000),
+      ]);
+      if (c.error || sales.error || pays.error) throw new Error("Could not load the customer");
+      if (!c.data) return { error: "Unknown customer; use find_customers" };
+      const b = customerBalances([id], sales.data ?? [], pays.data ?? [])[id]!;
+      const limit = creditLimitCheck(b.balance, c.data.credit_limit);
+      return {
+        name: c.data.name,
+        phone: c.data.phone,
+        balance_birr: b.balance,
+        credit_limit_birr: limit.hasLimit ? Number(c.data.credit_limit) : null,
+        credit_left_birr: limit.hasLimit ? limit.remaining : null,
+        over_limit: limit.over,
+        recent_credit_sales: (sales.data ?? []).slice(0, 5).map((s) => ({ date: s.sale_date, total_birr: itemsRevenue(s.sale_items ?? []), items: (s.sale_items ?? []).map((i) => `${i.quantity} ${i.item_name}`) })),
+        recent_payments: (pays.data ?? []).slice(0, 5),
+      };
     }
     if (name === "today_overview") {
       const today = shopToday();
