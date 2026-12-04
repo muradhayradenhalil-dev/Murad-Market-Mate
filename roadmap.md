@@ -28,3 +28,4 @@
 - [x] Optimize high-volume stock pagination
 - [x] Verify dashboard gross/net profit, debt collected and outstanding debt
 - [x] Verify customer debt tracking, credit limits and automatic in-app alerts
+- [x] Live search, category filters and visual product grids in New Sale and Stock

@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, BarChart3, PackagePlus, Pencil, Plus, Printer, ScanLine, Trash2 } from "lucide-react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight, BarChart3, Package, PackagePlus, Pencil, Plus, Printer, ScanLine, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { ProductFilters } from "@/components/shop/ProductCatalog";
 import { BarcodeScanner } from "@/components/shop/BarcodeScanner";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
@@ -75,9 +76,9 @@ function InventoryPage() {
     },
     [t],
   );
-  const { data: stockPage, isLoading } = useQuery(stockPageQuery(page, search, cat));
+  const { data: stockPage, isFetching: isLoading, isError, refetch } = useQuery({ ...stockPageQuery(page, search, cat), placeholderData: keepPreviousData });
   const data = stockPage?.rows ?? [];
-  const categories = [...new Set(overview.map((p) => p.category?.trim() || ""))];
+  const categories = [...new Set(overview.map((p) => p.category?.trim() || ""))].sort();
   useEffect(() => { const timer = setTimeout(() => { setSearch(q); setPage(0); }, 250); return () => clearTimeout(timer); }, [q]);
   const { data: soldItems = [] } = useQuery({ ...productSalesQuery(), enabled: showReport });
   const report = categoryReport(
@@ -133,7 +134,10 @@ function InventoryPage() {
         </div>
       </section>
 
-      <div className="mt-4 flex flex-wrap gap-3 print:hidden"><Button variant="outline" onClick={() => setShowReport((v) => !v)} aria-pressed={showReport}><BarChart3 />{t("categoryReport")}</Button><Select value={cat === null ? "__all__" : `cat:${cat}`} onValueChange={(v) => { setCat(v === "__all__" ? null : v.slice(4)); setPage(0); }}><SelectTrigger className="w-48" aria-label={t("productCategory")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__all__">{t("allCategories")}</SelectItem>{categories.map((c) => <SelectItem key={c} value={`cat:${c}`}>{catName(c)}</SelectItem>)}</SelectContent></Select></div>
+      <div className="sticky top-0 z-10 mt-4 space-y-3 bg-background py-3 print:hidden">
+        <ProductFilters search={q} onSearch={setQ} category={cat} onCategory={(v) => { setCat(v); setPage(0); }} categories={categories} />
+        <Button variant="outline" onClick={() => setShowReport((v) => !v)} aria-pressed={showReport}><BarChart3 />{t("categoryReport")}</Button>
+      </div>
       {showReport && report.length > 0 ? (
         <section className="mt-4 print:hidden">
           <h2 className="mb-2 font-display text-lg font-bold">{t("categoryReport")}</h2>
@@ -165,27 +169,27 @@ function InventoryPage() {
         </section>
       ) : null}
 
-      {overview.length > 0 ? (
-        <Input aria-label={t("searchProducts")} className="mt-4 bg-card print:hidden" placeholder={t("searchProducts")} value={q} onChange={(e) => setQ(e.target.value)} />
-      ) : null}
-
-      <div className="mt-4 overflow-hidden rounded-2xl border bg-card shadow-soft">
+      <div className="mt-4" aria-busy={isLoading}>
+        {isError && <Button variant="outline" onClick={() => refetch()}>{t("somethingWrong")}</Button>}
         {list.length === 0 ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">{isLoading ? t("loading") : t("noProducts")}</p>
+          <p className="p-8 text-center text-sm text-muted-foreground">{isLoading ? t("loading") : q || cat !== null ? t("noMatchingProducts") : t("noProducts")}</p>
         ) : (
-          <ul className="divide-y">
+          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             {list.map((p) => {
               const st = stockStatus(p.stock, p.low_stock_alert);
               return (
-                <li key={p.id} className="flex flex-wrap items-center gap-2 p-4">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{p.name}</p>
-                    {p.category ? <p className="truncate text-[11px] text-muted-foreground">{p.category}</p> : null}
-                    <p className="text-xs text-muted-foreground">
+                <li key={p.id} className="flex min-w-0 flex-col rounded-lg border bg-card p-3 shadow-soft">
+                  <Button variant="ghost" disabled={isLoading || q !== search} className="h-auto min-h-20 min-w-0 items-start justify-start gap-2 whitespace-normal p-0 text-left" onClick={() => setEditing(p)} aria-label={`${t("editProduct")}: ${p.name}`}>
+                    <Package className="mt-1 text-primary" />
+                    <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 break-words font-semibold">{p.name}</span>
+                    <span className="block truncate text-[11px] text-muted-foreground">{catName(p.category || "")}</span>
+                    <span className="block text-xs text-muted-foreground">
                       <Money value={Number(p.unit_price)} /> / {t(unitKey(p.unit))}
-                    </p>
-                  </div>
-                  <div className="text-right">
+                    </span>
+                    </span>
+                  </Button>
+                  <div className="mt-2 flex-1 border-t pt-2">
                     <p className={`num font-display font-bold ${st !== "ok" ? "text-loss" : ""}`}>
                       {Number(p.stock)} {t(unitKey(p.unit))}
                     </p>
@@ -203,7 +207,7 @@ function InventoryPage() {
                       );
                     })()}
                   </div>
-                  <div className="flex print:hidden">
+                  <div className="mt-3 flex flex-wrap justify-between border-t pt-2 print:hidden">
                   <Button variant="ghost" size="icon" aria-label={t("batchProfit")} title={t("batchProfit")} onClick={() => setBatchesOf(p)}>
                     <BarChart3 />
                   </Button>

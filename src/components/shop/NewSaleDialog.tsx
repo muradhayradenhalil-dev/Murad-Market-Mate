@@ -9,15 +9,16 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { itemsCost, itemsRevenue, lineTotal, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
 import { useI18n, type DictKey } from "@/lib/i18n";
-import { createCustomer, createSale, creditSalesQuery, customersQuery, paymentsQuery, productsQuery } from "@/lib/shop-data";
+import { createCustomer, createSale, creditSalesQuery, customersQuery, paymentsQuery, type Product } from "@/lib/shop-data";
 import { creditLimitCheck, customerBalances } from "@/lib/finance";
 import { formatMoney } from "@/lib/format";
 import { MethodPicker } from "./MethodBadge";
 import { Money } from "./Money";
+import { SaleProductPicker } from "./ProductCatalog";
 
 type Row = { item_name: string; quantity: string; unit_price: string; unit_cost: string; product_id: string; unit: string };
 const emptyRow = (): Row => ({ item_name: "", quantity: "1", unit_price: "", unit_cost: "", product_id: "", unit: "" });
-const FREE = "__free";
+
 
 export function NewSaleDialog({
   open,
@@ -31,7 +32,6 @@ export function NewSaleDialog({
   const { t, lang } = useI18n();
   const qc = useQueryClient();
   const { data: customers = [] } = useQuery(customersQuery());
-  const { data: products = [] } = useQuery(productsQuery());
   const { data: creditSales = [] } = useQuery(creditSalesQuery());
   const { data: allPayments = [] } = useQuery(paymentsQuery());
   const [date, setDate] = useState(defaultDate);
@@ -95,9 +95,17 @@ export function NewSaleDialog({
   const update = (i: number, patch: Partial<Row>) =>
     setRows((rs) => rs.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
 
+  const pickProduct = (p: Product) => setRows((current) => {
+    const row: Row = { item_name: p.name, quantity: "1", unit_price: String(p.unit_price), unit_cost: String(p.unit_cost), product_id: p.id, unit: p.unit };
+    const existing = current.findIndex((r) => r.product_id === p.id);
+    if (existing >= 0) return current.map((r, i) => i === existing ? { ...r, quantity: String((Number(r.quantity) || 0) + 1) } : r);
+    const blank = current.findIndex((r) => !r.item_name && !r.product_id);
+    return blank >= 0 ? current.map((r, i) => i === blank ? row : r) : [...current, row];
+  });
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="font-display text-xl">{t("newSale")}</DialogTitle>
         </DialogHeader>
@@ -109,38 +117,11 @@ export function NewSaleDialog({
             save.mutate();
           }}
         >
+          {open && <SaleProductPicker onPick={pickProduct} selectedIds={rows.map((r) => r.product_id)} />}
           <div className="space-y-3">
             {rows.map((r, i) => (
               <div key={i} className="rounded-xl border bg-muted/50 p-3">
-                {products.length > 0 ? (
-                  <Select
-                    value={r.product_id || FREE}
-                    onValueChange={(v) => {
-                      if (v === FREE) return update(i, { product_id: "", unit: "" });
-                      const p = products.find((x) => x.id === v);
-                      if (p)
-                        update(i, {
-                          product_id: p.id,
-                          unit: p.unit,
-                          item_name: p.name,
-                          unit_price: String(p.unit_price),
-                          unit_cost: String(p.unit_cost),
-                        });
-                    }}
-                  >
-                    <SelectTrigger className="mb-2 bg-card" aria-label={t("pickProduct")}>
-                      <SelectValue placeholder={t("pickProduct")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={FREE}>{t("freeItem")}</SelectItem>
-                      {products.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.name} · {Number(p.stock)} {t(`unit_${p.unit}` as DictKey)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : null}
+                {r.product_id && <p className="mb-2 text-xs font-semibold text-primary">{r.item_name} · {t("inventory")}</p>}
                 <div className="flex items-center gap-2">
                   <Input
                     aria-label={t("itemName")}

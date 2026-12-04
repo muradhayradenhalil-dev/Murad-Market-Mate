@@ -3,6 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export type Lang = "en" | "am";
 
 const en = {
+  clearSearch: "Clear search",
+  noMatchingProducts: "No matching products.",
   page: "Page",
   previousPage: "Previous page",
   nextPage: "Next page",
@@ -302,6 +304,8 @@ const en = {
 export type DictKey = keyof typeof en;
 
 const am: Record<DictKey, string> = {
+  clearSearch: "ፍለጋውን አጽዳ",
+  noMatchingProducts: "ከፍለጋው ጋር የሚዛመድ ምርት የለም።",
   page: "ገጽ",
   previousPage: "ያለፈው ገጽ",
   nextPage: "ቀጣዩ ገጽ",

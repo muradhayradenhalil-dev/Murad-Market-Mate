@@ -49,3 +49,5 @@ use the editor.
 - Dashboard and credit total inputs use deterministic fetchAll pagination. Why: balances and daily totals must include records beyond the Data API row cap.
 
 - Pagination bounds and full-report collection live in pagination.ts and are tested independently. Why: list page limits and full financial totals have different loading requirements.
+
+- New Sale and Stock share ProductCatalog filters and 50-row product queries; sale selection never loads the full product catalog. Why: search/category selection stays consistent and bounded for large inventories.
