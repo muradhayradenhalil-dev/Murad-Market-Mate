@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { customerBalances, PAYMENT_METHODS, summarize } from "@/lib/finance";
 import { addDays, formatDate, formatMoney, todayISO } from "@/lib/format";
 import { UpcomingPayments } from "@/components/shop/UpcomingPayments";
+import { PushAlertsButton } from "@/components/shop/PushAlertsButton";
 import { useI18n } from "@/lib/i18n";
 import {
   creditSalesQuery,
@@ -103,6 +104,7 @@ function Dashboard() {
         <DateNav value={day} onChange={setDay} />
       </div>
 
+      <PushAlertsButton />
       <UpcomingPayments />
       <h2 className="mb-3 text-lg font-bold">{t("cashFlowSummary")}</h2>
       <section className="grid gap-4 lg:grid-cols-3">
