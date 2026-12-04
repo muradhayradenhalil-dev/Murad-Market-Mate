@@ -21,6 +21,8 @@ export type Database = {
           created_at: string
           description: string | null
           direction: string
+          equb_entry_id: string | null
+          expense_id: string | null
           id: string
           txn_date: string
           user_id: string
@@ -32,6 +34,8 @@ export type Database = {
           created_at?: string
           description?: string | null
           direction: string
+          equb_entry_id?: string | null
+          expense_id?: string | null
           id?: string
           txn_date?: string
           user_id?: string
@@ -42,6 +46,8 @@ export type Database = {
           created_at?: string
           description?: string | null
           direction?: string
+          equb_entry_id?: string | null
+          expense_id?: string | null
           id?: string
           txn_date?: string
           user_id?: string
@@ -52,6 +58,20 @@ export type Database = {
             columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_transactions_equb_entry_id_fkey"
+            columns: ["equb_entry_id"]
+            isOneToOne: false
+            referencedRelation: "equb_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_transactions_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
             referencedColumns: ["id"]
           },
         ]
@@ -131,6 +151,7 @@ export type Database = {
       }
       equb_entries: {
         Row: {
+          account_id: string | null
           amount: number
           created_at: string
           entry_date: string
@@ -142,6 +163,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_id?: string | null
           amount: number
           created_at?: string
           entry_date?: string
@@ -152,6 +174,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          account_id?: string | null
           amount?: number
           created_at?: string
           entry_date?: string
@@ -162,6 +185,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "equb_entries_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "equb_entries_group_id_fkey"
             columns: ["group_id"]
@@ -210,6 +240,7 @@ export type Database = {
       }
       expenses: {
         Row: {
+          account_id: string | null
           amount: number
           category: string
           created_at: string
@@ -221,6 +252,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_id?: string | null
           amount: number
           category?: string
           created_at?: string
@@ -231,6 +263,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          account_id?: string | null
           amount?: number
           category?: string
           created_at?: string
@@ -240,7 +273,15 @@ export type Database = {
           method?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "expenses_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       loan_repayments: {
         Row: {
