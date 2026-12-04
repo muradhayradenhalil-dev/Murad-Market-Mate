@@ -246,6 +246,7 @@ export type Database = {
           created_at: string
           description: string | null
           expense_date: string
+          fixed_expense_id: string | null
           id: string
           method: string
           user_id: string
@@ -258,6 +259,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           expense_date?: string
+          fixed_expense_id?: string | null
           id?: string
           method?: string
           user_id?: string
@@ -269,6 +271,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           expense_date?: string
+          fixed_expense_id?: string | null
           id?: string
           method?: string
           user_id?: string
@@ -276,6 +279,61 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "expenses_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_fixed_expense_id_fkey"
+            columns: ["fixed_expense_id"]
+            isOneToOne: false
+            referencedRelation: "fixed_expenses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fixed_expenses: {
+        Row: {
+          account_id: string | null
+          amount: number
+          category: string
+          created_at: string
+          frequency: string
+          id: string
+          last_recorded_on: string | null
+          method: string
+          name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          amount: number
+          category?: string
+          created_at?: string
+          frequency?: string
+          id?: string
+          last_recorded_on?: string | null
+          method?: string
+          name: string
+          user_id?: string
+        }
+        Update: {
+          account_id?: string | null
+          amount?: number
+          category?: string
+          created_at?: string
+          frequency?: string
+          id?: string
+          last_recorded_on?: string | null
+          method?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fixed_expenses_account_id_fkey"
             columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "money_accounts"

@@ -31,4 +31,4 @@
 - [x] Live search, category filters and visual product grids in New Sale and Stock
 - [x] Credit limit enforced by the database on every credit sale
 - [x] Expenses (rent, tax…) and Equb entries can be linked to a wallet account, auto-recorded there
-- [ ] "Fixed Expense and Equb Deductions" — waiting for the user's full description (message was cut off)
+- [x] Fixed expenses (rent, tax…) recorded from chosen wallets; daily Equb contributions

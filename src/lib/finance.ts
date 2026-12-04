@@ -345,3 +345,14 @@ export function loanSummary(loan: LoanLike, repayments: LoanRepaymentLike[], tod
   const status: LoanStatus = balance === 0 ? "repaid" : loan.due_on && loan.due_on < today ? "overdue" : paid > 0 ? "partial" : "unpaid";
   return { lent, paid, balance, status };
 }
+
+/** Next date a fixed expense is due, and whether it is due on `today` (ISO dates). Never recorded = due now. */
+export function fixedExpenseDue(lastRecorded: string | null | undefined, frequency: string, today: string) {
+  if (!lastRecorded) return { next: today, due: true };
+  const d = new Date(`${lastRecorded}T00:00:00Z`);
+  if (frequency === "daily") d.setUTCDate(d.getUTCDate() + 1);
+  else if (frequency === "weekly") d.setUTCDate(d.getUTCDate() + 7);
+  else d.setUTCMonth(d.getUTCMonth() + 1);
+  const next = d.toISOString().slice(0, 10);
+  return { next, due: next <= today };
+}

@@ -52,3 +52,4 @@ use the editor.
 
 - New Sale and Stock share ProductCatalog filters and 50-row product queries; sale selection never loads the full product catalog. Why: search/category selection stays consistent and bounded for large inventories.
 - Expenses and equb_entries carry an optional account_id; the `sync_wallet_link` trigger mirrors them into account_transactions (expense_id/equb_entry_id, cascade delete), and `create_sale` enforces credit limits. Why: wallet balances and limits must hold even if the UI is bypassed.
+- Fixed expenses are templates in `fixed_expenses`; "Record" inserts a normal expense (fixed_expense_id, account_id) so net profit and wallet sync reuse existing paths; due math is `fixedExpenseDue` in finance.ts. Why: one expense path for profit and wallets.

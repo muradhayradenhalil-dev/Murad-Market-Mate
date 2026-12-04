@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
 import { catKey, ExpenseDialog } from "@/components/shop/ExpenseDialog";
+import { FixedExpensesSection } from "@/components/shop/FixedExpensesSection";
 import { MethodBadge } from "@/components/shop/MethodBadge";
 import { Money } from "@/components/shop/Money";
 import { Button } from "@/components/ui/button";
@@ -90,6 +91,8 @@ function ExpensesPage() {
           )}
         </div>
       </section>
+
+      <FixedExpensesSection />
 
       <div className="mt-6 overflow-hidden rounded-2xl border bg-card shadow-soft">
         {data.length === 0 ? (
