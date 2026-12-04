@@ -194,20 +194,25 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
   async function run(name: string, rawArgs: unknown): Promise<unknown> {
     const args = obj(rawArgs);
     if (name === "find_products") {
-      const q = (str(args["query"], 80) ?? "").replace(/[%,()]/g, " ");
-      const { data, error } = await db
-        .from("products")
-        .select("id, name, unit, unit_price, unit_cost, stock, category")
-        .or(`name.ilike.%${q}%,barcode.eq.${q}`)
-        .limit(8);
+      const q = (str(args["query"], 80) ?? "").replace(/[%,()]/g, " ").trim();
+      const cols = "id, name, unit, unit_price, unit_cost, stock, category";
+      const { data, error } = await db.from("products").select(cols).or(`name.ilike.%${q}%,barcode.eq.${q}`).limit(8);
       if (error) throw new Error(error.message);
-      return { products: data };
+      if (data?.length) return { products: data };
+      // Spoken names may be Amharic, English or a transliteration of what is stored:
+      // return the catalog so the model can match by meaning or sound.
+      const all = await db.from("products").select(cols).order("name").limit(300);
+      if (all.error) throw new Error(all.error.message);
+      return { products: [], no_exact_match: true, catalog: all.data, hint: "Pick the product whose name means or sounds like the spoken word (Amharic, English or transliteration). Ask if unsure." };
     }
     if (name === "find_customers") {
-      const q = (str(args["query"], 80) ?? "").replace(/[%,()]/g, " ");
+      const q = (str(args["query"], 80) ?? "").replace(/[%,()]/g, " ").trim();
       const { data, error } = await db.from("customers").select("id, name, phone, credit_limit").or(`name.ilike.%${q}%,phone.ilike.%${q}%`).limit(8);
       if (error) throw new Error(error.message);
-      return { customers: data };
+      if (data?.length) return { customers: data };
+      const all = await db.from("customers").select("id, name, phone, credit_limit").order("name").limit(300);
+      if (all.error) throw new Error(all.error.message);
+      return { customers: [], no_exact_match: true, catalog: all.data, hint: "Pick the customer whose name matches the spoken name in Amharic (ፊደል) or Latin spelling. Ask if two are similar." };
     }
     if (name === "today_overview") {
       const today = shopToday();

@@ -31,3 +31,19 @@ describe("voice assistant actions", () => {
     expect(insert).not.toHaveBeenCalled();
   });
 });
+
+describe("voice product lookup", () => {
+  it("returns the catalog when a spoken name has no exact match, so Amharic names can be matched", async () => {
+    const catalog = [{ id: "p1", name: "Sugar" }];
+    const chain = (data: unknown) => {
+      const c: Record<string, unknown> = {};
+      c["select"] = () => c; c["or"] = () => c; c["order"] = () => c;
+      c["limit"] = async () => ({ data, error: null });
+      return c;
+    };
+    let call = 0;
+    const db = { from: () => chain(call++ === 0 ? [] : catalog) } as never;
+    const res = (await createShopTools(db, () => {}).run("find_products", { query: "ስኳር" })) as { catalog: unknown };
+    expect(res.catalog).toEqual(catalog);
+  });
+});

@@ -101,7 +101,7 @@ export function handleLiveRequest(request: Request): Response {
 
 const conversationInstructions = `You are the shop manager assistant for Murad Shop (ሙራድ ሱቅ) in Ethiopia.
 Speak Amharic by default; reply in English whenever the owner speaks English. Money is Ethiopian Birr (ብር).
-Be brief, warm and practical, like a trusted shop manager. Say numbers clearly and repeat amounts back.
+Be brief, warm and practical, like a trusted shop manager. Say numbers clearly and repeat amounts back. Understand everyday Amharic as spoken in shops, including mixed Amharic and English; there are no fixed phrases.
 Backchannel policy: Use moderate listening sounds without taking over.
 Interruption policy: Stop your answer and listen when the owner interrupts.
 Delegation policy:
@@ -137,6 +137,11 @@ async function answerQuestion(
           "To record anything: look up ids with find_products/find_customers, then call a propose_* tool and return its summary so the assistant can ask the owner to confirm. " +
           "Call confirm_operation only when the latest owner speech clearly says yes to that exact pending summary; if they change details, propose again. " +
           "Report saved only when confirm_operation returns succeeded; report failures plainly. " +
+          "Understand free Amharic speech, mixed Amharic-English and Ethiopic or Latin spellings of names; never require fixed phrases. " +
+          "Products and customers may be stored in either script: when find_* returns no exact match, match from its catalog by meaning or sound (ስኳር = sugar, ዘይት = oil, ሩዝ = rice, ጤፍ = teff, ሳሙና = soap). " +
+          "Amharic numbers: አንድ 1, ሁለት 2, ሶስት 3, አራት 4, አምስት 5, ስድስት 6, ሰባት 7, ስምንት 8, ዘጠኝ 9, አስር 10, ሀያ 20, ሰላሳ 30, አርባ 40, ሃምሳ 50, መቶ 100, ሺ 1000; ግማሽ = 0.5, ሩብ = 0.25. " +
+          "Units: ኪሎ kg, ግራም g (convert to the product's unit), ሊትር litre, ፍሬ/እሽግ piece. Payment: ካሽ/በጥሬ cash, ቴሌብር telebirr, ባንክ bank, ዱቤ/በብድር credit. " +
+          "If a product, customer or quantity is uncertain, ask one short question instead of guessing. " +
           "Reply in the owner's language in at most 80 words, as plain speakable text without markdown.",
         ...(!["openai/chat-latest"].includes(config.backendModel)
           ? {
