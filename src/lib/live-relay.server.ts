@@ -10,7 +10,7 @@ import {
   type ResponsesRequest,
   type ResponsesResponse,
 } from "@lovable.dev/ai-gateway";
-import { createShopTools, shopToolDefinitions, voiceShopClient, type ShopUpdate } from "./voice-tools.server";
+import { createShopTools, loadShopVocabulary, shopToolDefinitions, voiceShopClient, type ShopUpdate } from "./voice-tools.server";
 
 export type LiveConfig = {
   key: string;
@@ -503,6 +503,7 @@ export function bindLiveConnection(
     // Voice actions run as the signed-in caller so shop permissions apply.
     const db = await voiceShopClient(token);
     shopTools = createShopTools(db, (update: ShopUpdate) => emit({ type: "app.shop.update", ...update }));
+    const vocabulary = await loadShopVocabulary(db).catch(() => "");
     if (closing || browser.readyState !== 1) return;
     clearTimeout(startTimer);
     const accepted = await connectLive(
@@ -510,7 +511,7 @@ export function bindLiveConnection(
         type: "session.start",
         session: {
           model: config.liveModel,
-          instructions: conversationInstructions,
+          instructions: conversationInstructions + vocabulary,
           audio: { output: { voice: "marin" } },
           delegation: { type: "client" },
         },

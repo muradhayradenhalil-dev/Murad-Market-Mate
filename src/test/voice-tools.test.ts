@@ -47,3 +47,20 @@ describe("voice product lookup", () => {
     expect(res.catalog).toEqual(catalog);
   });
 });
+
+import { vocabularyText } from "@/lib/voice-tools.server";
+describe("vocabularyText", () => {
+  it("lists real product and customer names, deduped", () => {
+    const t = vocabularyText(["ሰንሲልክ", "ሰንሲልክ", "ፓፓያ"], ["ዘኪ ሱቅ"]);
+    expect(t).toContain("ሰንሲልክ, ፓፓያ");
+    expect(t.match(/ሰንሲልክ/g)?.length).toBe(1);
+    expect(t).toContain("ዘኪ ሱቅ");
+  });
+  it("stays within the size budget", () => {
+    const many = Array.from({ length: 2000 }, (_, i) => `product ${i}`);
+    expect(vocabularyText(many, many, 2000).length).toBeLessThan(2400);
+  });
+  it("is empty when the shop has no names", () => {
+    expect(vocabularyText([], [])).toBe("");
+  });
+});

@@ -324,3 +324,31 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
 
   return { run };
 }
+
+/** Current product and customer names, given to the live model so it hears them correctly. */
+export function vocabularyText(products: string[], customers: string[], maxChars = 6000): string {
+  const clean = (list: string[]) => [...new Set(list.map((n) => n.trim()).filter(Boolean))];
+  const join = (label: string, list: string[], budget: number) => {
+    let out = "";
+    for (const n of list) {
+      if (out.length + n.length + 2 > budget) break;
+      out += (out ? ", " : "") + n;
+    }
+    return out ? `${label}: ${out}` : "";
+  };
+  const half = Math.floor(maxChars / 2);
+  const parts = [join("Products in this shop", clean(products), half), join("Customers of this shop", clean(customers), half)].filter(Boolean);
+  if (!parts.length) return "";
+  return `\n\nShop vocabulary (exact spellings). When the speaker says something that sounds like one of these names, even with a different pronunciation or spelling, treat it as that name and use the exact spelling when calling tools.\n${parts.join("\n")}`;
+}
+
+export async function loadShopVocabulary(db: Db): Promise<string> {
+  const [p, c] = await Promise.all([
+    db.from("products").select("name").order("name").limit(400),
+    db.from("customers").select("name").order("name").limit(400),
+  ]);
+  return vocabularyText(
+    (p.data ?? []).map((r: { name: string }) => r.name),
+    (c.data ?? []).map((r: { name: string }) => r.name),
+  );
+}
