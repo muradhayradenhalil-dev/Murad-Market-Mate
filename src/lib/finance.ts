@@ -356,3 +356,37 @@ export function fixedExpenseDue(lastRecorded: string | null | undefined, frequen
   const next = d.toISOString().slice(0, 10);
   return { next, due: next <= today };
 }
+
+export type UpcomingPayment = {
+  kind: "fixed" | "equb"; id: string; name: string; amount: number; next: string;
+  status: "overdue" | "today" | "soon"; accountId: string | null;
+};
+/**
+ * Fixed expenses and Equb contributions due within `withinDays` of today (overdue included), soonest first.
+ * Fixed: next = last recorded + frequency (never recorded = today). Equb: next = last contribution + frequency,
+ * or the group's start date before any contribution.
+ */
+export function upcomingPayments(
+  fixed: { id: string; name: string; amount: number | string; frequency: string; last_recorded_on: string | null; account_id: string | null }[],
+  groups: { id: string; name: string; contribution: number | string; frequency: string; start_date: string }[],
+  entries: { group_id: string; kind: string; entry_date: string; account_id?: string | null }[],
+  today: string,
+  withinDays = 3,
+): UpcomingPayment[] {
+  const limit = new Date(`${today}T00:00:00Z`);
+  limit.setUTCDate(limit.getUTCDate() + withinDays);
+  const lim = limit.toISOString().slice(0, 10);
+  const status = (next: string): UpcomingPayment["status"] => (next < today ? "overdue" : next === today ? "today" : "soon");
+  const out: UpcomingPayment[] = [];
+  for (const f of fixed) {
+    const next = fixedExpenseDue(f.last_recorded_on, f.frequency, today).next;
+    if (next <= lim) out.push({ kind: "fixed", id: f.id, name: f.name, amount: Number(f.amount), next, status: status(next), accountId: f.account_id });
+  }
+  for (const g of groups) {
+    const contribs = entries.filter((e) => e.group_id === g.id && e.kind === "contribution").sort((a, b) => b.entry_date.localeCompare(a.entry_date));
+    const last = contribs[0];
+    const next = last ? fixedExpenseDue(last.entry_date, g.frequency, today).next : g.start_date;
+    if (next <= lim) out.push({ kind: "equb", id: g.id, name: g.name, amount: Number(g.contribution), next, status: status(next), accountId: last?.account_id ?? null });
+  }
+  return out.sort((a, b) => a.next.localeCompare(b.next));
+}
