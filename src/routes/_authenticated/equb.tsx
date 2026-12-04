@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
+import { AccountPicker } from "@/components/shop/AccountPicker";
 import { Money } from "@/components/shop/Money";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -208,8 +209,10 @@ function EntryDialog({ target, onClose }: { target: { group: EqubGroup; kind: "c
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(todayISO());
   const [note, setNote] = useState("");
+  const [accountId, setAccountId] = useState("");
   useEffect(() => {
     if (target) {
+      setAccountId("");
       const g = target.group;
       setAmount(String(target.kind === "payout" ? Number(g.contribution) * g.members : Number(g.contribution)));
       setDate(todayISO());
@@ -220,11 +223,11 @@ function EntryDialog({ target, onClose }: { target: { group: EqubGroup; kind: "c
     mutationFn: async () => {
       if (!target) return;
       const { error } = await supabase.from("equb_entries").insert({
-        group_id: target.group.id, kind: target.kind, amount: Number(amount) || 0, entry_date: date, note: note.trim() || null,
+        group_id: target.group.id, kind: target.kind, amount: Number(amount) || 0, entry_date: date, note: note.trim() || null, account_id: accountId || null,
       });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success(t("equbSaved")); qc.invalidateQueries({ queryKey: ["equb_entries"] }); onClose(); },
+    onSuccess: () => { toast.success(t("equbSaved")); qc.invalidateQueries(); onClose(); },
     onError: () => toast.error(t("somethingWrong")),
   });
   return (
@@ -250,6 +253,7 @@ function EntryDialog({ target, onClose }: { target: { group: EqubGroup; kind: "c
             <Label htmlFor="ee-note">{t("note")}</Label>
             <Input id="ee-note" value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
+          <AccountPicker id="ee-account" value={accountId} onChange={setAccountId} />
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={onClose}>{t("cancel")}</Button>
             <Button type="submit" variant="hero" disabled={save.isPending}>{save.isPending ? t("loading") : t("save")}</Button>

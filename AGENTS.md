@@ -51,3 +51,4 @@ use the editor.
 - Pagination bounds and full-report collection live in pagination.ts and are tested independently. Why: list page limits and full financial totals have different loading requirements.
 
 - New Sale and Stock share ProductCatalog filters and 50-row product queries; sale selection never loads the full product catalog. Why: search/category selection stays consistent and bounded for large inventories.
+- Expenses and equb_entries carry an optional account_id; the `sync_wallet_link` trigger mirrors them into account_transactions (expense_id/equb_entry_id, cascade delete), and `create_sale` enforces credit limits. Why: wallet balances and limits must hold even if the UI is bypassed.

@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { EXPENSE_CATEGORIES, RECEIVE_METHODS, type ExpenseCategory, type ReceiveMethod } from "@/lib/finance";
 import { todayISO } from "@/lib/format";
 import { useI18n, type DictKey } from "@/lib/i18n";
+import { AccountPicker } from "./AccountPicker";
 import { MethodPicker } from "./MethodBadge";
 
 export const catKey = (c: string) => `cat_${c}` as DictKey;
@@ -22,6 +23,7 @@ export function ExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<ReceiveMethod>("cash");
+  const [accountId, setAccountId] = useState("");
 
   useEffect(() => {
     if (open) {
@@ -30,6 +32,7 @@ export function ExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenCha
       setDescription("");
       setAmount("");
       setMethod("cash");
+      setAccountId("");
     }
   }, [open]);
 
@@ -43,6 +46,7 @@ export function ExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         description: description.trim() || null,
         amount: value,
         method,
+        account_id: accountId || null,
       });
       if (error) throw error;
     },
@@ -106,6 +110,7 @@ export function ExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenCha
             <Label>{t("paidWith")}</Label>
             <MethodPicker value={method} onChange={setMethod} options={RECEIVE_METHODS} />
           </div>
+          <AccountPicker id="e-account" value={accountId} onChange={setAccountId} />
           <div className="space-y-1.5">
             <Label htmlFor="e-date">{t("date")}</Label>
             <Input id="e-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
