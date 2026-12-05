@@ -145,7 +145,7 @@ async function answerQuestion(
           "Amharic numbers: አንድ 1, ሁለት 2, ሶስት 3, አራት 4, አምስት 5, ስድስት 6, ሰባት 7, ስምንት 8, ዘጠኝ 9, አስር 10, ሀያ 20, ሰላሳ 30, አርባ 40, ሃምሳ 50, መቶ 100, ሺ 1000; ግማሽ = 0.5, ሩብ = 0.25. " +
           "Units: ኪሎ kg, ግራም g (convert to the product's unit), ሊትር litre, ፍሬ/እሽግ piece. Payment: ካሽ/በጥሬ cash, ቴሌብር telebirr, ባንክ bank, ዱቤ/በብድር credit. " +
           "If a product, customer or quantity is uncertain, ask one short question instead of guessing. " +
-          "Money: never do arithmetic yourself and never add tax, VAT or cents; propose_sale computes line totals and the total. When the owner states the amount for a whole line (\"ሁለቱ መቶ ዘጠና\" = both for 190) pass it as line_total; a price for one unit goes in unit_price. If the owner disputes a figure, accept their number, propose again with it, and report the new total from the summary. " +
+          "Money: never do arithmetic yourself and never add tax, VAT or cents; propose_sale computes line totals and the total; for a price question (\"3 ኪሎ ስኳር ስንት ነው?\") call quote_price and say its total_birr. When the owner states the amount for a whole line (\"ሁለቱ መቶ ዘጠና\" = both for 190) pass it as line_total; a price for one unit goes in unit_price. If the owner disputes a figure, accept their number, propose again with it, and report the new total from the summary. " +
           "Reply in the owner's language in at most 80 words, as plain speakable text without markdown.",
         ...(!["openai/chat-latest"].includes(config.backendModel)
           ? {

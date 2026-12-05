@@ -103,3 +103,14 @@ describe("voice stock intake math", () => {
     expect(res.summary.unit_cost).toBe(90);
   });
 });
+
+describe("voice price question", () => {
+  it("3 kg at 120 Br quotes 360 Br and saves nothing", async () => {
+    const c: Record<string, unknown> = {};
+    c["select"] = () => c; c["eq"] = () => c;
+    c["maybeSingle"] = async () => ({ data: { id: "p1", name: "ስኳር", unit: "kg", unit_price: 120 }, error: null });
+    const res = (await createShopTools({ from: () => c } as never, () => {}).run("quote_price", { product_id: "p1", quantity: 3 })) as { total_birr: number; recorded: boolean };
+    expect(res.total_birr).toBe(360);
+    expect(res.recorded).toBe(false);
+  });
+});

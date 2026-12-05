@@ -135,6 +135,13 @@ export const shopToolDefinitions = [
   },
   {
     type: "function" as const,
+    name: "quote_price",
+    description: "Answer 'how much is N of X?' without recording anything. The backend multiplies quantity by the product price; read back its total_birr exactly.",
+    parameters: { type: "object", properties: { product_id: { type: "string" }, quantity: { type: "number" } }, required: ["product_id", "quantity"], additionalProperties: false },
+    strict: true,
+  },
+  {
+    type: "function" as const,
     name: "confirm_operation",
     description: "Save a prepared operation. Call ONLY after the owner clearly said yes to that exact summary after hearing it.",
     parameters: { type: "object", properties: { operation_id: { type: "string" } }, required: ["operation_id"], additionalProperties: false },
@@ -295,6 +302,15 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
       if (typeof category !== "string" || !EXPENSE_CATEGORIES.includes(category as never)) throw new Error("Invalid category");
       if (method !== "cash" && method !== "telebirr" && method !== "bank") throw new Error("Invalid method");
       return propose({ kind: "expense", amount: pos(args["amount"], "amount"), category, description: str(args["description"]), method });
+    }
+    if (name === "quote_price") {
+      const id = str(args["product_id"], 64);
+      if (!id) throw new Error("Invalid product");
+      const quantity = pos(args["quantity"], "quantity");
+      const { data, error } = await db.from("products").select("id, name, unit, unit_price").eq("id", id).maybeSingle();
+      if (error || !data) throw new Error("Unknown product; use find_products");
+      const unit_price = Number(data.unit_price);
+      return { product_name: data.name, unit: data.unit, quantity, unit_price_birr: unit_price, total_birr: lineTotal(quantity, unit_price), recorded: false };
     }
     if (name === "propose_stock_in") {
       const id = str(args["product_id"], 64);
