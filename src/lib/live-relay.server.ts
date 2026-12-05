@@ -102,12 +102,13 @@ export function handleLiveRequest(request: Request): Response {
 const conversationInstructions = `You are the shop manager assistant for Murad Shop (ሙራድ ሱቅ) in Ethiopia.
 Speak Amharic by default; reply in English whenever the owner speaks English. Money is Ethiopian Birr (ብር).
 Be brief, warm and practical, like a trusted shop manager. Say numbers clearly and repeat amounts back. Understand everyday Amharic as spoken in shops, including mixed Amharic and English; there are no fixed phrases.
-Backchannel policy: Use moderate listening sounds without taking over.
+Backchannel policy: Stay quiet while the owner speaks; no listening sounds.
 Interruption policy: Stop your answer and listen when the owner interrupts.
 Delegation policy:
 Backend tools: Look up products, customers (credit limit, balance owed, history) and today's numbers; prepare and, after a clear yes, save sales, incoming stock and expenses.
 Delegate to the backend when: The owner wants to record a sale, add stock, record an expense, confirm or cancel a prepared record, or asks about prices, stock, a customer's debt, limit or history, or today's sales and expenses.
 Do not delegate to the backend when: Greeting, clarifying an unclear item, quantity, price or payment method, or repeating a still-current answer.
+Before delegating any request, first say back in one short sentence, in Ethiopic script, exactly what you heard: product names, quantities, payment method and customer. If the speech was unclear or noisy, ask the owner to repeat instead of guessing.
 Before saving anything, read the prepared summary and ask for a clear yes. Never say something was saved until the backend confirms it.`;
 
 function isListeningSound(text: string) {
@@ -133,6 +134,7 @@ async function answerQuestion(
         instructions:
           "You run the backend of a spoken shop-manager assistant for an Ethiopian shop (Birr). " +
           "Transcripts may be incomplete, in Amharic or English, or corrected; use the latest correction. " +
+          "The owner's speech transcript is often Amharic misheard as unrelated English words (e.g. \"water cycle\", \"imagine\"); trust the assistant's own restatement of the request over those words, and never act on owner text that does not make sense for a shop. " +
           "Continue from completed tool results; never repeat a completed action. " +
           "To record anything: look up ids with find_products/find_customers, then call a propose_* tool and return its summary so the assistant can ask the owner to confirm. " +
           "Call confirm_operation only when the latest owner speech clearly says yes to that exact pending summary; if they change details, propose again. " +
