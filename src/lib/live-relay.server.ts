@@ -40,13 +40,6 @@ export type LiveExecutionContext = { waitUntil(task: Promise<unknown>): void };
 
 type WorkerSocket = WebSocket & { accept(): void };
 declare const WebSocketPair: { new (): { 0: WorkerSocket; 1: WorkerSocket } };
-type Transcript = {
-  role: "user" | "assistant";
-  text: string;
-  start_ms: number;
-  end_ms: number;
-  listeningSound: boolean;
-};
 type ProviderEvent = LiveEvent<LiveConfig["liveModel"]>;
 type DelegationEvent = Extract<ProviderEvent, { type: "session.delegation.created" }>;
 type VoiceSession = Awaited<ReturnType<typeof connectLive>>;
@@ -115,6 +108,23 @@ Before saving anything, read the prepared summary and ask for a clear yes. Never
 function isListeningSound(text: string) {
   const normalized = text.toLowerCase().replace(/[\s\p{Pd}]/gu, "");
   return /^(?:m+hm+|uhhuh)[.,!]*$/.test(normalized);
+}
+
+export type BackendMessage = { role: "user" | "assistant"; content: string };
+
+/**
+ * Spoken transcripts arrive one syllable at a time. Merge consecutive same-speaker
+ * deltas so the backend reads whole sentences instead of hundreds of fragments.
+ */
+export function mergeTranscriptDelta(
+  pending: BackendMessage[],
+  role: "user" | "assistant",
+  text: string,
+): BackendMessage[] {
+  const last = pending[pending.length - 1];
+  if (last && last.role === role) last.content += text;
+  else pending.push({ role, content: text });
+  return pending;
 }
 
 async function answerQuestion(
@@ -249,7 +259,10 @@ export function bindLiveConnection(
   }> = [];
   let completedDelegation: (typeof pendingDelegations)[number] | undefined;
   const backendMessages: ResponsesInputItem[] = [];
-  let transcriptCursor = 0;
+  // Spoken transcripts arrive one syllable at a time; merge them into whole messages
+  // so the backend reads sentences instead of hundreds of fragments.
+  const backendPending: BackendMessage[] = [];
+  let heardOwnerSpeech = false;
   let restartTimer: ReturnType<typeof setTimeout> | undefined;
   let browserReady = false;
   let greetingRequested = false;
@@ -259,7 +272,6 @@ export function bindLiveConnection(
     emit({ type: "app.error", error: { message: "Voice startup message timed out" } });
     stop();
   }, 5000);
-  const transcripts: Transcript[] = [];
   let shopTools: ReturnType<typeof createShopTools> | undefined;
   const delegations = new Set<string>();
 
@@ -378,7 +390,7 @@ export function bindLiveConnection(
     const event = pending?.event;
     const id = event?.delegation?.id;
     if (!pending || !event || !id || !sessionID || closing || task) return;
-    if (!transcripts.some(({ role, text }) => role === "user" && text.trim())) return;
+    if (!heardOwnerSpeech) return;
     const controller = new AbortController();
     task = controller;
     let taskRevision = revision;
@@ -389,9 +401,7 @@ export function bindLiveConnection(
         { runID, sessionID, delegationID: id },
         controller.signal,
         () => {
-          const updates = transcripts.slice(transcriptCursor);
-          backendMessages.push(...updates.map(({ role, text }) => ({ role, content: text })));
-          transcriptCursor = transcripts.length;
+          backendMessages.push(...backendPending.splice(0, backendPending.length));
           taskRevision = revision;
         },
         shopTools!,
@@ -457,16 +467,10 @@ export function bindLiveConnection(
       if (event.type === "session.input_transcript.delta" || event.type === "session.output_transcript.delta") {
         const role = event.type === "session.input_transcript.delta" ? "user" : "assistant";
         if (!event.delta?.trim()) return;
-        const listeningSound = role === "user" && Boolean(task) && isListeningSound(event.delta);
-        transcripts.push({
-          role,
-          text: event.delta,
-          start_ms: event.start_ms ?? 0,
-          end_ms: event.end_ms ?? 0,
-          listeningSound,
-        });
-        if (listeningSound) return;
+        if (role === "user" && Boolean(task) && isListeningSound(event.delta)) return;
+        mergeTranscriptDelta(backendPending, role, event.delta);
         if (role === "user") {
+          heardOwnerSpeech = true;
           revision++;
           const offset = completedDelegation?.event.offset_ms;
           // Live has no transcript watermark; completed handoffs can receive late context.

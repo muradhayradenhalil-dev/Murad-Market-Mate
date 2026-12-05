@@ -215,7 +215,9 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
       if (data?.length) return { products: data };
       // Spoken names may be Amharic, English or a transliteration of what is stored:
       // return the catalog so the model can match by meaning or sound.
-      const all = await db.from("products").select(cols).order("name").limit(300);
+      // The catalog only needs enough to pick a name; prices and stock come from the
+      // tools that use them, so this fallback stays small and the reply stays quick.
+      const all = await db.from("products").select("id, name, unit, unit_price").order("name").limit(300);
       if (all.error) throw new Error(all.error.message);
       return { products: [], no_exact_match: true, catalog: all.data, hint: "Pick the product whose name means or sounds like the spoken word (Amharic, English or transliteration). Ask if unsure." };
     }
