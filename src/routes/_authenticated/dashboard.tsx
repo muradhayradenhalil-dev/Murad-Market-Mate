@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { HandCoins, Plus, ReceiptText, TrendingUp, Wallet } from "lucide-react";
+import { AlertTriangle, Boxes, HandCoins, PiggyBank, Plus, ReceiptText, TrendingUp, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "@/components/shop/AppShell";
@@ -11,13 +11,15 @@ import { NewSaleDialog } from "@/components/shop/NewSaleDialog";
 import { SaleCard } from "@/components/shop/SaleCard";
 import { StatCard } from "@/components/shop/StatCard";
 import { Button } from "@/components/ui/button";
-import { customerBalances, PAYMENT_METHODS, summarize } from "@/lib/finance";
+import { customerBalances, PAYMENT_METHODS, shopOverview, summarize } from "@/lib/finance";
 import { addDays, formatDate, formatMoney, todayISO } from "@/lib/format";
 import { UpcomingPayments } from "@/components/shop/UpcomingPayments";
 import { PushAlertsButton } from "@/components/shop/PushAlertsButton";
 import { useI18n } from "@/lib/i18n";
 import {
   creditSalesQuery,
+  equbEntriesQuery,
+  stockOverviewQuery,
   customersQuery,
   expensesRangeQuery,
   paymentsQuery,
@@ -52,6 +54,9 @@ function Dashboard() {
   const customers = useQuery(customersQuery());
   const creditSales = useQuery(creditSalesQuery());
   const allPayments = useQuery(paymentsQuery());
+  const stockList = useQuery(stockOverviewQuery());
+  const equbList = useQuery(equbEntriesQuery());
+  const overview = useMemo(() => shopOverview(stockList.data ?? [], equbList.data ?? []), [stockList.data, equbList.data]);
 
   const loading = sales.isLoading || expenses.isLoading || payments.isLoading;
 
@@ -142,6 +147,19 @@ function Dashboard() {
       <section className="mt-4 grid grid-cols-2 gap-3">
         <StatCard label={t("debtCollected")} value={summary.debtCollected} icon={HandCoins} />
         <StatCard label={t("outstandingDebt")} value={outstanding} icon={Wallet} tone="warn" />
+      </section>
+
+      <section className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label={t("stockValue")} value={overview.stockValue} icon={Boxes} />
+        <div className={cn("rounded-xl border bg-card p-4 shadow-soft", overview.low + overview.out > 0 && "border-credit/50 bg-credit/10")}>
+          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+            <AlertTriangle className="size-4" aria-hidden />
+            {t("lowStock")} / {t("outOfStock")}
+          </div>
+          <p className="num mt-2 font-display text-xl font-bold">{overview.low} / {overview.out}</p>
+        </div>
+        <StatCard label={`${t("equb")} · ${t("equbPaid")}`} value={overview.equbPaid} icon={PiggyBank} />
+        <StatCard label={`${t("equb")} · ${t("equbReceived")}`} value={overview.equbReceived} icon={PiggyBank} />
       </section>
 
       <section className="mt-6 grid gap-4 lg:grid-cols-2">

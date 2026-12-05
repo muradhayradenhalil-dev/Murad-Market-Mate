@@ -396,3 +396,22 @@ export function upcomingPayments(
   }
   return out.sort((a, b) => a.next.localeCompare(b.next));
 }
+
+/** Dashboard overview of stock (value at cost, low/out counts) and Equb money (all contributions paid in, payouts received). */
+export function shopOverview(
+  products: { stock: number | string; unit_cost: number | string; low_stock_alert: number | string }[],
+  equbEntries: { kind: string; amount: number | string }[],
+) {
+  let stockValue = 0, low = 0, out = 0, equbPaid = 0, equbReceived = 0;
+  for (const p of products) {
+    stockValue += Math.max(num(p.stock), 0) * num(p.unit_cost);
+    const s = stockStatus(p.stock, p.low_stock_alert);
+    if (s === "out") out++;
+    else if (s === "low") low++;
+  }
+  for (const e of equbEntries) {
+    if (e.kind === "contribution") equbPaid += num(e.amount);
+    else if (e.kind === "payout") equbReceived += num(e.amount);
+  }
+  return { stockValue: round2(stockValue), low, out, equbPaid: round2(equbPaid), equbReceived: round2(equbReceived) };
+}
