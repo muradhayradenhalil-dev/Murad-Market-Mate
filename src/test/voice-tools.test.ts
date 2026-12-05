@@ -91,3 +91,15 @@ describe("voice sale math", () => {
     expect(unitPriceFromLineTotal(100, 3)).toBe(33.33);
   });
 });
+
+describe("voice stock intake math", () => {
+  it("turns a batch cost into a per-unit cost: 10 kg for 900 Br is 90 per kg", async () => {
+    const c: Record<string, unknown> = {};
+    c["select"] = () => c; c["eq"] = () => c;
+    c["maybeSingle"] = async () => ({ data: { id: "p1", name: "ስኳር" }, error: null });
+    const res = (await createShopTools({ from: () => c } as never, () => {}).run("propose_stock_in", {
+      product_id: "p1", quantity: 10, unit_cost: null, total_cost: 900,
+    })) as { summary: { unit_cost: number } };
+    expect(res.summary.unit_cost).toBe(90);
+  });
+});

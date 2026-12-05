@@ -124,11 +124,11 @@ export const shopToolDefinitions = [
   {
     type: "function" as const,
     name: "propose_stock_in",
-    description: "Prepare (not save) incoming stock for a product. Returns an operation_id to confirm.",
+    description: "Prepare (not save) incoming stock for a product. unit_cost when the owner names a cost per unit; total_cost when they name what the whole batch cost; never compute either yourself. Returns an operation_id to confirm.",
     parameters: {
       type: "object",
-      properties: { product_id: { type: "string" }, quantity: { type: "number" }, unit_cost: nullableNumber },
-      required: ["product_id", "quantity", "unit_cost"],
+      properties: { product_id: { type: "string" }, quantity: { type: "number" }, unit_cost: nullableNumber, total_cost: nullableNumber },
+      required: ["product_id", "quantity", "unit_cost", "total_cost"],
       additionalProperties: false,
     },
     strict: true,
@@ -301,8 +301,11 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
       if (!id) throw new Error("Invalid product");
       const { data, error } = await db.from("products").select("id, name").eq("id", id).maybeSingle();
       if (error || !data) throw new Error("Unknown product; use find_products");
-      const cost = args["unit_cost"] == null ? null : pos(args["unit_cost"], "cost");
-      return propose({ kind: "stock_in", product_id: data.id, product_name: data.name, quantity: pos(args["quantity"], "quantity"), unit_cost: cost });
+      const quantity = pos(args["quantity"], "quantity");
+      const cost = args["total_cost"] != null
+        ? unitPriceFromLineTotal(pos(args["total_cost"], "total cost"), quantity)
+        : args["unit_cost"] == null ? null : pos(args["unit_cost"], "cost");
+      return propose({ kind: "stock_in", product_id: data.id, product_name: data.name, quantity, unit_cost: cost });
     }
     if (name === "confirm_operation" || name === "cancel_operation") {
       const op = operations.get(String(args["operation_id"]));
