@@ -113,6 +113,13 @@
       "when": 1796417882244,
       "tag": "0015_push_devices",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796462792213,
+      "tag": "0016_auto_record_fixed_expenses",
+      "breakpoints": true
     }
   ]
 }

@@ -842,6 +842,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      auto_record_fixed_expenses: {
+        Args: { p_today?: string }
+        Returns: number
+      }
       claim_staff_invite: { Args: Record<PropertyKey, never>; Returns: string }
       create_sale: {
         Args: {
