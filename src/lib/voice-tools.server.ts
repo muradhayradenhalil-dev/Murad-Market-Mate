@@ -1,7 +1,7 @@
 import process from "node:process";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { EXPENSE_CATEGORIES, PAYMENT_METHODS, creditLimitCheck, customerBalances, itemsRevenue } from "./finance";
+import { EXPENSE_CATEGORIES, PAYMENT_METHODS, creditLimitCheck, customerBalances, itemsRevenue, lineTotal, unitPriceFromLineTotal } from "./finance";
 
 type Db = SupabaseClient<Database>;
 
@@ -22,9 +22,9 @@ export async function voiceShopClient(token: string): Promise<Db> {
 /** Shop day in Ethiopia (UTC+3). */
 const shopToday = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 
-type SaleItemArg = { product_id: string; quantity: number; unit_price: number | null };
+type SaleItemArg = { product_id: string; quantity: number; unit_price: number | null; line_total: number | null };
 type Proposal =
-  | { kind: "sale"; payment_method: string; customer_id: string | null; items: { product_id: string; item_name: string; quantity: number; unit_price: number; unit_cost: number; unit: string }[]; total: number }
+  | { kind: "sale"; payment_method: string; customer_id: string | null; items: { product_id: string; item_name: string; quantity: number; unit_price: number; unit_cost: number; unit: string; line_total: number }[]; total: number }
   | { kind: "expense"; amount: number; category: string; description: string | null; method: string }
   | { kind: "stock_in"; product_id: string; product_name: string; quantity: number; unit_cost: number | null };
 
@@ -83,7 +83,7 @@ export const shopToolDefinitions = [
   {
     type: "function" as const,
     name: "propose_sale",
-    description: "Prepare (not save) a sale. Use product ids from find_products. unit_price null uses the product price. Returns an operation_id to confirm.",
+    description: "Prepare (not save) a sale. Use product ids from find_products. Per item: unit_price when the owner names a price per unit; line_total when the owner names the amount for the whole item line (e.g. \"two for 190\"); both null uses the product price. The backend does all multiplication and the total; never compute them yourself. Returns an operation_id to confirm.",
     parameters: {
       type: "object",
       properties: {
@@ -91,8 +91,8 @@ export const shopToolDefinitions = [
           type: "array",
           items: {
             type: "object",
-            properties: { product_id: { type: "string" }, quantity: { type: "number" }, unit_price: nullableNumber },
-            required: ["product_id", "quantity", "unit_price"],
+            properties: { product_id: { type: "string" }, quantity: { type: "number" }, unit_price: nullableNumber, line_total: nullableNumber },
+            required: ["product_id", "quantity", "unit_price", "line_total"],
             additionalProperties: false,
           },
         },
@@ -164,7 +164,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
     const op: VoiceOperation = { id: crypto.randomUUID(), status: "awaiting_confirmation", proposal };
     operations.set(op.id, op);
     onUpdate({ operation: { ...op } });
-    return { operation_id: op.id, status: op.status, summary: proposal, next_step: "Read this summary to the owner and ask them to confirm." };
+    return { operation_id: op.id, status: op.status, summary: proposal, next_step: "Read this summary to the owner exactly as given (per-item line_total and total, in Birr) and ask them to confirm. Do not recalculate, round or add tax." };
   }
 
   async function execute(op: VoiceOperation) {
@@ -272,14 +272,20 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
         const o = obj(r);
         const id = str(o["product_id"], 64);
         if (!id) throw new Error("Invalid product");
-        return { product_id: id, quantity: pos(o["quantity"], "quantity"), unit_price: o["unit_price"] == null ? null : pos(o["unit_price"], "price") };
+        return {
+          product_id: id,
+          quantity: pos(o["quantity"], "quantity"),
+          unit_price: o["unit_price"] == null ? null : pos(o["unit_price"], "price"),
+          line_total: o["line_total"] == null ? null : pos(o["line_total"], "line total"),
+        };
       });
       const { data, error } = await db.from("products").select("id, name, unit, unit_price, unit_cost, stock").in("id", wanted.map((w) => w.product_id));
       if (error) throw new Error(error.message);
       const items = wanted.map((w) => {
         const p = data?.find((x) => x.id === w.product_id);
         if (!p) throw new Error("Unknown product; use find_products");
-        return { product_id: p.id, item_name: p.name, quantity: w.quantity, unit_price: w.unit_price ?? Number(p.unit_price), unit_cost: Number(p.unit_cost), unit: p.unit };
+        const unit_price = w.line_total != null ? unitPriceFromLineTotal(w.line_total, w.quantity) : w.unit_price ?? Number(p.unit_price);
+        return { product_id: p.id, item_name: p.name, quantity: w.quantity, unit_price, unit_cost: Number(p.unit_cost), unit: p.unit, line_total: lineTotal(w.quantity, unit_price) };
       });
       return propose({ kind: "sale", payment_method: method, customer_id: customer, items, total: itemsRevenue(items) });
     }

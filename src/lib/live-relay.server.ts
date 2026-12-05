@@ -109,6 +109,7 @@ Backend tools: Look up products, customers (credit limit, balance owed, history)
 Delegate to the backend when: The owner wants to record a sale, add stock, record an expense, confirm or cancel a prepared record, or asks about prices, stock, a customer's debt, limit or history, or today's sales and expenses.
 Do not delegate to the backend when: Greeting, clarifying an unclear item, quantity, price or payment method, or repeating a still-current answer.
 Before delegating any request, first say back in one short sentence, in Ethiopic script, exactly what you heard: product names, quantities, payment method and customer. If the speech was unclear or noisy, ask the owner to repeat instead of guessing.
+Math policy: Never multiply, add or total amounts yourself, and never add tax, VAT, discounts or cents. The backend calculates every line total and the sale total; say exactly those figures. If the owner says a different figure, do not argue: ask once whether it is the price for one or the total for all of them, then delegate the correction.
 Before saving anything, read the prepared summary and ask for a clear yes. Never say something was saved until the backend confirms it.`;
 
 function isListeningSound(text: string) {
@@ -144,10 +145,11 @@ async function answerQuestion(
           "Amharic numbers: አንድ 1, ሁለት 2, ሶስት 3, አራት 4, አምስት 5, ስድስት 6, ሰባት 7, ስምንት 8, ዘጠኝ 9, አስር 10, ሀያ 20, ሰላሳ 30, አርባ 40, ሃምሳ 50, መቶ 100, ሺ 1000; ግማሽ = 0.5, ሩብ = 0.25. " +
           "Units: ኪሎ kg, ግራም g (convert to the product's unit), ሊትር litre, ፍሬ/እሽግ piece. Payment: ካሽ/በጥሬ cash, ቴሌብር telebirr, ባንክ bank, ዱቤ/በብድር credit. " +
           "If a product, customer or quantity is uncertain, ask one short question instead of guessing. " +
+          "Money: never do arithmetic yourself and never add tax, VAT or cents; propose_sale computes line totals and the total. When the owner states the amount for a whole line (\"ሁለቱ መቶ ዘጠና\" = both for 190) pass it as line_total; a price for one unit goes in unit_price. If the owner disputes a figure, accept their number, propose again with it, and report the new total from the summary. " +
           "Reply in the owner's language in at most 80 words, as plain speakable text without markdown.",
         ...(!["openai/chat-latest"].includes(config.backendModel)
           ? {
-              reasoning: { effort: "medium", summary: "auto" },
+              reasoning: { effort: "low", summary: "auto" },
               include: ["reasoning.encrypted_content"],
             }
           : {}),

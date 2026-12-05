@@ -13,7 +13,7 @@ type Op = {
   status: "awaiting_confirmation" | "executing" | "succeeded" | "failed" | "cancelled";
   error?: string;
   proposal:
-    | { kind: "sale"; payment_method: string; total: number; items: { item_name: string; quantity: number; unit: string; unit_price: number }[] }
+    | { kind: "sale"; payment_method: string; total: number; items: { item_name: string; quantity: number; unit: string; unit_price: number; line_total?: number }[] }
     | { kind: "expense"; amount: number; category: string; description: string | null }
     | { kind: "stock_in"; product_name: string; quantity: number };
 };
@@ -122,7 +122,7 @@ export function VoiceAssistant() {
               {op.proposal.kind === "sale" && (
                 <ul className="mt-1 text-muted-foreground">
                   {op.proposal.items.map((it, i) => (
-                    <li key={i}>{it.quantity} {it.unit} × {it.item_name} @ {it.unit_price} Br</li>
+                    <li key={i}>{it.quantity} {it.unit} × {it.item_name} @ {it.unit_price} Br{it.line_total != null ? ` = ${it.line_total.toFixed(2)} Br` : ""}</li>
                   ))}
                   <li className="font-semibold text-foreground">{op.proposal.total.toFixed(2)} Br · {op.proposal.payment_method}</li>
                 </ul>

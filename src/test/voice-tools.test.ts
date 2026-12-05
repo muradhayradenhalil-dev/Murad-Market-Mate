@@ -64,3 +64,30 @@ describe("vocabularyText", () => {
     expect(vocabularyText([], [])).toBe("");
   });
 });
+
+import { unitPriceFromLineTotal } from "@/lib/finance";
+describe("voice sale math", () => {
+  function productDb() {
+    const product = { id: "p1", name: "እርጎ", unit: "piece", unit_price: 95, unit_cost: 80, stock: 10 };
+    const c: Record<string, unknown> = {};
+    c["select"] = () => c;
+    c["in"] = async () => ({ data: [product], error: null });
+    return { from: () => c } as never;
+  }
+  it("uses the owner's total for a line: two for 190 Br is 95 each and 190 total", async () => {
+    const res = (await createShopTools(productDb(), () => {}).run("propose_sale", {
+      items: [{ product_id: "p1", quantity: 2, unit_price: null, line_total: 190 }], payment_method: "cash", customer_id: null,
+    })) as { summary: { total: number; items: { unit_price: number; line_total: number }[] } };
+    expect(res.summary.items[0]).toMatchObject({ unit_price: 95, line_total: 190 });
+    expect(res.summary.total).toBe(190);
+  });
+  it("multiplies quantity by a spoken unit price", async () => {
+    const res = (await createShopTools(productDb(), () => {}).run("propose_sale", {
+      items: [{ product_id: "p1", quantity: 3, unit_price: 15, line_total: null }], payment_method: "cash", customer_id: null,
+    })) as { summary: { total: number } };
+    expect(res.summary.total).toBe(45);
+  });
+  it("rounds a split line price to the cent", () => {
+    expect(unitPriceFromLineTotal(100, 3)).toBe(33.33);
+  });
+});

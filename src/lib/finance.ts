@@ -148,6 +148,12 @@ export function lineTotal(amount: number | string, unitPrice: number | string) {
   return Math.round(Number(amount) * Number(unitPrice) * 100) / 100;
 }
 
+/** Unit price when the owner states the total for a line ("two for 190 Br"); prices are stored to the cent. */
+export function unitPriceFromLineTotal(total: number, quantity: number) {
+  if (!(quantity > 0)) throw new Error("Quantity must be above zero");
+  return round2(total / quantity);
+}
+
 export type AccountLike = { id: string; opening_balance: number | string };
 export type AccountTxnLike = { account_id: string; direction: string; amount: number | string; txn_date: string };
 export type AccountDay = { accountId: string; opening: number; inflow: number; outflow: number; closing: number; current: number };
