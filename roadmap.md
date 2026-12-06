@@ -34,5 +34,5 @@
 - [x] Credit limit enforced by the database on every credit sale
 - [x] Expenses (rent, tax…) and Equb entries can be linked to a wallet account, auto-recorded there
 - [x] Fixed expenses (rent, tax…) recorded from chosen wallets; daily Equb contributions
-- [ ] Add rent and tax as fixed expenses with their wallet (waiting on amounts and wallet)
+- [x] Daily rent and tax set up as fixed expenses (cash)
 - [ ] Equb payments reduce supplier debt automatically (waiting on how)
