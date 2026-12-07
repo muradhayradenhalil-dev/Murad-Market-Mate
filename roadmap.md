@@ -35,4 +35,5 @@
 - [x] Expenses (rent, tax…) and Equb entries can be linked to a wallet account, auto-recorded there
 - [x] Fixed expenses (rent, tax…) recorded from chosen wallets; daily Equb contributions
 - [x] Daily rent and tax set up as fixed expenses (cash)
-- [ ] Equb payments reduce supplier debt automatically (waiting on how)
+- [x] Equb payouts can pay a supplier (lowers supplier debt)
+- [x] Nightly auto Equb contributions + dashboard automation status

@@ -76,6 +76,34 @@ export type Database = {
           },
         ]
       }
+      automation_runs: {
+        Row: {
+          created_at: string
+          equb_recorded: number
+          expenses_recorded: number
+          id: string
+          run_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          equb_recorded?: number
+          expenses_recorded?: number
+          id?: string
+          run_on: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          equb_recorded?: number
+          expenses_recorded?: number
+          id?: string
+          run_on?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           created_at: string
@@ -159,6 +187,7 @@ export type Database = {
           id: string
           kind: string
           note: string | null
+          supplier_id: string | null
           user_id: string
         }
         ComputedFields: never
@@ -171,6 +200,7 @@ export type Database = {
           id?: string
           kind: string
           note?: string | null
+          supplier_id?: string | null
           user_id?: string
         }
         Update: {
@@ -182,6 +212,7 @@ export type Database = {
           id?: string
           kind?: string
           note?: string | null
+          supplier_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -197,6 +228,13 @@ export type Database = {
             columns: ["group_id"]
             isOneToOne: false
             referencedRelation: "equb_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equb_entries_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
             referencedColumns: ["id"]
           },
         ]
@@ -756,6 +794,7 @@ export type Database = {
           amount: number
           created_at: string
           entry_date: string
+          equb_entry_id: string | null
           id: string
           kind: string
           method: string | null
@@ -770,6 +809,7 @@ export type Database = {
           amount: number
           created_at?: string
           entry_date?: string
+          equb_entry_id?: string | null
           id?: string
           kind: string
           method?: string | null
@@ -783,6 +823,7 @@ export type Database = {
           amount?: number
           created_at?: string
           entry_date?: string
+          equb_entry_id?: string | null
           id?: string
           kind?: string
           method?: string | null
@@ -793,6 +834,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "supplier_entries_equb_entry_id_fkey"
+            columns: ["equb_entry_id"]
+            isOneToOne: false
+            referencedRelation: "equb_entries"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "supplier_entries_product_id_fkey"
             columns: ["product_id"]
@@ -842,6 +890,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      auto_record_equb: {
+        Args: { p_today?: string }
+        Returns: {
+          n: number
+          owner: string
+        }[]
+      }
       auto_record_fixed_expenses: {
         Args: { p_today?: string }
         Returns: number
@@ -857,6 +912,7 @@ export type Database = {
         }
         Returns: string
       }
+      run_daily_automation: { Args: { p_today?: string }; Returns: undefined }
       shop_can: { Args: { area: string }; Returns: boolean }
       shop_owner_id: { Args: Record<PropertyKey, never>; Returns: string }
       shop_role: { Args: Record<PropertyKey, never>; Returns: string }

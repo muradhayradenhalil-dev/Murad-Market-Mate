@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { equbSummary } from "@/lib/finance";
 import { todayISO } from "@/lib/format";
 import { useI18n, type DictKey } from "@/lib/i18n";
-import { deleteRow, equbEntriesQuery, equbGroupsQuery, type EqubEntry, type EqubGroup } from "@/lib/shop-data";
+import { deleteRow, equbEntriesQuery, suppliersQuery, equbGroupsQuery, type EqubEntry, type EqubGroup } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/equb")({
@@ -210,9 +210,12 @@ function EntryDialog({ target, onClose }: { target: { group: EqubGroup; kind: "c
   const [date, setDate] = useState(todayISO());
   const [note, setNote] = useState("");
   const [accountId, setAccountId] = useState("");
+  const [supplierId, setSupplierId] = useState("");
+  const { data: suppliers = [] } = useQuery({ ...suppliersQuery(), enabled: target?.kind === "payout" });
   useEffect(() => {
     if (target) {
       setAccountId("");
+      setSupplierId("");
       const g = target.group;
       setAmount(String(target.kind === "payout" ? Number(g.contribution) * g.members : Number(g.contribution)));
       setDate(todayISO());
@@ -224,6 +227,7 @@ function EntryDialog({ target, onClose }: { target: { group: EqubGroup; kind: "c
       if (!target) return;
       const { error } = await supabase.from("equb_entries").insert({
         group_id: target.group.id, kind: target.kind, amount: Number(amount) || 0, entry_date: date, note: note.trim() || null, account_id: accountId || null,
+        supplier_id: target.kind === "payout" ? supplierId || null : null,
       });
       if (error) throw error;
     },
@@ -254,6 +258,15 @@ function EntryDialog({ target, onClose }: { target: { group: EqubGroup; kind: "c
             <Input id="ee-note" value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
           <AccountPicker id="ee-account" value={accountId} onChange={setAccountId} />
+          {target?.kind === "payout" && suppliers.length > 0 ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="ee-supplier">{t("paySupplier")}</Label>
+              <select id="ee-supplier" value={supplierId} onChange={(e) => setSupplierId(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                <option value="">{t("noSupplier")}</option>
+                {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </div>
+          ) : null}
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={onClose}>{t("cancel")}</Button>
             <Button type="submit" variant="hero" disabled={save.isPending}>{save.isPending ? t("loading") : t("save")}</Button>

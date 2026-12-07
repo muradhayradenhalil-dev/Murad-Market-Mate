@@ -120,6 +120,20 @@
       "when": 1796462792213,
       "tag": "0016_auto_record_fixed_expenses",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796623068250,
+      "tag": "0017_equb_payout_supplier_and_automation_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796623091016,
+      "tag": "0018_fix_automation_run_count",
+      "breakpoints": true
     }
   ]
 }
