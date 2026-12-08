@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
-import { upcomingPayments } from "@/lib/finance";
+import { recurringReminders } from "@/lib/recurring-reminders";
+import { fetchAll } from "@/lib/pagination";
+import type { Database } from "@/integrations/supabase/types";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/firebase_messaging";
 
@@ -19,22 +21,13 @@ export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
         if (error) throw error;
         if (!devices?.length) return Response.json({ sent: 0 });
         const owners = [...new Set(devices.map((d) => d.owner_id))];
-        const [fixed, groups, entries] = await Promise.all([
-          supabaseAdmin.from("fixed_expenses").select("*").in("user_id", owners),
-          supabaseAdmin.from("equb_groups").select("*").in("user_id", owners),
-          supabaseAdmin.from("equb_entries").select("group_id, kind, entry_date, account_id, user_id").in("user_id", owners).eq("kind", "contribution"),
-        ]);
-        if (fixed.error || groups.error || entries.error) throw fixed.error ?? groups.error ?? entries.error;
+        const rules = await fetchAll<Database["public"]["Tables"]["recurring_rules"]["Row"]>((a, b) =>
+          supabaseAdmin.from("recurring_rules").select("*").in("user_id", owners).eq("authorized", true).eq("enabled", true).order("id").range(a, b));
         // Shop day in Ethiopia (UTC+3).
         const today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
         let sent = 0;
         for (const owner of owners) {
-          const items = upcomingPayments(
-            (fixed.data ?? []).filter((f) => f.user_id === owner),
-            (groups.data ?? []).filter((g) => g.user_id === owner),
-            (entries.data ?? []).filter((e) => e.user_id === owner),
-            today,
-          );
+          const items = recurringReminders(rules.filter((r) => r.user_id === owner), today);
           if (!items.length) continue;
           const overdue = items.filter((i) => i.status === "overdue").length;
           for (const d of devices.filter((x) => x.owner_id === owner)) {

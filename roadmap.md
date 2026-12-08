@@ -37,3 +37,4 @@
 - [x] Daily rent and tax set up as fixed expenses (cash)
 - [x] Equb payouts can pay a supplier (lowers supplier debt)
 - [x] Nightly auto Equb contributions + dashboard automation status
+- [ ] Recurring payment manager: schedules, owner authorization, ordered whole-payment funding, always-visible dashboard and integration verification

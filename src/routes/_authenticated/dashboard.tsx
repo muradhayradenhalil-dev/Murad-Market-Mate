@@ -13,8 +13,7 @@ import { StatCard } from "@/components/shop/StatCard";
 import { Button } from "@/components/ui/button";
 import { customerBalances, PAYMENT_METHODS, shopOverview, summarize } from "@/lib/finance";
 import { addDays, formatDate, formatMoney, todayISO } from "@/lib/format";
-import { AutomationStatus } from "@/components/shop/AutomationStatus";
-import { UpcomingPayments } from "@/components/shop/UpcomingPayments";
+import { RecurringPayments } from "@/components/shop/RecurringPayments";
 import { PushAlertsButton } from "@/components/shop/PushAlertsButton";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -111,8 +110,7 @@ function Dashboard() {
       </div>
 
       <PushAlertsButton />
-      <UpcomingPayments />
-      <AutomationStatus />
+      <RecurringPayments />
       <h2 className="mb-3 text-lg font-bold">{t("cashFlowSummary")}</h2>
       <section className="grid gap-4 lg:grid-cols-3">
         <div className="relative overflow-hidden rounded-2xl surface-hero p-5 lg:col-span-2">

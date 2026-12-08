@@ -566,6 +566,149 @@ export type Database = {
         }
         Relationships: []
       }
+      recurring_payment_events: {
+        Row: {
+          account_id: string | null
+          amount: number
+          created_at: string
+          due_on: string
+          id: string
+          method: string | null
+          rule_id: string | null
+          rule_name: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          amount: number
+          created_at?: string
+          due_on: string
+          id?: string
+          method?: string | null
+          rule_id?: string | null
+          rule_name: string
+          status: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string | null
+          amount?: number
+          created_at?: string
+          due_on?: string
+          id?: string
+          method?: string | null
+          rule_id?: string | null
+          rule_name?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_payment_events_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_payment_events_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "recurring_rules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recurring_rules: {
+        Row: {
+          amount: number
+          authorized: boolean
+          authorized_at: string | null
+          authorized_by: string | null
+          category: string
+          created_at: string
+          enabled: boolean
+          end_on: string | null
+          equb_group_id: string | null
+          every_n: number
+          fixed_expense_id: string | null
+          frequency: string
+          id: string
+          kind: string
+          last_status: string
+          name: string
+          next_on: string
+          occurrence: number
+          sources: NonNullable<Json>
+          start_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          authorized?: boolean
+          authorized_at?: string | null
+          authorized_by?: string | null
+          category?: string
+          created_at?: string
+          enabled?: boolean
+          end_on?: string | null
+          equb_group_id?: string | null
+          every_n?: number
+          fixed_expense_id?: string | null
+          frequency?: string
+          id?: string
+          kind?: string
+          last_status?: string
+          name: string
+          next_on?: string
+          occurrence?: number
+          sources?: NonNullable<Json>
+          start_on?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          authorized?: boolean
+          authorized_at?: string | null
+          authorized_by?: string | null
+          category?: string
+          created_at?: string
+          enabled?: boolean
+          end_on?: string | null
+          equb_group_id?: string | null
+          every_n?: number
+          fixed_expense_id?: string | null
+          frequency?: string
+          id?: string
+          kind?: string
+          last_status?: string
+          name?: string
+          next_on?: string
+          occurrence?: number
+          sources?: NonNullable<Json>
+          start_on?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_rules_equb_group_id_fkey"
+            columns: ["equb_group_id"]
+            isOneToOne: true
+            referencedRelation: "equb_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rules_fixed_expense_id_fkey"
+            columns: ["fixed_expense_id"]
+            isOneToOne: true
+            referencedRelation: "fixed_expenses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sale_items: {
         Row: {
           created_at: string
@@ -912,7 +1055,24 @@ export type Database = {
         }
         Returns: string
       }
+      process_recurring_payments: {
+        Args: { p_kind?: string; p_owner?: string; p_today: string }
+        Returns: number
+      }
+      recurring_date: {
+        Args: {
+          p_every: number
+          p_frequency: string
+          p_occurrence: number
+          p_start: string
+        }
+        Returns: string
+      }
       run_daily_automation: { Args: { p_today?: string }; Returns: undefined }
+      run_my_recurring_payments: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       shop_can: { Args: { area: string }; Returns: boolean }
       shop_owner_id: { Args: Record<PropertyKey, never>; Returns: string }
       shop_role: { Args: Record<PropertyKey, never>; Returns: string }
