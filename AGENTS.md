@@ -48,7 +48,6 @@ use the editor.
 - Stock lists request 50 rows with server-side search/category filters; lightweight stock metadata feeds totals and category math, while sales-by-category loads only on demand. Why: large stock lists must not render or transfer every full product before use.
 - Dashboard and credit total inputs use deterministic fetchAll pagination. Why: balances and daily totals must include records beyond the Data API row cap.
 
-- Pagination bounds and full-report collection live in pagination.ts and are tested independently. Why: list page limits and full financial totals have different loading requirements.
 
 - New Sale and Stock share ProductCatalog filters and 50-row product queries; sale selection never loads the full product catalog. Why: search/category selection stays consistent and bounded for large inventories.
 - Expenses and equb_entries carry an optional account_id; the `sync_wallet_link` trigger mirrors them into account_transactions (expense_id/equb_entry_id, cascade delete), and `create_sale` enforces credit limits. Why: wallet balances and limits must hold even if the UI is bypassed.
@@ -61,6 +60,4 @@ use the editor.
 - Recurring rules own automated expense/Equb schedules: owner-only authorization, reauthorization after changes, ordered whole-payment funding, atomic recording and immutable events; daily-automation and manual run reuse process_recurring_payments. Why: consent, wallet fallback and retries must agree.
 - Equb automation caps contributions at members; payouts linked to suppliers mirror into supplier_entries. Why: savings and supplier payments remain distinct from profit expenses.
 - RecurringPayments stays on Dashboard and Expenses even when empty; push alerts use recurringReminders. Why: authorization and schedules stay visible and consistent.
-- Profit box & ventures live in `ventures`/`profit_box_entries` (money area); math is `profitBoxSummary` in finance.ts and never feeds revenue, expenses or net profit. Why: reinvested profit stays separate from operating results.
-- Reports page: P&L uses `profitAndLoss`; forecast and price suggestions use `revenueForecast`/`priceSuggestions` (14-day windows, suggestions only, never auto-change prices). Why: one tested source for report math.
-- Receipt scanning: `scanReceipt` server function (auth required) reads a photo with the AI gateway into lines the user reviews; saving goes through `addStock`. Why: AI output is never saved without review and stock stays auditable.
+- Profit box/ventures (`profitBoxSummary`) never feed shop profit; reports use `profitAndLoss`/`revenueForecast`/`priceSuggestions` (suggest only); `scanReceipt` output is reviewed before `addStock`. Why: tested math, AI never saves unreviewed.
