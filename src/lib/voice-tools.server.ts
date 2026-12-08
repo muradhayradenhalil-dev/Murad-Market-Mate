@@ -296,7 +296,12 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
         const unit_price = w.line_total != null ? unitPriceFromLineTotal(w.line_total, w.quantity) : w.unit_price ?? Number(p.unit_price);
         return { product_id: p.id, item_name: p.name, quantity: w.quantity, unit_price, unit_cost: Number(p.unit_cost), unit: p.unit, line_total: lineTotal(w.quantity, unit_price) };
       });
-      return propose({ kind: "sale", payment_method: method, customer_id: customer, items, total: itemsRevenue(items) });
+      const short = wanted.flatMap((w) => {
+        const p = data!.find((x) => x.id === w.product_id)!;
+        return w.quantity > Number(p.stock) ? [{ product: p.name, in_stock: Number(p.stock), requested: w.quantity }] : [];
+      });
+      const res = propose({ kind: "sale", payment_method: method, customer_id: customer, items, total: itemsRevenue(items) });
+      return short.length ? { ...res, stock_warning: short, warning_hint: "Tell the owner these items have less stock than requested before asking to confirm; stock will go below zero if they confirm." } : res;
     }
     if (name === "propose_expense") {
       const category = args["category"];

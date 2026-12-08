@@ -87,6 +87,16 @@ describe("voice sale math", () => {
     })) as { summary: { total: number } };
     expect(res.summary.total).toBe(45);
   });
+  it("warns before confirming when a sale asks for more than is in stock (12 of 10)", async () => {
+    const over = (await createShopTools(productDb(), () => {}).run("propose_sale", {
+      items: [{ product_id: "p1", quantity: 12, unit_price: null, line_total: null }], payment_method: "cash", customer_id: null,
+    })) as { stock_warning?: { in_stock: number; requested: number }[] };
+    expect(over.stock_warning).toEqual([{ product: "እርጎ", in_stock: 10, requested: 12 }]);
+    const ok = (await createShopTools(productDb(), () => {}).run("propose_sale", {
+      items: [{ product_id: "p1", quantity: 10, unit_price: null, line_total: null }], payment_method: "cash", customer_id: null,
+    })) as { stock_warning?: unknown };
+    expect(ok.stock_warning).toBeUndefined();
+  });
   it("rounds a split line price to the cent", () => {
     expect(unitPriceFromLineTotal(100, 3)).toBe(33.33);
   });
