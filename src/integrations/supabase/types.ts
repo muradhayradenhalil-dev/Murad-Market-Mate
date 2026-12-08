@@ -488,6 +488,7 @@ export type Database = {
       }
       products: {
         Row: {
+          aliases: string[]
           barcode: string | null
           bulk_unit_name: string | null
           category: string | null
@@ -505,6 +506,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          aliases?: string[]
           barcode?: string | null
           bulk_unit_name?: string | null
           category?: string | null
@@ -521,6 +523,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          aliases?: string[]
           barcode?: string | null
           bulk_unit_name?: string | null
           category?: string | null

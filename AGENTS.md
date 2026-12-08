@@ -45,7 +45,7 @@ use the editor.
 - Personal loans are principal-only, separate from sales credit; loanSummary owns balance/status math and loan_repayments validates amounts under a locked parent loan. Why: repayments must not inflate revenue or overpay a loan.
 - Browser receipts share print-receipt.ts and wait for fonts and logos before printing. Why: sales and loan receipts need consistent branding and complete output.
 
-- Stock lists request 50 rows with server-side search/category filters; lightweight stock metadata feeds totals and category math, while sales-by-category loads only on demand. Why: large stock lists must not render or transfer every full product before use.
+- Stock lists load 50 rows with server-side filters; sales-by-category loads on demand. Why: bounded transfers for large inventories.
 - Dashboard and credit total inputs use deterministic fetchAll pagination. Why: balances and daily totals must include records beyond the Data API row cap.
 
 
@@ -61,3 +61,4 @@ use the editor.
 - Equb automation caps contributions at members; payouts linked to suppliers mirror into supplier_entries. Why: savings and supplier payments remain distinct from profit expenses.
 - RecurringPayments stays on Dashboard and Expenses even when empty; push alerts use recurringReminders. Why: authorization and schedules stay visible and consistent.
 - Profit box/ventures (`profitBoxSummary`) never feed shop profit; reports use `profitAndLoss`/`revenueForecast`/`priceSuggestions` (suggest only); `scanReceipt` output is reviewed before `addStock`. Why: tested math, AI never saves unreviewed.
+- Voice matches product `aliases` via `matchAliases`. Why: Amharic names are spoken unlike their spelling.

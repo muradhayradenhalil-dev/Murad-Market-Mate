@@ -37,12 +37,12 @@ describe("voice product lookup", () => {
     const catalog = [{ id: "p1", name: "Sugar" }];
     const chain = (data: unknown) => {
       const c: Record<string, unknown> = {};
-      c["select"] = () => c; c["or"] = () => c; c["order"] = () => c;
+      c["select"] = () => c; c["or"] = () => c; c["order"] = () => c; c["not"] = () => c;
       c["limit"] = async () => ({ data, error: null });
       return c;
     };
     let call = 0;
-    const db = { from: () => chain(call++ === 0 ? [] : catalog) } as never;
+    const db = { from: () => chain(call++ < 2 ? [] : catalog) } as never;
     const res = (await createShopTools(db, () => {}).run("find_products", { query: "ስኳር" })) as { catalog: unknown };
     expect(res.catalog).toEqual(catalog);
   });
@@ -66,6 +66,22 @@ describe("vocabularyText", () => {
 });
 
 import { unitPriceFromLineTotal } from "@/lib/finance";
+import { matchAliases } from "@/lib/voice-tools.server";
+import { parseAliases } from "@/lib/shop-data";
+describe("spoken product aliases", () => {
+  const products = [{ id: "s", name: "ሱካረ", aliases: ["ሱካር", "Sugar"] }, { id: "b", name: "ዳቦ", aliases: [] }];
+  it("finds ሱካረ when the owner says its alias ሱካር or sugar", () => {
+    expect(matchAliases(products, "ሱካር").map((p) => p.id)).toEqual(["s"]);
+    expect(matchAliases(products, "sugar").map((p) => p.id)).toEqual(["s"]);
+    expect(matchAliases(products, "ቡና")).toEqual([]);
+  });
+  it("splits typed aliases on commas and ፣ and drops repeats", () => {
+    expect(parseAliases("ሱካር, sugar፣ ሱካር ,")).toEqual(["ሱካር", "sugar"]);
+  });
+  it("tells the voice model each alias next to the product name", () => {
+    expect(vocabularyText(["ሱካረ (said as: ሱካር / Sugar)"], [])).toContain("ሱካረ (said as: ሱካር / Sugar)");
+  });
+});
 describe("voice sale math", () => {
   function productDb() {
     const product = { id: "p1", name: "እርጎ", unit: "piece", unit_price: 95, unit_cost: 80, stock: 10 };

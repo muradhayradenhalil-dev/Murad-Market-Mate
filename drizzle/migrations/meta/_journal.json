@@ -148,6 +148,13 @@
       "when": 1796724645765,
       "tag": "0020_profit_box_and_ventures",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796726684544,
+      "tag": "0021_product_spoken_aliases",
+      "breakpoints": true
     }
   ]
 }

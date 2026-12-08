@@ -213,6 +213,9 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
       const { data, error } = await db.from("products").select(cols).or(`name.ilike.%${q}%,barcode.eq.${q}`).limit(8);
       if (error) throw new Error(error.message);
       if (data?.length) return { products: data };
+      const aliased = await db.from("products").select(`${cols}, aliases`).not("aliases", "eq", "{}").limit(1000);
+      const hits = matchAliases(aliased.data ?? [], q);
+      if (hits.length) return { products: hits.slice(0, 8) };
       // Spoken names may be Amharic, English or a transliteration of what is stored:
       // return the catalog so the model can match by meaning or sound.
       // The catalog only needs enough to pick a name; prices and stock come from the
@@ -357,6 +360,14 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
   return { run };
 }
 
+/** Products whose spoken aliases contain the query (or vice versa), ignoring case and spaces. */
+export function matchAliases<T extends { aliases?: string[] | null }>(products: T[], query: string): T[] {
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, "");
+  const q = norm(query);
+  if (!q) return [];
+  return products.filter((p) => (p.aliases ?? []).some((a) => { const n = norm(a); return n && (n.includes(q) || q.includes(n)); }));
+}
+
 /** Current product and customer names, given to the live model so it hears them correctly. */
 export function vocabularyText(products: string[], customers: string[], maxChars = 6000): string {
   const clean = (list: string[]) => [...new Set(list.map((n) => n.trim()).filter(Boolean))];
@@ -376,11 +387,11 @@ export function vocabularyText(products: string[], customers: string[], maxChars
 
 export async function loadShopVocabulary(db: Db): Promise<string> {
   const [p, c] = await Promise.all([
-    db.from("products").select("name").order("name").limit(400),
+    db.from("products").select("name, aliases").order("name").limit(400),
     db.from("customers").select("name").order("name").limit(400),
   ]);
   return vocabularyText(
-    (p.data ?? []).map((r: { name: string }) => r.name),
+    (p.data ?? []).map((r: { name: string; aliases: string[] | null }) => (r.aliases?.length ? `${r.name} (said as: ${r.aliases.join(" / ")})` : r.name)),
     (c.data ?? []).map((r: { name: string }) => r.name),
   );
 }

@@ -263,6 +263,7 @@ function ProductDialog({ product, initialBarcode, onClose }: { product: Product 
   const [perBulk, setPerBulk] = useState("");
   const [category, setCategory] = useState("");
   const [barcode, setBarcode] = useState("");
+  const [aliases, setAliases] = useState("");
   const [scan, setScan] = useState(false);
   const onCode = useCallback((c: string) => { setBarcode(c); setScan(false); }, []);
   const { data: allProducts = [] } = useQuery(stockOverviewQuery());
@@ -278,6 +279,7 @@ function ProductDialog({ product, initialBarcode, onClose }: { product: Product 
     setStart("");
     setCategory(existing?.category ?? "");
     setBarcode(existing?.barcode ?? initialBarcode);
+    setAliases((existing?.aliases ?? []).join(", "));
     setBulkName(existing?.bulk_unit_name ?? "");
     setPerBulk(existing?.units_per_bulk ? String(existing.units_per_bulk) : "");
   }, [open, existing, initialBarcode]);
@@ -290,6 +292,7 @@ function ProductDialog({ product, initialBarcode, onClose }: { product: Product 
         name: name.trim(),
         category,
         barcode,
+        aliases: [aliases],
         unit,
         unit_price: Number(price) || 0,
         unit_cost: Number(cost) || 0,
@@ -321,6 +324,9 @@ function ProductDialog({ product, initialBarcode, onClose }: { product: Product 
         >
           <Field label={t("productName")}>
             <Input value={name} onChange={(e) => setName(e.target.value)} required />
+          </Field>
+          <Field label={t("spokenNames")}>
+            <Input value={aliases} onChange={(e) => setAliases(e.target.value)} placeholder={t("spokenNamesHint")} />
           </Field>
           <Field label={t("productCategory")}>
             <Input list="product-categories" value={category} onChange={(e) => setCategory(e.target.value)} />

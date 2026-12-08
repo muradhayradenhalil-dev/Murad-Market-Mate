@@ -94,6 +94,11 @@ export const productsQuery = () =>
     },
   });
 
+/** Splits typed spoken names on commas or ፣, trims, drops blanks and repeats. */
+export function parseAliases(text: string): string[] {
+  return [...new Set(text.split(/[,،፣;\n]/).map((s) => s.trim()).filter(Boolean))].slice(0, 20);
+}
+
 export async function saveProduct(input: {
   id?: string;
   name: string;
@@ -106,6 +111,7 @@ export async function saveProduct(input: {
   units_per_bulk?: number | null;
   category?: string | null;
   barcode?: string | null;
+  aliases?: string[];
 }) {
   const fields = {
     bulk_unit_name: input.bulk_unit_name ?? null,
@@ -113,6 +119,7 @@ export async function saveProduct(input: {
     name: input.name,
     category: input.category?.trim() || null,
     barcode: input.barcode?.trim() || null,
+    ...(input.aliases ? { aliases: parseAliases(input.aliases.join(",")) } : {}),
     unit: input.unit,
     unit_price: input.unit_price,
     unit_cost: input.unit_cost,
