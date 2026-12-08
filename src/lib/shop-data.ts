@@ -140,7 +140,7 @@ export async function addStock(
   quantity: number,
   unitCost: number | null,
   note: string | null,
-  extra: { expiry_date?: string | null; bulk_qty?: number | null; bulk_price?: number | null } = {},
+  extra: { moved_on?: string | null; expiry_date?: string | null; bulk_qty?: number | null; bulk_price?: number | null } = {},
 ) {
   const { error } = await supabase.from("stock_movements").insert({
     product_id: productId,
@@ -151,6 +151,7 @@ export async function addStock(
     expiry_date: extra.expiry_date ?? null,
     bulk_qty: extra.bulk_qty ?? null,
     bulk_price: extra.bulk_price ?? null,
+    ...(extra.moved_on ? { moved_on: extra.moved_on } : {}),
   });
   if (error) throw error;
   if (extra.expiry_date) {

@@ -32,6 +32,7 @@ export function ReceiptScanner({ open, onClose }: { open: boolean; onClose: () =
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [date, setDate] = useState({ value: "", uncertain: false, text: "" as string | null });
   const update = (key: number, patch: Partial<Row>) => setRows((r) => r?.map((x) => (x.key === key ? { ...x, ...patch } : x)) ?? null);
 
   async function onFile(file: File | undefined) {
@@ -40,6 +41,7 @@ export function ReceiptScanner({ open, onClose }: { open: boolean; onClose: () =
     try {
       const res = await scan({ data: { image: await shrink(file) } });
       if (res.error || res.lines.length === 0) { toast.error(t("receiptUnreadable")); return; }
+      setDate({ value: res.date ?? "", uncertain: res.date_uncertain, text: res.date_text });
       setRows(res.lines.map((l, i) => {
         const cost = l.unit_cost ?? (l.line_total != null && l.quantity > 0 ? unitPriceFromLineTotal(l.line_total, l.quantity) : null);
         return { ...l, key: i, productId: null, search: l.name, qty: String(l.quantity), cost: cost == null ? "" : String(cost) };
@@ -54,7 +56,7 @@ export function ReceiptScanner({ open, onClose }: { open: boolean; onClose: () =
     let ok = 0;
     for (const r of ready) {
       try {
-        await addStock(r.productId as string, Number(r.qty), r.cost ? Number(r.cost) : null, t("receiptScanNote"), r.packs ? { bulk_qty: r.packs } : {});
+        await addStock(r.productId as string, Number(r.qty), r.cost ? Number(r.cost) : null, t("receiptScanNote"), { moved_on: date.value || null, ...(r.packs ? { bulk_qty: r.packs } : {}) });
         ok++;
       } catch { /* reported below */ }
     }
@@ -77,6 +79,12 @@ export function ReceiptScanner({ open, onClose }: { open: boolean; onClose: () =
         </label>
       </div> : <div className="space-y-3">
         <p className="text-sm text-muted-foreground">{t("receiptReview")}</p>
+        <label className={`block rounded-lg border p-3 text-sm ${date.uncertain ? "border-amber-500 bg-amber-50 dark:bg-amber-950/30" : ""}`}>
+          <span className="font-semibold">{t("receiptDate")}</span>
+          {date.text ? <span className="ms-2 text-muted-foreground">({t("receiptDateWritten")}: {date.text})</span> : null}
+          <Input type="date" className="mt-1" value={date.value} onChange={(e) => setDate((d) => ({ ...d, value: e.target.value, uncertain: false }))} />
+          {date.uncertain ? <span className="mt-1 block text-xs text-amber-700 dark:text-amber-400">{t("receiptDateCheck")}</span> : null}
+        </label>
         {rows.map((r) => <ReceiptRow key={r.key} row={r} onChange={(p) => update(r.key, p)} />)}
       </div>}
       {rows ? <DialogFooter className="gap-2">
