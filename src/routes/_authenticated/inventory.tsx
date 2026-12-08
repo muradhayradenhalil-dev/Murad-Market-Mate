@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, BarChart3, Package, PackagePlus, Pencil, Plus, Printer, ScanLine, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, BarChart3, Camera, Package, PackagePlus, Pencil, Plus, Printer, ScanLine, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ProductFilters } from "@/components/shop/ProductCatalog";
 import { BarcodeScanner } from "@/components/shop/BarcodeScanner";
+import { ReceiptScanner } from "@/components/shop/ReceiptScanner";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
 import { Money } from "@/components/shop/Money";
@@ -58,6 +59,7 @@ function InventoryPage() {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [receipt, setReceipt] = useState(false);
   const [newCode, setNewCode] = useState("");
   const onScan = useCallback(
     async (code: string) => {
@@ -115,6 +117,9 @@ function InventoryPage() {
             </Button>
             <Button variant="outline" onClick={() => setScanning(true)}>
               <ScanLine /> {t("scanBarcode")}
+            </Button>
+            <Button variant="outline" onClick={() => setReceipt(true)}>
+              <Camera /> {t("scanReceipt")}
             </Button>
             <Button variant="hero" onClick={() => { setNewCode(""); setEditing("new"); }}>
               <Plus /> {t("newProduct")}
@@ -236,6 +241,7 @@ function InventoryPage() {
       <div className="mt-4 flex items-center justify-between print:hidden"><span className="text-sm text-muted-foreground">{t("page")} {page + 1} / {Math.max(1, Math.ceil((stockPage?.total ?? 0) / STOCK_PAGE_SIZE))} · {stockPage?.total ?? 0} {t("products")}</span><div className="flex gap-1"><Button size="icon" variant="outline" aria-label={t("previousPage")} title={t("previousPage")} disabled={page === 0 || isLoading} onClick={() => setPage((p) => p - 1)}><ChevronLeft /></Button><Button size="icon" variant="outline" aria-label={t("nextPage")} title={t("nextPage")} disabled={(page + 1) * STOCK_PAGE_SIZE >= (stockPage?.total ?? 0) || isLoading} onClick={() => setPage((p) => p + 1)}><ChevronRight /></Button></div></div>
       <ProductDialog product={editing} initialBarcode={newCode} onClose={() => setEditing(null)} />
       <BarcodeScanner open={scanning} onClose={() => setScanning(false)} onResult={onScan} />
+      <ReceiptScanner open={receipt} onClose={() => setReceipt(false)} />
       <RestockDialog product={restocking} onClose={() => setRestocking(null)} />
       <BatchDialog product={batchesOf} onClose={() => setBatchesOf(null)} />
     </div>

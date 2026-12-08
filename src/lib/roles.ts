@@ -2,11 +2,11 @@ export type ShopRole = "owner" | "manager" | "cashier" | "stock";
 export const STAFF_ROLES = ["manager", "cashier", "stock"] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
-export type AppPath = "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/equb" | "/loans" | "/settings";
+export type AppPath = "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/equb" | "/loans" | "/reports" | "/ventures" | "/settings";
 
 const ACCESS: Record<ShopRole, AppPath[]> = {
-  owner: ["/dashboard", "/sales", "/inventory", "/credit", "/expenses", "/accounts", "/suppliers", "/equb", "/loans", "/settings"],
-  manager: ["/dashboard", "/sales", "/inventory", "/credit", "/expenses", "/accounts", "/suppliers", "/equb", "/loans"],
+  owner: ["/dashboard", "/sales", "/inventory", "/credit", "/expenses", "/accounts", "/suppliers", "/equb", "/loans", "/reports", "/ventures", "/settings"],
+  manager: ["/dashboard", "/sales", "/inventory", "/credit", "/expenses", "/accounts", "/suppliers", "/equb", "/loans", "/reports", "/ventures"],
   cashier: ["/sales", "/credit"],
   stock: ["/inventory", "/suppliers"],
 };

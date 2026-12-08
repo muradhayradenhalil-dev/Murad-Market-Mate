@@ -538,6 +538,48 @@ export type Database = {
         }
         Relationships: []
       }
+      profit_box_entries: {
+        Row: {
+          amount: number
+          created_at: string
+          entry_date: string
+          id: string
+          kind: string
+          note: string | null
+          user_id: string
+          venture_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          entry_date?: string
+          id?: string
+          kind: string
+          note?: string | null
+          user_id?: string
+          venture_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          entry_date?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          user_id?: string
+          venture_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profit_box_entries_venture_id_fkey"
+            columns: ["venture_id"]
+            isOneToOne: false
+            referencedRelation: "ventures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_devices: {
         Row: {
           created_at: string
@@ -1024,6 +1066,31 @@ export type Database = {
           name?: string
           note?: string | null
           phone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ventures: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          note: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          note?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          note?: string | null
           user_id?: string
         }
         Relationships: []

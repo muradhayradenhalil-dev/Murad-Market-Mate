@@ -415,3 +415,96 @@ export function shopOverview(
   }
   return { stockValue: round2(stockValue), low, out, equbPaid: round2(equbPaid), equbReceived: round2(equbReceived) };
 }
+
+/** Profit & loss for a period: revenue − cost of items sold = gross; gross − expenses = net. */
+export function profitAndLoss(sales: SaleLike[], expenses: ExpenseLike[]) {
+  const s = summarize(sales, expenses, []);
+  const byCategory = Object.entries(totalsByCategory(expenses)).sort((a, b) => b[1] - a[1]);
+  const margin = s.revenue > 0 ? round2((s.netProfit / s.revenue) * 100) : 0;
+  return { revenue: s.revenue, cost: s.cost, grossProfit: s.grossProfit, expenses: s.expenses, netProfit: s.netProfit, margin, byCategory, salesCount: s.salesCount };
+}
+
+export type ProfitBoxEntryLike = { venture_id: string | null; kind: string; amount: number | string };
+/**
+ * Profit box: set_aside adds, withdraw and invest remove, return adds back.
+ * A venture's capital = invested + income − expense − returned; its profit = income − expense.
+ * None of this touches shop revenue, expenses or net profit.
+ */
+export function profitBoxSummary(entries: ProfitBoxEntryLike[]) {
+  let box = 0;
+  const ventures: Record<string, { invested: number; income: number; expense: number; returned: number; profit: number; capital: number }> = {};
+  for (const e of entries) {
+    const a = num(e.amount);
+    if (e.kind === "set_aside") box += a;
+    else if (e.kind === "withdraw") box -= a;
+    else if (e.venture_id) {
+      const v = (ventures[e.venture_id] ??= { invested: 0, income: 0, expense: 0, returned: 0, profit: 0, capital: 0 });
+      if (e.kind === "invest") { v.invested += a; box -= a; }
+      else if (e.kind === "return") { v.returned += a; box += a; }
+      else if (e.kind === "venture_income") v.income += a;
+      else if (e.kind === "venture_expense") v.expense += a;
+    }
+  }
+  for (const v of Object.values(ventures)) {
+    v.invested = round2(v.invested); v.income = round2(v.income); v.expense = round2(v.expense); v.returned = round2(v.returned);
+    v.profit = round2(v.income - v.expense);
+    v.capital = round2(v.invested + v.income - v.expense - v.returned);
+  }
+  return { box: round2(box), ventures };
+}
+
+export type DatedItem = ItemLike & { product_id: string | null; date: string };
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+
+/**
+ * Forecast from the last `window` days (today included): average daily revenue and gross profit × horizon.
+ * Trend compares that window with the window before it (null when the earlier window had no sales).
+ */
+export function revenueForecast(items: DatedItem[], today: string, window = 14, horizon = 30) {
+  let recentRev = 0, recentProfit = 0, priorRev = 0;
+  for (const i of items) {
+    const age = daysBetween(i.date, today);
+    const rev = num(i.quantity) * num(i.unit_price);
+    if (age >= 0 && age < window) { recentRev += rev; recentProfit += rev - num(i.quantity) * num(i.unit_cost); }
+    else if (age >= window && age < window * 2) priorRev += rev;
+  }
+  return {
+    dailyRevenue: round2(recentRev / window),
+    dailyProfit: round2(recentProfit / window),
+    revenue: round2((recentRev / window) * horizon),
+    profit: round2((recentProfit / window) * horizon),
+    trendPct: priorRev > 0 ? round2(((recentRev - priorRev) / priorRev) * 100) : null,
+  };
+}
+
+export type PricedProduct = { id: string; name: string; unit_price: number | string; unit_cost: number | string; stock: number | string; low_stock_alert: number | string };
+export type PriceSuggestion = { id: string; name: string; current: number; suggested: number; reason: "lowMargin" | "highDemand" | "slowMoving"; recentQty: number; priorQty: number };
+
+/**
+ * Suggestions only; nothing changes prices automatically.
+ * - Margin under 10% → cost + 15%.
+ * - Sales up 25%+ on the earlier window while stock is at most 2× the alert level → +5%.
+ * - Sales halved and stock over 3× the alert level → −5%, never below cost + 5%.
+ * Suggested prices round up to whole Birr.
+ */
+export function priceSuggestions(products: PricedProduct[], items: DatedItem[], today: string, window = 14): PriceSuggestion[] {
+  const recent: Record<string, number> = {}, prior: Record<string, number> = {};
+  for (const i of items) {
+    if (!i.product_id) continue;
+    const age = daysBetween(i.date, today);
+    if (age >= 0 && age < window) recent[i.product_id] = (recent[i.product_id] ?? 0) + num(i.quantity);
+    else if (age >= window && age < window * 2) prior[i.product_id] = (prior[i.product_id] ?? 0) + num(i.quantity);
+  }
+  const out: PriceSuggestion[] = [];
+  for (const p of products) {
+    const price = num(p.unit_price), cost = num(p.unit_cost), stock = num(p.stock), alert = num(p.low_stock_alert);
+    const r = recent[p.id] ?? 0, q = prior[p.id] ?? 0;
+    if (price <= 0) continue;
+    let suggested: number | null = null; let reason: PriceSuggestion["reason"] | null = null;
+    if (cost > 0 && (price - cost) / price < 0.1) { suggested = Math.ceil(cost * 1.15); reason = "lowMargin"; }
+    else if (q > 0 && r >= q * 1.25 && stock <= alert * 2) { suggested = Math.ceil(price * 1.05); reason = "highDemand"; }
+    else if (q > 0 && r <= q * 0.5 && stock > alert * 3) { suggested = Math.max(Math.ceil(price * 0.95), Math.ceil(cost * 1.05)); reason = "slowMoving"; }
+    if (suggested != null && reason && suggested !== price) out.push({ id: p.id, name: p.name, current: price, suggested, reason, recentQty: round2(r), priorQty: round2(q) });
+  }
+  return out;
+}

@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { shopProfileQuery } from "@/lib/shop-data";
-import { Share2, HandCoins, CreditCard, LayoutDashboard, LogOut, Wallet, Package, PiggyBank, ReceiptText, Settings, ShoppingBasket, Truck } from "lucide-react";
+import { Share2, HandCoins, CreditCard, LayoutDashboard, LogOut, Wallet, Package, PiggyBank, ReceiptText, Settings, ShoppingBasket, Truck, BarChart3, Coffee } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { LanguageToggle } from "./LanguageToggle";
 import { VoiceAssistant } from "./VoiceAssistant";
 
-const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/equb" | "/loans" | "/settings"; key: DictKey; icon: typeof LayoutDashboard }[] = [
+const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/equb" | "/loans" | "/reports" | "/ventures" | "/settings"; key: DictKey; icon: typeof LayoutDashboard }[] = [
   { to: "/dashboard", key: "dashboard", icon: LayoutDashboard },
   { to: "/sales", key: "sales", icon: ShoppingBasket },
   { to: "/inventory", key: "inventory", icon: Package },
@@ -21,6 +21,8 @@ const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses
   { to: "/suppliers", key: "suppliers", icon: Truck },
   { to: "/equb", key: "equb", icon: PiggyBank },
   { to: "/loans", key: "loans", icon: HandCoins },
+  { to: "/reports", key: "reports", icon: BarChart3 },
+  { to: "/ventures", key: "ventures", icon: Coffee },
 ];
 
 export function AppShell({ children, role }: { children: ReactNode; role: ShopRole }) {

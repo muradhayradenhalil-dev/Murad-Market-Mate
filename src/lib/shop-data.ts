@@ -81,7 +81,7 @@ export async function createCustomer(input: { name: string; phone?: string | nul
   return data;
 }
 
-export async function deleteRow(table: "sales" | "expenses" | "debt_payments" | "customers" | "products" | "suppliers" | "supplier_entries" | "shop_members" | "equb_groups" | "equb_entries" | "personal_loans" | "loan_repayments", id: string) {
+export async function deleteRow(table: "sales" | "expenses" | "debt_payments" | "customers" | "products" | "suppliers" | "supplier_entries" | "shop_members" | "equb_groups" | "equb_entries" | "personal_loans" | "loan_repayments" | "ventures" | "profit_box_entries", id: string) {
   const { error } = await supabase.from(table).delete().eq("id", id);
   if (error) throw error;
 }
@@ -415,3 +415,14 @@ export async function findBarcode(code: string) {
   if (error) throw error;
   return data;
 }
+
+export type Venture = Tables["ventures"]["Row"];
+export type ProfitBoxEntry = Tables["profit_box_entries"]["Row"];
+export const venturesQuery = () => queryOptions({
+  queryKey: ["ventures"],
+  queryFn: () => fetchAll<Venture>((a, b) => supabase.from("ventures").select("*").order("name").order("id").range(a, b)),
+});
+export const profitBoxQuery = () => queryOptions({
+  queryKey: ["profit_box_entries"],
+  queryFn: () => fetchAll<ProfitBoxEntry>((a, b) => supabase.from("profit_box_entries").select("*").order("entry_date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(a, b)),
+});
