@@ -58,3 +58,4 @@ use the editor.
 - RecurringPayments stays on Dashboard and Expenses even when empty; push alerts use recurringReminders. Why: authorization and schedules stay visible and consistent.
 - Profit box/ventures (`profitBoxSummary`) never feed shop profit; reports use `profitAndLoss`/`revenueForecast`/`priceSuggestions` (suggest only); `scanReceipt` output is reviewed before `addStock`. Why: tested math, AI never saves unreviewed.
 - Voice matches product `aliases` via `matchAliases`. Why: Amharic names are spoken unlike their spelling.
+- Customer search (New Sale, Credit) uses `searchCustomers` in src/lib/customer-search.ts (Amharic same-sound letter folding, phone formats), tested in customer-search.test.ts. Why: both screens must find the same customers.

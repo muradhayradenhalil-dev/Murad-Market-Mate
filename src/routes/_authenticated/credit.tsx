@@ -1,7 +1,8 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, MessageSquare, Send, CreditCard, HandCoins, Phone, Trash2, TrendingUp, UserPlus, Wallet } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
+import { searchCustomers } from "@/lib/customer-search";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
 import { CustomerDialog } from "@/components/shop/CustomerDialog";
@@ -68,10 +69,13 @@ function CreditPage() {
     [customers.data, balances],
   );
   const [customerSearch, setCustomerSearch] = useState("");
+  const deferredSearch = useDeferredValue(customerSearch);
   const shownRows = useMemo(() => {
-    const term = customerSearch.trim().toLowerCase();
-    return term ? rows.filter(({ customer }) => customer.name.toLowerCase().includes(term) || (customer.phone ?? "").includes(term)) : rows;
-  }, [rows, customerSearch]);
+    if (!deferredSearch.trim()) return rows;
+    const hits = searchCustomers(rows.map((r) => r.customer), deferredSearch);
+    const byId = new Map(rows.map((r) => [r.customer.id, r]));
+    return hits.flatMap((c) => { const r = byId.get(c.id); return r ? [r] : []; });
+  }, [rows, deferredSearch]);
 
   const totals = rows.reduce(
     (acc, r) => ({

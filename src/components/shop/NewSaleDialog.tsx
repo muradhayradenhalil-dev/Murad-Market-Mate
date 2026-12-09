@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
+import { searchCustomers } from "@/lib/customer-search";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -38,6 +39,7 @@ export function NewSaleDialog({
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [customerId, setCustomerId] = useState<string>("");
   const [customerSearch, setCustomerSearch] = useState("");
+  const deferredCustomerSearch = useDeferredValue(customerSearch);
   const [newCustomer, setNewCustomer] = useState("");
   const [note, setNote] = useState("");
 
@@ -166,14 +168,13 @@ export function NewSaleDialog({
             <div className="space-y-2 rounded-xl border border-credit/40 bg-credit/10 p-3">
               <Label>{t("customer")}</Label>
               {customers.length > 0 ? (() => {
-                const term = customerSearch.trim().toLowerCase();
-                const matches = customers.filter((c) => !term || c.name.toLowerCase().includes(term) || (c.phone ?? "").includes(term));
+                const matches = searchCustomers(customers, deferredCustomerSearch);
                 return <div className="space-y-2">
                   <Input type="search" className="bg-card" aria-label={t("searchCustomers")} placeholder={t("searchCustomers")} value={customerSearch} onChange={(e) => setCustomerSearch(e.target.value)} />
                   <div role="listbox" aria-label={t("customer")} className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
-                    {matches.length === 0 ? <p className="text-sm text-muted-foreground">{t("noMatchingCustomers")}</p> : matches.slice(0, 30).map((c) => (
+                    {matches.length === 0 ? <p className="text-sm text-muted-foreground">{t("noMatchingCustomers")}</p> : matches.slice(0, 40).map((c) => (
                       <Button key={c.id} type="button" size="sm" role="option" aria-selected={customerId === c.id} variant={customerId === c.id ? "default" : "outline"} onClick={() => { setCustomerId(c.id); setNewCustomer(""); }}>
-                        {c.name}
+                        {c.name}{c.phone ? <span className="text-xs opacity-70">{c.phone}</span> : null}
                       </Button>
                     ))}
                   </div>
