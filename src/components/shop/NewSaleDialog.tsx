@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { itemsCost, itemsRevenue, lineTotal, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { createCustomer, createSale, creditSalesQuery, customersQuery, paymentsQuery, type Product } from "@/lib/shop-data";
@@ -38,6 +37,7 @@ export function NewSaleDialog({
   const [rows, setRows] = useState<Row[]>([emptyRow()]);
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [customerId, setCustomerId] = useState<string>("");
+  const [customerSearch, setCustomerSearch] = useState("");
   const [newCustomer, setNewCustomer] = useState("");
   const [note, setNote] = useState("");
 
@@ -165,20 +165,20 @@ export function NewSaleDialog({
           {method === "credit" ? (
             <div className="space-y-2 rounded-xl border border-credit/40 bg-credit/10 p-3">
               <Label>{t("customer")}</Label>
-              {customers.length > 0 ? (
-                <Select value={customerId} onValueChange={(v) => { setCustomerId(v); setNewCustomer(""); }}>
-                  <SelectTrigger className="bg-card">
-                    <SelectValue placeholder={t("chooseCustomer")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {customers.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
+              {customers.length > 0 ? (() => {
+                const term = customerSearch.trim().toLowerCase();
+                const matches = customers.filter((c) => !term || c.name.toLowerCase().includes(term) || (c.phone ?? "").includes(term));
+                return <div className="space-y-2">
+                  <Input type="search" className="bg-card" aria-label={t("searchCustomers")} placeholder={t("searchCustomers")} value={customerSearch} onChange={(e) => setCustomerSearch(e.target.value)} />
+                  <div role="listbox" aria-label={t("customer")} className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+                    {matches.length === 0 ? <p className="text-sm text-muted-foreground">{t("noMatchingCustomers")}</p> : matches.slice(0, 30).map((c) => (
+                      <Button key={c.id} type="button" size="sm" role="option" aria-selected={customerId === c.id} variant={customerId === c.id ? "default" : "outline"} onClick={() => { setCustomerId(c.id); setNewCustomer(""); }}>
                         {c.name}
-                      </SelectItem>
+                      </Button>
                     ))}
-                  </SelectContent>
-                </Select>
-              ) : null}
+                  </div>
+                </div>;
+              })() : null}
               <Input
                 placeholder={t("orNewCustomer")}
                 value={newCustomer}

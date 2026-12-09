@@ -56,7 +56,6 @@ function InventoryPage() {
   const [editing, setEditing] = useState<Product | null | "new">(null);
   const [restocking, setRestocking] = useState<Product | null>(null);
   const [batchesOf, setBatchesOf] = useState<Product | null>(null);
-  const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [receipt, setReceipt] = useState(false);
@@ -67,7 +66,7 @@ function InventoryPage() {
       try {
       const hit = await findBarcode(code);
       if (hit) {
-        setQ(code); setSearch(code); setPage(0);
+        setSearch(code); setPage(0);
         setRestocking(hit);
       } else {
         toast(t("scanNewProduct"));
@@ -81,7 +80,7 @@ function InventoryPage() {
   const { data: stockPage, isFetching: isLoading, isError, refetch } = useQuery({ ...stockPageQuery(page, search, cat), placeholderData: keepPreviousData });
   const data = stockPage?.rows ?? [];
   const categories = [...new Set(overview.map((p) => p.category?.trim() || ""))].sort();
-  useEffect(() => { const timer = setTimeout(() => { setSearch(q); setPage(0); }, 250); return () => clearTimeout(timer); }, [q]);
+  const onSearch = useCallback((v: string) => { setSearch(v); setPage(0); }, []);
   const { data: soldItems = [] } = useQuery({ ...productSalesQuery(), enabled: showReport });
   const report = categoryReport(
     overview,
@@ -140,7 +139,7 @@ function InventoryPage() {
       </section>
 
       <div className="sticky top-0 z-10 mt-4 space-y-3 bg-background py-3 print:hidden">
-        <ProductFilters search={q} onSearch={setQ} category={cat} onCategory={(v) => { setCat(v); setPage(0); }} categories={categories} />
+        <ProductFilters search={search} onSearch={onSearch} category={cat} onCategory={(v) => { setCat(v); setPage(0); }} categories={categories} />
         <Button variant="outline" onClick={() => setShowReport((v) => !v)} aria-pressed={showReport}><BarChart3 />{t("categoryReport")}</Button>
       </div>
       {showReport && report.length > 0 ? (
@@ -177,14 +176,14 @@ function InventoryPage() {
       <div className="mt-4" aria-busy={isLoading}>
         {isError && <Button variant="outline" onClick={() => refetch()}>{t("somethingWrong")}</Button>}
         {list.length === 0 ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">{isLoading ? t("loading") : q || cat !== null ? t("noMatchingProducts") : t("noProducts")}</p>
+          <p className="p-8 text-center text-sm text-muted-foreground">{isLoading ? t("loading") : search || cat !== null ? t("noMatchingProducts") : t("noProducts")}</p>
         ) : (
           <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             {list.map((p) => {
               const st = stockStatus(p.stock, p.low_stock_alert);
               return (
                 <li key={p.id} className="flex min-w-0 flex-col rounded-lg border bg-card p-3 shadow-soft">
-                  <Button variant="ghost" disabled={isLoading || q !== search} className="h-auto min-h-20 min-w-0 items-start justify-start gap-2 whitespace-normal p-0 text-left" onClick={() => setEditing(p)} aria-label={`${t("editProduct")}: ${p.name}`}>
+                  <Button variant="ghost" disabled={isLoading && !stockPage} className="h-auto min-h-20 min-w-0 items-start justify-start gap-2 whitespace-normal p-0 text-left" onClick={() => setEditing(p)} aria-label={`${t("editProduct")}: ${p.name}`}>
                     <Package className="mt-1 text-primary" />
                     <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 break-words font-semibold">{p.name}</span>

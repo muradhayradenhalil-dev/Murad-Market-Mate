@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Package, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,11 +13,20 @@ export function ProductFilters({ search, onSearch, category, onCategory, categor
   category: string | null; onCategory: (value: string | null) => void; categories: string[];
 }) {
   const { t } = useI18n();
+  // Typing stays local so the page around the box does not re-render per keystroke;
+  // the committed search reaches the parent once typing pauses.
+  const [text, setText] = useState(search);
+  useEffect(() => { setText(search); }, [search]);
+  useEffect(() => {
+    if (text === search) return;
+    const timer = setTimeout(() => onSearch(text), 200);
+    return () => clearTimeout(timer);
+  }, [text, search, onSearch]);
   return <div className="flex flex-col gap-2 sm:flex-row">
     <div className="relative min-w-0 flex-1">
       <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
-      <Input className="bg-card pl-9 pr-10" aria-label={t("searchProducts")} placeholder={t("searchProducts")} value={search} onChange={(e) => onSearch(e.target.value)} />
-      {search && <Button type="button" size="icon" variant="ghost" className="absolute right-0 top-0" aria-label={t("clearSearch")} onClick={() => onSearch("")}><X /></Button>}
+      <Input className="bg-card pl-9 pr-10" aria-label={t("searchProducts")} placeholder={t("searchProducts")} value={text} onChange={(e) => setText(e.target.value)} />
+      {text && <Button type="button" size="icon" variant="ghost" className="absolute right-0 top-0" aria-label={t("clearSearch")} onClick={() => { setText(""); onSearch(""); }}><X /></Button>}
     </div>
     <Select value={category === null ? "all" : `cat:${category}`} onValueChange={(v) => onCategory(v === "all" ? null : v.slice(4))}>
       <SelectTrigger className="w-full bg-card sm:w-48" aria-label={t("productCategory")}><SelectValue /></SelectTrigger>
@@ -28,17 +37,16 @@ export function ProductFilters({ search, onSearch, category, onCategory, categor
 
 export function SaleProductPicker({ onPick, selectedIds }: { onPick: (product: Product) => void; selectedIds: string[] }) {
   const { t } = useI18n();
-  const [search, setSearch] = useState("");
   const [term, setTerm] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [page, setPage] = useState(0);
-  useEffect(() => { const timer = setTimeout(() => { setTerm(search); setPage(0); }, 250); return () => clearTimeout(timer); }, [search]);
+  const onSearch = useCallback((v: string) => { setTerm(v); setPage(0); }, []);
   const { data: overview = [] } = useQuery(stockOverviewQuery());
   const { data, isFetching, isError, refetch } = useQuery({ ...stockPageQuery(page, term, category), placeholderData: keepPreviousData });
   const categories = [...new Set(overview.map((p) => p.category?.trim() || ""))].sort();
-  const pending = isFetching || search !== term;
+  const pending = isFetching;
   return <section className="space-y-3" aria-label={t("products")}>
-    <ProductFilters search={search} onSearch={setSearch} category={category} onCategory={(v) => { setCategory(v); setPage(0); }} categories={categories} />
+    <ProductFilters search={term} onSearch={onSearch} category={category} onCategory={(v) => { setCategory(v); setPage(0); }} categories={categories} />
     <div aria-busy={pending} className="max-h-72 overflow-y-auto">
       {isError ? <Button type="button" variant="outline" onClick={() => refetch()}>{t("somethingWrong")}</Button> : !data?.rows.length ? <p role="status" className="py-8 text-center text-sm text-muted-foreground">{pending ? t("loading") : t("noMatchingProducts")}</p> :
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

@@ -10,6 +10,7 @@ import { Money } from "@/components/shop/Money";
 import { PaymentDialog } from "@/components/shop/PaymentDialog";
 import { StatCard } from "@/components/shop/StatCard";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { creditLimitCheck, customerBalances, itemsRevenue, saleProfit, type CustomerBalance } from "@/lib/finance";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -66,6 +67,11 @@ function CreditPage() {
         .sort((a, z) => z.b.balance - a.b.balance),
     [customers.data, balances],
   );
+  const [customerSearch, setCustomerSearch] = useState("");
+  const shownRows = useMemo(() => {
+    const term = customerSearch.trim().toLowerCase();
+    return term ? rows.filter(({ customer }) => customer.name.toLowerCase().includes(term) || (customer.phone ?? "").includes(term)) : rows;
+  }, [rows, customerSearch]);
 
   const totals = rows.reduce(
     (acc, r) => ({
@@ -99,13 +105,14 @@ function CreditPage() {
 
       {alerts.length > 0 ? <section role="status" className="mt-4 border-l-4 border-destructive bg-destructive/10 p-4"><h2 className="font-semibold">{t("creditAlerts")}</h2><ul className="mt-2 space-y-1 text-sm">{alerts.map(({ customer, b }) => <li key={customer.id}>{customer.name} · {t(creditLimitCheck(b.balance, customer.credit_limit).over ? "overLimit" : "atLimit")} · <Money value={b.balance} /></li>)}</ul></section> : null}
       <h2 className="mb-3 mt-6 text-lg font-bold">{t("customers")}</h2>
-      {rows.length === 0 ? (
+      {rows.length > 0 ? <Input type="search" className="mb-3 bg-card" aria-label={t("searchCustomers")} placeholder={t("searchCustomers")} value={customerSearch} onChange={(e) => setCustomerSearch(e.target.value)} /> : null}
+      {shownRows.length === 0 ? (
         <p className="rounded-xl border border-dashed bg-card/60 p-8 text-center text-sm text-muted-foreground">
-          {customers.isLoading ? t("loading") : t("noCustomers")}
+          {customers.isLoading ? t("loading") : rows.length ? t("noMatchingCustomers") : t("noCustomers")}
         </p>
       ) : (
         <div className="space-y-3">
-          {rows.map(({ customer, b }) => (
+          {shownRows.map(({ customer, b }) => (
             <CustomerRow
               key={customer.id}
               customer={customer}
