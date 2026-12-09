@@ -43,9 +43,8 @@ use the editor.
 - Equb math is `equbSummary` in finance.ts; Equb tables use the `money` area. Why: same access as other money pages.
 - Personal loans are principal-only, separate from sales credit; loanSummary owns balance/status math and loan_repayments validates amounts under a locked parent loan. Why: repayments must not inflate revenue or overpay a loan.
 - Browser receipts share print-receipt.ts and wait for fonts and logos before printing. Why: sales and loan receipts need consistent branding and complete output.
-- Stock lists load 50 rows with server-side filters; sales-by-category loads on demand. Why: bounded transfers for large inventories.
 - Dashboard and credit total inputs use deterministic fetchAll pagination. Why: balances and daily totals must include records beyond the Data API row cap.
-- New Sale and Stock share ProductCatalog filters and 50-row product queries; sale selection never loads the full product catalog. Why: search/category selection stays consistent and bounded for large inventories.
+- New Sale and Stock share ProductCatalog filters and 50-row server-filtered product queries; sales-by-category loads on demand. Why: bounded, consistent selection for large inventories.
 - Expenses and equb_entries carry an optional account_id; the `sync_wallet_link` trigger mirrors them into account_transactions (expense_id/equb_entry_id, cascade delete), and `create_sale` enforces credit limits. Why: wallet balances and limits must hold even if the UI is bypassed.
 - Fixed expenses are templates in `fixed_expenses`; "Record" inserts a normal expense (fixed_expense_id, account_id) so net profit and wallet sync reuse existing paths; due math is `fixedExpenseDue` in finance.ts. Why: one expense path for profit and wallets.
 - Database integration tests live in `supabase/tests/*.sql`: one DO block that sets a random owner JWT, SET LOCAL ROLE authenticated, and always ends by raising (TEST PASSED / FAIL) so all rows roll back; run via the SQL tool. Why: sandbox psql cannot execute app functions and tests must never leave data.
@@ -58,4 +57,4 @@ use the editor.
 - RecurringPayments stays on Dashboard and Expenses even when empty; push alerts use recurringReminders. Why: authorization and schedules stay visible and consistent.
 - Profit box/ventures (`profitBoxSummary`) never feed shop profit; reports use `profitAndLoss`/`revenueForecast`/`priceSuggestions` (suggest only); `scanReceipt` output is reviewed before `addStock`. Why: tested math, AI never saves unreviewed.
 - Voice matches product `aliases` via `matchAliases`. Why: Amharic names are spoken unlike their spelling.
-- Customer search (New Sale, Credit) uses `searchCustomers` in src/lib/customer-search.ts (Amharic same-sound letter folding, phone formats), tested in customer-search.test.ts. Why: both screens must find the same customers.
+- Customer search uses `searchCustomers` (customer-search.ts). Why: same Amharic-tolerant matches on every screen.
