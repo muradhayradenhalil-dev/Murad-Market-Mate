@@ -508,3 +508,32 @@ export function priceSuggestions(products: PricedProduct[], items: DatedItem[], 
   }
   return out;
 }
+
+type Amt = { amount: number | string };
+/**
+ * Money in and out for a period, beside the profit & loss. Supplier payments, Equb and loans move cash
+ * but are not profit: item cost is already counted when goods sell, Equb is savings, a loan is lent principal.
+ */
+export function cashFlowSummary(input: {
+  sales: SaleLike[];
+  expenses: ExpenseLike[];
+  debtPayments: Amt[];
+  supplierEntries: (Amt & { kind: string })[];
+  equbEntries: (Amt & { kind: string })[];
+  loans: Amt[];
+  loanRepayments: Amt[];
+}) {
+  const sum = (xs: Amt[]) => round2(xs.reduce((s, x) => s + num(x.amount), 0));
+  const paidSales = input.sales.filter((s) => s.payment_method !== "credit");
+  const salesIn = round2(paidSales.reduce((s, x) => s + itemsRevenue(x.sale_items), 0));
+  const debtIn = sum(input.debtPayments);
+  const equbIn = sum(input.equbEntries.filter((e) => e.kind === "payout"));
+  const loanIn = sum(input.loanRepayments);
+  const expensesOut = sum(input.expenses);
+  const supplierOut = sum(input.supplierEntries.filter((e) => e.kind === "payment"));
+  const equbOut = sum(input.equbEntries.filter((e) => e.kind === "contribution"));
+  const loanOut = sum(input.loans);
+  const moneyIn = round2(salesIn + debtIn + equbIn + loanIn);
+  const moneyOut = round2(expensesOut + supplierOut + equbOut + loanOut);
+  return { salesIn, debtIn, equbIn, loanIn, expensesOut, supplierOut, equbOut, loanOut, moneyIn, moneyOut, net: round2(moneyIn - moneyOut) };
+}

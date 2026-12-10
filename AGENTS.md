@@ -58,3 +58,4 @@ use the editor.
 - Profit box/ventures (`profitBoxSummary`) never feed shop profit; reports use `profitAndLoss`/`revenueForecast`/`priceSuggestions` (suggest only); `scanReceipt` output is reviewed before `addStock`. Why: tested math, AI never saves unreviewed.
 - Voice matches product `aliases` via `matchAliases`. Why: Amharic names are spoken unlike their spelling.
 - Customer search uses `searchCustomers` (customer-search.ts). Why: same Amharic-tolerant matches on every screen.
+- Telebirr/bank sales (create_sale p_account_id → sale_items trigger) and debt repayments mirror into account_transactions (sale_id/debt_payment_id, cascade); Reports cash flow (`cashFlowSummary`) shows supplier payments, Equb and loans beside, never inside, net profit. Why: no double-counting COGS.

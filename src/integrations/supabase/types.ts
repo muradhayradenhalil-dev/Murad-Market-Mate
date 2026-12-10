@@ -19,11 +19,13 @@ export type Database = {
           account_id: string
           amount: number
           created_at: string
+          debt_payment_id: string | null
           description: string | null
           direction: string
           equb_entry_id: string | null
           expense_id: string | null
           id: string
+          sale_id: string | null
           txn_date: string
           user_id: string
         }
@@ -32,11 +34,13 @@ export type Database = {
           account_id: string
           amount: number
           created_at?: string
+          debt_payment_id?: string | null
           description?: string | null
           direction: string
           equb_entry_id?: string | null
           expense_id?: string | null
           id?: string
+          sale_id?: string | null
           txn_date?: string
           user_id?: string
         }
@@ -44,11 +48,13 @@ export type Database = {
           account_id?: string
           amount?: number
           created_at?: string
+          debt_payment_id?: string | null
           description?: string | null
           direction?: string
           equb_entry_id?: string | null
           expense_id?: string | null
           id?: string
+          sale_id?: string | null
           txn_date?: string
           user_id?: string
         }
@@ -58,6 +64,13 @@ export type Database = {
             columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_transactions_debt_payment_id_fkey"
+            columns: ["debt_payment_id"]
+            isOneToOne: false
+            referencedRelation: "debt_payments"
             referencedColumns: ["id"]
           },
           {
@@ -72,6 +85,13 @@ export type Database = {
             columns: ["expense_id"]
             isOneToOne: false
             referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_transactions_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
             referencedColumns: ["id"]
           },
         ]
@@ -137,6 +157,7 @@ export type Database = {
       }
       debt_payments: {
         Row: {
+          account_id: string | null
           amount: number
           created_at: string
           customer_id: string
@@ -148,6 +169,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_id?: string | null
           amount: number
           created_at?: string
           customer_id: string
@@ -158,6 +180,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          account_id?: string | null
           amount?: number
           created_at?: string
           customer_id?: string
@@ -168,6 +191,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "debt_payments_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "debt_payments_customer_id_fkey"
             columns: ["customer_id"]
@@ -811,6 +841,7 @@ export type Database = {
       }
       sales: {
         Row: {
+          account_id: string | null
           created_at: string
           customer_id: string | null
           id: string
@@ -821,6 +852,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_id?: string | null
           created_at?: string
           customer_id?: string | null
           id?: string
@@ -830,6 +862,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          account_id?: string | null
           created_at?: string
           customer_id?: string | null
           id?: string
@@ -839,6 +872,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "sales_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sales_customer_id_fkey"
             columns: ["customer_id"]
@@ -1115,16 +1155,28 @@ export type Database = {
         Returns: number
       }
       claim_staff_invite: { Args: Record<PropertyKey, never>; Returns: string }
-      create_sale: {
-        Args: {
-          p_customer_id: string
-          p_items: Json
-          p_note: string
-          p_payment_method: string
-          p_sale_date: string
-        }
-        Returns: string
-      }
+      create_sale:
+        | {
+            Args: {
+              p_customer_id: string
+              p_items: Json
+              p_note: string
+              p_payment_method: string
+              p_sale_date: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_account_id: string
+              p_customer_id: string
+              p_items: Json
+              p_note: string
+              p_payment_method: string
+              p_sale_date: string
+            }
+            Returns: string
+          }
       process_recurring_payments: {
         Args: { p_kind?: string; p_owner?: string; p_today: string }
         Returns: number

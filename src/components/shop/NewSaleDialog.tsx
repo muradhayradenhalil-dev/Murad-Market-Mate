@@ -12,6 +12,7 @@ import { useI18n, type DictKey } from "@/lib/i18n";
 import { createCustomer, createSale, creditSalesQuery, customersQuery, paymentsQuery, type Product } from "@/lib/shop-data";
 import { creditLimitCheck, customerBalances } from "@/lib/finance";
 import { formatMoney } from "@/lib/format";
+import { AccountPicker } from "./AccountPicker";
 import { MethodPicker } from "./MethodBadge";
 import { Money } from "./Money";
 import { SaleProductPicker } from "./ProductCatalog";
@@ -42,12 +43,14 @@ export function NewSaleDialog({
   const deferredCustomerSearch = useDeferredValue(customerSearch);
   const [newCustomer, setNewCustomer] = useState("");
   const [note, setNote] = useState("");
+  const [accountId, setAccountId] = useState("");
 
   useEffect(() => {
     if (open) {
       setDate(defaultDate);
       setRows([emptyRow()]);
       setMethod("cash");
+      setAccountId("");
       setCustomerId("");
       setNewCustomer("");
       setNote("");
@@ -84,7 +87,7 @@ export function NewSaleDialog({
           throw new Error(t("customerRequired"));
         }
       }
-      await createSale({ sale_date: date, payment_method: method, customer_id: cid, note: note.trim() || null, items: valid });
+      await createSale({ sale_date: date, payment_method: method, customer_id: cid, note: note.trim() || null, items: valid, account_id: method === "telebirr" || method === "bank" ? accountId : null });
     },
     onSuccess: () => {
       toast.success(t("saleSaved"));
@@ -163,6 +166,8 @@ export function NewSaleDialog({
             <Label>{t("paymentMethod")}</Label>
             <MethodPicker value={method} onChange={setMethod} options={PAYMENT_METHODS} />
           </div>
+
+          {(method === "telebirr" || method === "bank") && <AccountPicker id="sale-account" kind={method} label={t("saleAccount")} value={accountId} onChange={setAccountId} />}
 
           {method === "credit" ? (
             <div className="space-y-2 rounded-xl border border-credit/40 bg-credit/10 p-3">

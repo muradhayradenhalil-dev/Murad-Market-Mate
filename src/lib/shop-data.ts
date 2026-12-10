@@ -59,8 +59,10 @@ export async function createSale(input: {
   customer_id: string | null;
   note: string | null;
   items: NewSaleItem[];
+  account_id?: string | null;
 }) {
   const { data, error } = await supabase.rpc("create_sale", {
+    p_account_id: (input.account_id || null) as string,
     p_sale_date: input.sale_date,
     p_payment_method: input.payment_method,
     p_customer_id: input.customer_id as string,

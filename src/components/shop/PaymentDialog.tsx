@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { RECEIVE_METHODS, type ReceiveMethod } from "@/lib/finance";
 import { formatMoney, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { AccountPicker } from "./AccountPicker";
 import { MethodPicker } from "./MethodBadge";
 
 export function PaymentDialog({
@@ -26,6 +27,7 @@ export function PaymentDialog({
   const [method, setMethod] = useState<ReceiveMethod>("cash");
   const [date, setDate] = useState(todayISO());
   const [note, setNote] = useState("");
+  const [accountId, setAccountId] = useState("");
 
   useEffect(() => {
     if (customer) {
@@ -33,6 +35,7 @@ export function PaymentDialog({
       setMethod("cash");
       setDate(todayISO());
       setNote("");
+      setAccountId("");
     }
   }, [customer, balance]);
 
@@ -46,6 +49,7 @@ export function PaymentDialog({
         method,
         paid_on: date,
         note: note.trim() || null,
+        account_id: method === "telebirr" || method === "bank" ? accountId || null : null,
       });
       if (error) throw error;
     },
@@ -91,6 +95,7 @@ export function PaymentDialog({
             <Label>{t("paidWith")}</Label>
             <MethodPicker value={method} onChange={setMethod} options={RECEIVE_METHODS} />
           </div>
+          {(method === "telebirr" || method === "bank") && <AccountPicker id="pay-account" kind={method} label={t("saleAccount")} value={accountId} onChange={setAccountId} />}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="pay-date">{t("date")}</Label>

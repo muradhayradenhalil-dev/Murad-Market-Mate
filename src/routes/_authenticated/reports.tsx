@@ -6,10 +6,10 @@ import { catKey } from "@/components/shop/ExpenseDialog";
 import { Money } from "@/components/shop/Money";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { priceSuggestions, profitAndLoss, revenueForecast, type DatedItem } from "@/lib/finance";
+import { cashFlowSummary, priceSuggestions, profitAndLoss, revenueForecast, type DatedItem } from "@/lib/finance";
 import { addDays, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { expensesRangeQuery, productsQuery, salesRangeQuery, type SaleWithItems } from "@/lib/shop-data";
+import { equbEntriesQuery, expensesRangeQuery, loanRepaymentsQuery, loansQuery, paymentsRangeQuery, productsQuery, salesRangeQuery, supplierEntriesQuery, type SaleWithItems } from "@/lib/shop-data";
 
 export const Route = createFileRoute("/_authenticated/reports")({
   head: () => ({ meta: [
@@ -32,6 +32,19 @@ function ReportsPage() {
   const sales = useQuery(salesRangeQuery(from, to));
   const expenses = useQuery(expensesRangeQuery(from, to));
   const pl = sales.data && expenses.data ? profitAndLoss(sales.data, expenses.data) : null;
+  const debts = useQuery(paymentsRangeQuery(from, to));
+  const supplier = useQuery(supplierEntriesQuery());
+  const equb = useQuery(equbEntriesQuery());
+  const loans = useQuery(loansQuery());
+  const repay = useQuery(loanRepaymentsQuery());
+  const inRange = (d: string) => d >= from && d <= to;
+  const cf = sales.data && expenses.data && debts.data && supplier.data && equb.data && loans.data && repay.data ? cashFlowSummary({
+    sales: sales.data, expenses: expenses.data, debtPayments: debts.data,
+    supplierEntries: supplier.data.filter((e) => inRange(e.entry_date)),
+    equbEntries: equb.data.filter((e) => inRange(e.entry_date)),
+    loans: loans.data.filter((l) => inRange(l.lent_on)),
+    loanRepayments: repay.data.filter((r) => inRange(r.paid_on)),
+  }) : null;
   return <div className="space-y-8">
     <PageHeader title={t("reports")} subtitle={t("reportsSubtitle")} />
     <section className="space-y-4" aria-labelledby="pl-title">
@@ -50,6 +63,23 @@ function ReportsPage() {
           <Line label={pl.netProfit >= 0 ? t("netProfit") : t("netLoss")} value={pl.netProfit} strong tone={pl.netProfit >= 0 ? "profit" : "loss"} />
         </dl>
         <p className="mt-3 text-sm text-muted-foreground">{t("salesCount")}: {pl.salesCount} · {t("netMargin")}: {pl.margin}%</p>
+      </div>}
+      {cf && <div className="max-w-xl rounded-xl border bg-card p-4 shadow-soft">
+        <h3 className="font-bold">{t("cashFlow")}</h3>
+        <p className="text-sm text-muted-foreground">{t("cashFlowHint")}</p>
+        <dl className="mt-2 divide-y">
+          <Line label={t("moneyIn")} value={cf.moneyIn} strong />
+          <Line label={t("cfPaidSales")} value={cf.salesIn} indent />
+          <Line label={t("cfDebtCollected")} value={cf.debtIn} indent />
+          <Line label={t("cfEqubPayouts")} value={cf.equbIn} indent />
+          <Line label={t("cfLoanRepaid")} value={cf.loanIn} indent />
+          <Line label={t("moneyOut")} value={-cf.moneyOut} strong />
+          <Line label={t("expenses")} value={-cf.expensesOut} indent />
+          <Line label={t("cfSupplierPaid")} value={-cf.supplierOut} indent />
+          <Line label={t("cfEqubPaid")} value={-cf.equbOut} indent />
+          <Line label={t("cfLoansGiven")} value={-cf.loanOut} indent />
+          <Line label={t("cfNet")} value={cf.net} strong tone={cf.net >= 0 ? "profit" : "loss"} />
+        </dl>
       </div>}
     </section>
     <Forecast today={today} />
