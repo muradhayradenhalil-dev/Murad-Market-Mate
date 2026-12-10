@@ -193,16 +193,13 @@ export const moneyAccountsQuery = () =>
 export const accountTxnsQuery = () =>
   queryOptions({
     queryKey: ["account_transactions"],
-    queryFn: async () => {
-      const { data, error } = await supabase
+    queryFn: () => fetchAll<AccountTxn>((from, to) => supabase
         .from("account_transactions")
         .select("*")
         .order("txn_date", { ascending: false })
         .order("created_at", { ascending: false })
-        .range(0, 9999);
-      if (error) throw error;
-      return data;
-    },
+        .order("id")
+        .range(from, to)),
   });
 
 export async function updateCustomer(id: string, fields: { name: string; phone: string | null; credit_limit: number | null }) {

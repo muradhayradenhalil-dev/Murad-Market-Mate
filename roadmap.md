@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Verify bank/Telebirr sale links, automatic stock updates and complete profit/cash-flow reports
 - [x] Sign-in (email, Google, Lovable) with private owner records
 - [x] Daily sales with items, qty, unit price, cost; cash / Telebirr / bank / credit
 - [x] Credit sales, customer debts, repayments, credit profit
