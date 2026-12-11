@@ -56,6 +56,6 @@ use the editor.
 - Equb automation caps contributions at members; payouts linked to suppliers mirror into supplier_entries. Why: savings and supplier payments remain distinct from profit expenses.
 - RecurringPayments stays on Dashboard and Expenses even when empty; push alerts use recurringReminders. Why: authorization and schedules stay visible and consistent.
 - Profit box/ventures (`profitBoxSummary`) never feed shop profit; reports use `profitAndLoss`/`revenueForecast`/`priceSuggestions` (suggest only); `scanReceipt` output is reviewed before `addStock`. Why: tested math, AI never saves unreviewed.
-- Voice matches product `aliases` via `matchAliases`. Why: Amharic names are spoken unlike their spelling.
-- Customer search: `searchCustomers`. Why: same matches everywhere.
+- Voice matches product `aliases` via `matchAliases`. Why: spoken ≠ spelled.
+- Customer search: `searchCustomers`.
 - Telebirr/bank sales, repayments and supplier payments mirror into account_transactions; `cashFlowSummary` keeps supplier/Equb/loans out of net profit. Why: no double-counted cost.
