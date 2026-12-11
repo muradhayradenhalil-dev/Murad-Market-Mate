@@ -58,4 +58,4 @@ use the editor.
 - Profit box/ventures (`profitBoxSummary`) never feed shop profit; reports use `profitAndLoss`/`revenueForecast`/`priceSuggestions` (suggest only); `scanReceipt` output is reviewed before `addStock`. Why: tested math, AI never saves unreviewed.
 - Voice matches product `aliases` via `matchAliases`. Why: Amharic names are spoken unlike their spelling.
 - Customer search: `searchCustomers`. Why: same matches everywhere.
-- Telebirr/bank sales and repayments mirror into account_transactions; `cashFlowSummary` keeps supplier/Equb/loans out of net profit. Why: no double-counted cost.
+- Telebirr/bank sales, repayments and supplier payments mirror into account_transactions; `cashFlowSummary` keeps supplier/Equb/loans out of net profit. Why: no double-counted cost.

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
 import { MethodBadge, MethodPicker } from "@/components/shop/MethodBadge";
+import { AccountPicker } from "@/components/shop/AccountPicker";
 import { Money } from "@/components/shop/Money";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -261,6 +262,7 @@ function EntryDialog({
   const [qty, setQty] = useState("");
   const [date, setDate] = useState(todayISO());
   const [note, setNote] = useState("");
+  const [accountId, setAccountId] = useState("");
   const save = useMutation({
     mutationFn: () => {
       const value = Number(amount);
@@ -275,6 +277,7 @@ function EntryDialog({
         quantity: linked && Number(qty) > 0 ? Number(qty) : null,
         entry_date: date,
         note: note.trim() || null,
+        account_id: kind === "payment" && (method === "telebirr" || method === "bank") ? accountId || null : null,
       });
     },
     onSuccess: () => {
@@ -322,6 +325,7 @@ function EntryDialog({
             <div className="space-y-2">
               <Label>{t("paidWith")}</Label>
               <MethodPicker value={method} onChange={setMethod} options={RECEIVE_METHODS} />
+              {(method === "telebirr" || method === "bank") && <AccountPicker id="se-account" kind={method} label={t("paidFromAccount")} value={accountId} onChange={setAccountId} />}
             </div>
           )}
           <div className="space-y-1.5">

@@ -40,3 +40,20 @@ BEGIN
   IF st <> 9 OR EXISTS(SELECT 1 FROM account_transactions WHERE account_id = bank_acct) THEN RAISE EXCEPTION 'FAIL: bank reversal'; END IF;
   RAISE EXCEPTION 'TEST PASSED';
 END $$;
+
+-- Supplier payment from a bank account deducts it; deleting returns it. Always rolls back.
+DO $$
+DECLARE acct uuid; sup uuid; se uuid; bal numeric;
+BEGIN
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', gen_random_uuid(), 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', (current_setting('request.jwt.claims')::json->>'sub'), true);
+  SET LOCAL ROLE authenticated;
+  INSERT INTO money_accounts (name, kind, opening_balance) VALUES ('Bank', 'bank', 1000) RETURNING id INTO acct;
+  INSERT INTO suppliers (name) VALUES ('Supplier') RETURNING id INTO sup;
+  INSERT INTO supplier_entries (supplier_id, kind, amount, method, entry_date, account_id) VALUES (sup, 'payment', 400, 'bank', current_date, acct) RETURNING id INTO se;
+  SELECT 1000 + COALESCE(SUM(CASE WHEN direction='in' THEN amount ELSE -amount END),0) INTO bal FROM account_transactions WHERE account_id = acct;
+  IF bal <> 600 THEN RAISE EXCEPTION 'FAIL: supplier payment balance %', bal; END IF;
+  DELETE FROM supplier_entries WHERE id = se;
+  IF EXISTS (SELECT 1 FROM account_transactions WHERE account_id = acct) THEN RAISE EXCEPTION 'FAIL: supplier reversal'; END IF;
+  RAISE EXCEPTION 'TEST PASSED';
+END $$;

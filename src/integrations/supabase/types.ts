@@ -26,6 +26,7 @@ export type Database = {
           expense_id: string | null
           id: string
           sale_id: string | null
+          supplier_entry_id: string | null
           txn_date: string
           user_id: string
         }
@@ -41,6 +42,7 @@ export type Database = {
           expense_id?: string | null
           id?: string
           sale_id?: string | null
+          supplier_entry_id?: string | null
           txn_date?: string
           user_id?: string
         }
@@ -55,6 +57,7 @@ export type Database = {
           expense_id?: string | null
           id?: string
           sale_id?: string | null
+          supplier_entry_id?: string | null
           txn_date?: string
           user_id?: string
         }
@@ -92,6 +95,13 @@ export type Database = {
             columns: ["sale_id"]
             isOneToOne: false
             referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_transactions_supplier_entry_id_fkey"
+            columns: ["supplier_entry_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_entries"
             referencedColumns: ["id"]
           },
         ]
@@ -1019,6 +1029,7 @@ export type Database = {
       }
       supplier_entries: {
         Row: {
+          account_id: string | null
           amount: number
           created_at: string
           entry_date: string
@@ -1034,6 +1045,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_id?: string | null
           amount: number
           created_at?: string
           entry_date?: string
@@ -1048,6 +1060,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          account_id?: string | null
           amount?: number
           created_at?: string
           entry_date?: string
@@ -1062,6 +1075,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "supplier_entries_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "supplier_entries_equb_entry_id_fkey"
             columns: ["equb_entry_id"]

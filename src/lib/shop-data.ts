@@ -306,6 +306,7 @@ export async function addSupplierEntry(input: {
   quantity: number | null;
   entry_date: string;
   note: string | null;
+  account_id?: string | null;
 }) {
   const { error } = await supabase.from("supplier_entries").insert(input);
   if (error) throw error;
