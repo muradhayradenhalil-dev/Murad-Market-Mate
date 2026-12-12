@@ -8,14 +8,14 @@
 - [x] Amharic / English switch everywhere
 - [x] Shop name "Murad Shop" in header
 - [x] Stock: products by kg/g/piece/litre, weight × price totals, incoming goods, auto deduction on sale, low-stock alerts
-- [ ] Per-employee activity tracking (who recorded each sale)
+- [x] Per-employee activity tracking (who recorded each sale)
 - [x] Bank & Telebirr ledger: accounts, daily money in/out, daily summary
 - [x] Credit reminders: tap-to-send SMS / Telegram with balance
 - [x] Equb tracker (contributions, payouts)
 - [x] Personal loan tracker with repayments, statuses and receipts
 - [x] Customer page (limit, balance, history) + voice lookup by name
 - [x] Bilingual voice assistant (sales, stock, expenses), larger logo, share + install on any device
-- [ ] Industry presets (café, restaurant, retail)
+- [x] Industry presets (café, restaurant, retail)
 - [x] Manual sync / backup button (Settings)
 - [x] Bulk-to-retail stock conversion + expiry dates
 - [x] Per-customer credit limits with warnings

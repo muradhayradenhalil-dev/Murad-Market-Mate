@@ -857,6 +857,8 @@ export type Database = {
           id: string
           note: string | null
           payment_method: string
+          recorded_by: string | null
+          recorded_by_name: string | null
           sale_date: string
           user_id: string
         }
@@ -868,6 +870,8 @@ export type Database = {
           id?: string
           note?: string | null
           payment_method: string
+          recorded_by?: string | null
+          recorded_by_name?: string | null
           sale_date?: string
           user_id?: string
         }
@@ -878,6 +882,8 @@ export type Database = {
           id?: string
           note?: string | null
           payment_method?: string
+          recorded_by?: string | null
+          recorded_by_name?: string | null
           sale_date?: string
           user_id?: string
         }
@@ -932,6 +938,7 @@ export type Database = {
       shop_profile: {
         Row: {
           address: string | null
+          business_type: string
           logo_path: string | null
           owner_id: string
           phone: string | null
@@ -943,6 +950,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address?: string | null
+          business_type?: string
           logo_path?: string | null
           owner_id?: string
           phone?: string | null
@@ -953,6 +961,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          business_type?: string
           logo_path?: string | null
           owner_id?: string
           phone?: string | null

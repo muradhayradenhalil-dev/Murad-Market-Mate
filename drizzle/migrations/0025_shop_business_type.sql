@@ -1,0 +1,1 @@
+ALTER TABLE public.shop_profile ADD COLUMN business_type text NOT NULL DEFAULT 'retail' CHECK (business_type IN ('retail','cafe','restaurant'));

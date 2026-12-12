@@ -1,3 +1,4 @@
+import { categorySuggestions } from "@/lib/business-presets";
 import { createFileRoute } from "@tanstack/react-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, BarChart3, Camera, Package, PackagePlus, Pencil, Plus, Printer, ScanLine, Trash2 } from "lucide-react";
@@ -27,6 +28,7 @@ import {
   saveProduct,
   type Product,
   type ProductUnit,
+  shopProfileQuery,
 } from "@/lib/shop-data";
 
 export const Route = createFileRoute("/_authenticated/inventory")({
@@ -266,7 +268,8 @@ function ProductDialog({ product, initialBarcode, onClose }: { product: Product 
   const [scan, setScan] = useState(false);
   const onCode = useCallback((c: string) => { setBarcode(c); setScan(false); }, []);
   const { data: allProducts = [] } = useQuery(stockOverviewQuery());
-  const knownCats = [...new Set(allProducts.map((p) => p.category?.trim()).filter(Boolean))] as string[];
+  const { data: shopInfo } = useQuery(shopProfileQuery());
+  const knownCats = categorySuggestions(shopInfo?.profile?.business_type, [...new Set(allProducts.map((p) => p.category?.trim()).filter(Boolean))] as string[]);
 
   useEffect(() => {
     if (!open) return;

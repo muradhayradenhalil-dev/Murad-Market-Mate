@@ -44,6 +44,7 @@ export function SaleCard({ sale, allowDelete }: { sale: SaleWithItems; allowDele
           <MethodBadge method={sale.payment_method} />
           {sale.customers?.name ? <span className="text-sm font-semibold">{sale.customers.name}</span> : null}
           <span className="text-xs text-muted-foreground">{time}</span>
+          {sale.recorded_by ? <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{t("recordedBy")}: {sale.recorded_by_name || t("ownerLabel")}</span> : null}
         </div>
         <div className="text-right">
           <Money value={itemsRevenue(sale.sale_items)} className="font-display text-lg font-bold" />

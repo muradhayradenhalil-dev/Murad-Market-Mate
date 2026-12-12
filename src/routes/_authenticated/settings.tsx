@@ -1,3 +1,4 @@
+import { BusinessTypeSection } from "@/components/shop/BusinessTypeSection";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, RefreshCw, Save, Trash2 } from "lucide-react";
@@ -75,6 +76,8 @@ function SettingsPage() {
       </section>
 
       <StoreProfileSection />
+
+      <BusinessTypeSection />
 
       <StaffSection />
 

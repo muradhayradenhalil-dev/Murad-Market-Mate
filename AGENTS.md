@@ -59,3 +59,4 @@ use the editor.
 - Voice matches product `aliases` via `matchAliases`. Why: spoken ≠ spelled.
 - Customer search: `searchCustomers`.
 - Telebirr/bank sales, repayments and supplier payments mirror into account_transactions; `cashFlowSummary` keeps supplier/Equb/loans out of net profit. Why: no double-counted cost.
+- Sales stamp recorder via `stamp_sale_recorder` trigger; category presets in business-presets.ts.
