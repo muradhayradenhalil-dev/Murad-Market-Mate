@@ -57,6 +57,5 @@ use the editor.
 - RecurringPayments stays on Dashboard and Expenses even when empty; push alerts use recurringReminders. Why: authorization and schedules stay visible and consistent.
 - Profit box/ventures (`profitBoxSummary`) never feed shop profit; reports use `profitAndLoss`/`revenueForecast`/`priceSuggestions` (suggest only); `scanReceipt` output is reviewed before `addStock`. Why: tested math, AI never saves unreviewed.
 - Voice matches product `aliases` via `matchAliases`. Why: spoken ≠ spelled.
-- Customer search: `searchCustomers`.
+- Customer search: `searchCustomers`; sale recorder: `stamp_sale_recorder` trigger.
 - Telebirr/bank sales, repayments and supplier payments mirror into account_transactions; `cashFlowSummary` keeps supplier/Equb/loans out of net profit. Why: no double-counted cost.
-- Sales stamp recorder via `stamp_sale_recorder` trigger; category presets in business-presets.ts.
