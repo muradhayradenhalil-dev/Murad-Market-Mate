@@ -40,7 +40,7 @@ use the editor.
 - Supplier debts are computed by `supplierBalances` in finance.ts (deliveries − payments); a delivery linked to a product also inserts a stock_movements 'in' row. Why: one source for owed amounts and stock stays auditable.
 - Page access by role lives in `src/lib/roles.ts` (tested in roles.test.ts) and mirrors the DB `shop_can` areas; the `_authenticated` gate calls `claim_staff_invite` and redirects disallowed pages. Why: UI hiding and DB enforcement must agree.
 - Store details live in `shop_profile` (one row per owner); logos in the private `shop-logos` bucket under `<owner_id>/`, shown via signed URLs. Why: staff read, only the owner edits.
-- Equb math is `equbSummary` in finance.ts; Equb tables use the `money` area. Why: same access as other money pages.
+- Equb math is `equbSummary` in finance.ts; Equb tables use the `money` area. Why: shared money access.
 - Personal loans are principal-only, separate from sales credit; loanSummary owns balance/status math and loan_repayments validates amounts under a locked parent loan. Why: repayments must not inflate revenue or overpay a loan.
 - Browser receipts share print-receipt.ts and wait for fonts and logos before printing. Why: sales and loan receipts need consistent branding and complete output.
 - Dashboard and credit total inputs use deterministic fetchAll pagination. Why: balances and daily totals must include records beyond the Data API row cap.
@@ -56,6 +56,6 @@ use the editor.
 - Equb automation caps contributions at members; payouts linked to suppliers mirror into supplier_entries. Why: savings and supplier payments remain distinct from profit expenses.
 - RecurringPayments stays on Dashboard and Expenses even when empty; push alerts use recurringReminders. Why: authorization and schedules stay visible and consistent.
 - Profit box/ventures (`profitBoxSummary`) never feed shop profit; reports use `profitAndLoss`/`revenueForecast`/`priceSuggestions` (suggest only); `scanReceipt` output is reviewed before `addStock`. Why: tested math, AI never saves unreviewed.
-- Voice matches product `aliases` via `matchAliases`. Why: spoken ≠ spelled.
-- Customer search: `searchCustomers`; sale recorder: `stamp_sale_recorder` trigger.
+- Voice matches `aliases` via `matchAliases` for spoken names.
+- Customer search uses `searchCustomers` for consistent matching.
 - Telebirr/bank sales, repayments and supplier payments mirror into account_transactions; `cashFlowSummary` keeps supplier/Equb/loans out of net profit. Why: no double-counted cost.
