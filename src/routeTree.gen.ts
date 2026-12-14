@@ -25,6 +25,7 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSuppliersRouteImport } from './routes/_authenticated/suppliers'
 import { Route as AuthenticatedVenturesRouteImport } from './routes/_authenticated/ventures'
 import { Route as AuthenticatedCreditCustomerIdRouteImport } from './routes/_authenticated/credit_.$customerId'
+import { Route as ApiPublicJobsDailySummaryRouteImport } from './routes/api/public/jobs/daily-summary'
 import { Route as ApiPublicJobsPaymentRemindersRouteImport } from './routes/api/public/jobs/payment-reminders'
 
 const IndexRoute = IndexRouteImport.update({
@@ -107,6 +108,12 @@ const AuthenticatedCreditCustomerIdRoute =
     path: '/credit/$customerId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicJobsDailySummaryRoute =
+  ApiPublicJobsDailySummaryRouteImport.update({
+    id: '/api/public/jobs/daily-summary',
+    path: '/api/public/jobs/daily-summary',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsPaymentRemindersRoute =
   ApiPublicJobsPaymentRemindersRouteImport.update({
     id: '/api/public/jobs/payment-reminders',
@@ -130,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/suppliers': typeof AuthenticatedSuppliersRoute
   '/ventures': typeof AuthenticatedVenturesRoute
   '/credit/$customerId': typeof AuthenticatedCreditCustomerIdRoute
+  '/api/public/jobs/daily-summary': typeof ApiPublicJobsDailySummaryRoute
   '/api/public/jobs/payment-reminders': typeof ApiPublicJobsPaymentRemindersRoute
 }
 export interface FileRoutesByTo {
@@ -148,6 +156,7 @@ export interface FileRoutesByTo {
   '/suppliers': typeof AuthenticatedSuppliersRoute
   '/ventures': typeof AuthenticatedVenturesRoute
   '/credit/$customerId': typeof AuthenticatedCreditCustomerIdRoute
+  '/api/public/jobs/daily-summary': typeof ApiPublicJobsDailySummaryRoute
   '/api/public/jobs/payment-reminders': typeof ApiPublicJobsPaymentRemindersRoute
 }
 export interface FileRoutesById {
@@ -168,6 +177,7 @@ export interface FileRoutesById {
   '/_authenticated/suppliers': typeof AuthenticatedSuppliersRoute
   '/_authenticated/ventures': typeof AuthenticatedVenturesRoute
   '/_authenticated/credit_/$customerId': typeof AuthenticatedCreditCustomerIdRoute
+  '/api/public/jobs/daily-summary': typeof ApiPublicJobsDailySummaryRoute
   '/api/public/jobs/payment-reminders': typeof ApiPublicJobsPaymentRemindersRoute
 }
 export interface FileRouteTypes {
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/suppliers'
     | '/ventures'
     | '/credit/$customerId'
+    | '/api/public/jobs/daily-summary'
     | '/api/public/jobs/payment-reminders'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -206,6 +217,7 @@ export interface FileRouteTypes {
     | '/suppliers'
     | '/ventures'
     | '/credit/$customerId'
+    | '/api/public/jobs/daily-summary'
     | '/api/public/jobs/payment-reminders'
   id:
     | '__root__'
@@ -225,6 +237,7 @@ export interface FileRouteTypes {
     | '/_authenticated/suppliers'
     | '/_authenticated/ventures'
     | '/_authenticated/credit_/$customerId'
+    | '/api/public/jobs/daily-summary'
     | '/api/public/jobs/payment-reminders'
   fileRoutesById: FileRoutesById
 }
@@ -232,6 +245,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiPublicJobsDailySummaryRoute: typeof ApiPublicJobsDailySummaryRoute
   ApiPublicJobsPaymentRemindersRoute: typeof ApiPublicJobsPaymentRemindersRoute
 }
 
@@ -349,6 +363,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCreditCustomerIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/jobs/daily-summary': {
+      id: '/api/public/jobs/daily-summary'
+      path: '/api/public/jobs/daily-summary'
+      fullPath: '/api/public/jobs/daily-summary'
+      preLoaderRoute: typeof ApiPublicJobsDailySummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/payment-reminders': {
       id: '/api/public/jobs/payment-reminders'
       path: '/api/public/jobs/payment-reminders'
@@ -398,6 +419,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiPublicJobsDailySummaryRoute: ApiPublicJobsDailySummaryRoute,
   ApiPublicJobsPaymentRemindersRoute: ApiPublicJobsPaymentRemindersRoute,
 }
 export const routeTree = rootRouteImport
