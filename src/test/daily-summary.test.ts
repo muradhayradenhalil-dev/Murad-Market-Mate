@@ -11,7 +11,7 @@ describe("dailySummary", () => {
     expect(s.revenue).toBe(410);
     expect(s.profit).toBe(80);
     expect(s.byMethod).toEqual({ cash: 360, telebirr: 50 });
-    expect(s.stock.p).toEqual({ in: 10, out: 3 });
+    expect(s.stock["p"]).toEqual({ in: 10, out: 3 });
     expect(s.paymentsTotal).toBe(1100);
   });
 });

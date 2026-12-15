@@ -39,4 +39,6 @@
 - [x] Equb payouts can pay a supplier (lowers supplier debt)
 - [x] Nightly auto Equb contributions + dashboard automation status
 - [x] Recurring payment manager: schedules, owner authorization, ordered whole-payment funding, always-visible dashboard
-- [ ] Daily 6 PM owner email summary (sales, stock changes, customer payments)
+- [x] Daily 6 PM owner email summary (sales, stock changes, customer payments)
+- [x] Fix voice assistant payment error using the provided Gemini API key
+- [x] Rebuild voice assistant for Gemini Live using the saved Gemini key

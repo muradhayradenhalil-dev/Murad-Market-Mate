@@ -11,7 +11,7 @@ export const Route = createFileRoute("/api/public/jobs/daily-summary")({
       POST: async ({ request }) => {
         const authFailure = await authenticateCronRequest(request);
         if (authFailure) return authFailure;
-        const body = (await request.json().catch(() => ({}))) as { owner_id?: string };
+        const body = (await request.json().catch(() => ({}))) as { owner_id?: string; test?: boolean };
         const owner = body.owner_id;
         if (!owner) return new Response("owner_id required", { status: 400 });
         const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
@@ -28,8 +28,8 @@ export const Route = createFileRoute("/api/public/jobs/daily-summary")({
           for (const p of data ?? []) names[p.id] = p.name;
         }
         const result = await notifyOwner(
-          { subject: `Murad Shop daily summary — ${day}`, text: summaryText(day, dailySummary(sales, moves, pays), names) },
-          { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `daily-summary-${owner}-${day}` },
+          { subject: `${body.test ? "[Test] " : ""}Murad Shop daily summary — ${day}`, text: summaryText(day, dailySummary(sales, moves, pays), names) },
+          { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `daily-summary-${owner}-${day}${body.test ? `-test-${Date.now()}` : ""}` },
         );
         return Response.json(result);
       },

@@ -75,8 +75,8 @@ export function liveVoiceDev(): Plugin {
         void (async () => {
           try {
             const relay = (await server.ssrLoadModule(
-              "/src/lib/live-relay.server.ts",
-            )) as typeof import("./src/lib/live-relay.server");
+              "/src/lib/gemini-live-relay.server.ts",
+            )) as typeof import("./src/lib/gemini-live-relay.server");
             const config = relay.getLiveConfig();
             const rejection = relay.validateLiveUpgrade(upgradeRequest(request), { allowMissingOrigin: true });
             if (rejection) return rejectUpgrade(socket, rejection.status);
