@@ -1,5 +1,5 @@
 import process from "node:process";
-import { GoogleGenAI, Modality, type FunctionDeclaration, type LiveServerMessage, type Session } from "@google/genai";
+import { GoogleGenAI, Modality, type FunctionDeclaration, type LiveServerMessage, type Session } from "@google/genai/web";
 import { createShopTools, loadShopVocabulary, shopToolDefinitions, voiceShopClient, type ShopUpdate } from "./voice-tools.server";
 import { validateLiveUpgrade, type LiveExecutionContext, type LiveSocket } from "./live-relay.server";
 

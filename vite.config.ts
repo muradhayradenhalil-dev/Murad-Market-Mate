@@ -16,5 +16,10 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
-  vite: { plugins: [liveVoiceDev()] },
+  vite: {
+    plugins: [liveVoiceDev()],
+    resolve: { conditions: ["module", "browser", "development|production"] },
+    // Keep SSR's server conditions; Gemini explicitly selects its WebSocket-compatible web build.
+    ssr: { resolve: { conditions: ["workerd", "module", "node", "development|production"] } },
+  },
 });
