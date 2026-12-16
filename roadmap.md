@@ -42,3 +42,4 @@
 - [x] Daily 6 PM owner email summary (sales, stock changes, customer payments)
 - [x] Fix voice assistant payment error using the provided Gemini API key
 - [x] Rebuild voice assistant for Gemini Live using the saved Gemini key
+- [ ] Itemized customer debt logging, direct card editing and scroll-safe customer list

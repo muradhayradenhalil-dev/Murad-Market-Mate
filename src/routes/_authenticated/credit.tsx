@@ -6,13 +6,14 @@ import { searchCustomers } from "@/lib/customer-search";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
 import { CustomerDialog } from "@/components/shop/CustomerDialog";
+import { DebtItemsList, QuickDebtForm } from "@/components/shop/DebtItems";
 import { MethodBadge } from "@/components/shop/MethodBadge";
 import { Money } from "@/components/shop/Money";
 import { PaymentDialog } from "@/components/shop/PaymentDialog";
 import { StatCard } from "@/components/shop/StatCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { creditLimitCheck, customerBalances, itemsRevenue, saleProfit, type CustomerBalance } from "@/lib/finance";
+import { creditLimitCheck, customerBalances, customerDebtItems, itemsRevenue, saleProfit, type CustomerBalance } from "@/lib/finance";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -89,7 +90,7 @@ function CreditPage() {
   const alerts = rows.filter(({ customer, b }) => { const info = creditLimitCheck(b.balance, customer.credit_limit); return info.hasLimit && info.remaining <= 0; });
 
   return (
-    <div>
+    <div className="overflow-visible pb-36 md:pb-0">
       <PageHeader
         title={t("creditDebts")}
         action={
@@ -157,6 +158,7 @@ function CustomerRow({
   const [open, setOpen] = useState(false);
   const owes = balance.balance > 0;
   const limitInfo = creditLimitCheck(balance.balance, customer.credit_limit);
+  const debtItems = customerDebtItems(customer.id, sales, payments);
   const limitMut = useMutation({
     mutationFn: (v: number | null) => setCreditLimit(customer.id, v),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["customers"] }),
@@ -192,7 +194,7 @@ function CustomerRow({
   });
 
   return (
-    <article className="animate-rise overflow-hidden rounded-xl border bg-card shadow-soft">
+    <article className="animate-rise overflow-visible rounded-xl border bg-card shadow-soft">
       <div className="flex items-center gap-3 p-4">
         <button
           type="button"
@@ -282,6 +284,11 @@ function CustomerRow({
             ) : null}
           </div>
 
+          <div className="mt-4">
+            <QuickDebtForm customerId={customer.id} />
+            <p className="mt-2 text-xs text-muted-foreground">{t("debtPaymentOrder")}</p>
+          </div>
+
           <ul className="mt-4 space-y-2">
             {history.length === 0 ? <li className="text-sm text-muted-foreground">{t("noHistory")}</li> : null}
             {history.map((h) =>
@@ -294,9 +301,10 @@ function CustomerRow({
                     </span>
                     <Money value={itemsRevenue(h.sale.sale_items)} className="font-semibold" />
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {h.sale.sale_items.map((i) => `${i.item_name} ×${Number(i.quantity)}`).join(", ")}
-                    {" · "}
+                  <div className="mt-3">
+                    <DebtItemsList items={debtItems.filter((i) => i.saleId === h.sale.id)} />
+                  </div>
+                  <p className="mt-2 text-right text-xs text-muted-foreground">
                     {t("profit")} <Money value={saleProfit(h.sale)} signed />
                   </p>
                 </li>

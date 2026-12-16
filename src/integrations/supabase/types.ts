@@ -1227,6 +1227,10 @@ export type Database = {
       shop_can: { Args: { area: string }; Returns: boolean }
       shop_owner_id: { Args: Record<PropertyKey, never>; Returns: string }
       shop_role: { Args: Record<PropertyKey, never>; Returns: string }
+      update_credit_debt_item: {
+        Args: { p_item_id: string; p_item_name: string; p_unit_price: number }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

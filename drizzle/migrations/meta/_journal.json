@@ -183,6 +183,13 @@
       "when": 1797058473211,
       "tag": "0025_shop_business_type",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797403050653,
+      "tag": "0026_edit_itemized_customer_debt",
+      "breakpoints": true
     }
   ]
 }

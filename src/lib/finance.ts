@@ -124,6 +124,67 @@ export function customerBalances(
   return out;
 }
 
+export type DebtSaleItemLike = ItemLike & { id: string; item_name: string; created_at: string };
+export type DebtSaleLike = SaleLike & { id: string; created_at: string; sale_items: DebtSaleItemLike[] };
+export type DebtPaymentLike = PaymentLike & { id: string; created_at: string };
+export type CustomerDebtItem = {
+  itemId: string;
+  saleId: string;
+  date: string;
+  createdAt: string;
+  itemName: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+  paid: number;
+  remaining: number;
+  status: "unpaid" | "partial" | "paid";
+};
+
+/**
+ * Itemized credit ledger. Customer payments settle the oldest items first, so
+ * partial and full payments leave a concrete remaining amount on every item.
+ */
+export function customerDebtItems(
+  customerId: string,
+  sales: DebtSaleLike[],
+  payments: DebtPaymentLike[],
+): CustomerDebtItem[] {
+  const relevantSales = sales
+    .filter((s) => s.payment_method === "credit" && s.customer_id === customerId)
+    .sort((a, z) => (a.sale_date + a.created_at + a.id).localeCompare(z.sale_date + z.created_at + z.id));
+  let paymentLeft = round2(
+    payments
+      .filter((p) => p.customer_id === customerId)
+      .reduce((sum, p) => sum + num(p.amount), 0),
+  );
+  const out: CustomerDebtItem[] = [];
+
+  for (const sale of relevantSales) {
+    const items = [...sale.sale_items].sort((a, z) => (a.created_at + a.id).localeCompare(z.created_at + z.id));
+    for (const item of items) {
+      const total = lineTotal(item.quantity, item.unit_price);
+      const paid = round2(Math.min(total, Math.max(0, paymentLeft)));
+      paymentLeft = round2(paymentLeft - paid);
+      const remaining = round2(total - paid);
+      out.push({
+        itemId: item.id,
+        saleId: sale.id,
+        date: sale.sale_date,
+        createdAt: sale.created_at,
+        itemName: item.item_name,
+        quantity: Number(item.quantity),
+        unitPrice: Number(item.unit_price),
+        total,
+        paid,
+        remaining,
+        status: remaining <= 0 ? "paid" : paid > 0 ? "partial" : "unpaid",
+      });
+    }
+  }
+  return out;
+}
+
 export function totalsByCategory(expenses: ExpenseLike[]) {
   const out: Record<string, number> = {};
   for (const e of expenses) {

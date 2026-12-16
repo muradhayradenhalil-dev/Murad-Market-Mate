@@ -460,6 +460,16 @@ const en = {
   printReceipt: "Print receipt",
   receiptThanks: "Thank you!",
   history: "History",
+  addDebtItem: "Add debt item",
+  debtItemName: "Debt item name",
+  debtItemAmount: "Debt amount",
+  debtItemSaved: "Debt item saved",
+  debtItemUpdated: "Debt item updated",
+  editDebtItem: "Edit debt item",
+  remainingDebt: "Remaining",
+  paidInFull: "Paid in full",
+  debtPaymentOrder: "Payments settle the oldest debt items first.",
+  quickDebtHint: "Adds one credit item; stock is not changed.",
 };
 
 export type DictKey = keyof typeof en;
@@ -922,6 +932,16 @@ const am: Record<DictKey, string> = {
   printReceipt: "ደረሰኝ አትም",
   receiptThanks: "እናመሰግናለን!",
   history: "ታሪክ",
+  addDebtItem: "የዕዳ ዕቃ ጨምር",
+  debtItemName: "የዕዳ ዕቃ ስም",
+  debtItemAmount: "የዕዳ መጠን",
+  debtItemSaved: "የዕዳ ዕቃው ተመዝግቧል",
+  debtItemUpdated: "የዕዳ ዕቃው ተስተካክሏል",
+  editDebtItem: "የዕዳ ዕቃ አስተካክል",
+  remainingDebt: "ቀሪ ዕዳ",
+  paidInFull: "ሙሉ በሙሉ ተከፍሏል",
+  debtPaymentOrder: "ክፍያዎች ከቀደሙት የዕዳ ዕቃዎች ጀምሮ ይቀነሳሉ።",
+  quickDebtHint: "አንድ የብድር ዕቃ ይጨምራል፤ ክምችት አይለወጥም።",
 };
 
 const dictionaries: Record<Lang, Record<DictKey, string>> = { en, am };

@@ -73,6 +73,15 @@ export async function createSale(input: {
   return data;
 }
 
+export async function updateCreditDebtItem(itemId: string, itemName: string, unitPrice: number) {
+  const { error } = await supabase.rpc("update_credit_debt_item", {
+    p_item_id: itemId,
+    p_item_name: itemName,
+    p_unit_price: unitPrice,
+  });
+  if (error) throw error;
+}
+
 export async function createCustomer(input: { name: string; phone?: string | null; note?: string | null; credit_limit?: number | null }) {
   const { data, error } = await supabase
     .from("customers")
