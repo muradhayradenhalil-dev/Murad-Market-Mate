@@ -58,7 +58,7 @@ export function AppShell({ children, role }: { children: ReactNode; role: ShopRo
       <div className="tibeb print:hidden" aria-hidden />
       <header className="sticky top-0 z-30 print:hidden border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Link to={nav[0]?.to ?? "/sales"} className="flex items-center gap-2.5">
+          <Link to={nav[0]?.to ?? "/sales"} className="flex min-w-0 flex-1 items-center gap-2.5 md:flex-initial">
             {logoUrl ? (
               <img src={logoUrl} alt="" className="size-12 shrink-0 rounded-2xl border object-cover shadow-sm md:size-14" />
             ) : (
@@ -66,7 +66,7 @@ export function AppShell({ children, role }: { children: ReactNode; role: ShopRo
                 ሙ
               </span>
             )}
-            <span className="leading-tight">
+            <span className="min-w-0 leading-tight">
               <span className="block truncate font-display text-lg font-bold md:text-xl">{profile?.store_name || t("shopName")}</span>
               <span className="hidden text-xs text-muted-foreground sm:block">{t("tagline")}</span>
             </span>

@@ -38,7 +38,7 @@ export function QuickDebtForm({ customerId }: { customerId: string }) {
       setAmount("");
       qc.invalidateQueries();
     },
-    onError: (e) => toast.error(e instanceof Error && e.message ? e.message : t("somethingWrong")),
+    onError: (e) => toast.error(e.message || t("somethingWrong")),
   });
 
   return (
@@ -90,7 +90,7 @@ export function DebtItemsList({ items, editable = true }: { items: CustomerDebtI
       setEditingId(null);
       qc.invalidateQueries();
     },
-    onError: (e) => toast.error(e instanceof Error && e.message ? e.message : t("somethingWrong")),
+    onError: (e) => toast.error(e.message || t("somethingWrong")),
   });
 
   function startEdit(item: CustomerDebtItem) {
