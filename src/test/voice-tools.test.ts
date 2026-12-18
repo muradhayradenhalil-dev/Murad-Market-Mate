@@ -140,3 +140,32 @@ describe("voice price question", () => {
     expect(res.recorded).toBe(false);
   });
 });
+
+describe("voice amount-based sale and new stock product", () => {
+  it("prepares six bottles from 120 Birr at 240 per dozen without saving", async () => {
+    const product = { id: "p", name: "Water", unit: "piece", unit_price: 25, unit_cost: 10, stock: 30 };
+    const db = { from: () => ({ select: () => ({ in: async () => ({ data: [product], error: null }) }) }) } as never;
+    const result = await createShopTools(db, () => {}).run("propose_sale", { items: [{ product_id: "p", quantity: null, unit_price: 240, line_total: null, amount_birr: 120, units_per_bulk: 12 }], payment_method: "cash", customer_id: null }) as { summary: { total: number; items: { quantity: number }[] } };
+    expect(result.summary.total).toBe(120);
+    expect(result.summary.items[0]?.quantity).toBe(6);
+  });
+  it("new products save atomically only after confirmation and never twice", async () => {
+    const rpc = vi.fn(async () => ({ data: "new-product-id", error: null }));
+    const tools = createShopTools({ rpc } as never, () => {});
+    const proposal = await tools.run("propose_new_product", { product_name: "Coffee", unit: "kg", unit_cost: 100, unit_price: 150, quantity: 5 }) as { operation_id: string };
+    expect(rpc).not.toHaveBeenCalled();
+    const result = await tools.run("confirm_operation", { operation_id: proposal.operation_id }) as { status: string };
+    expect(result.status).toBe("succeeded");
+    await tools.run("confirm_operation", { operation_id: proposal.operation_id });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("create_stock_product", { p_name: "Coffee", p_unit: "kg", p_unit_cost: 100, p_unit_price: 150, p_quantity: 5 });
+  });
+  it("cancelling a new product leaves stock untouched", async () => {
+    const rpc = vi.fn();
+    const tools = createShopTools({ rpc } as never, () => {});
+    const proposal = await tools.run("propose_new_product", { product_name: "Tea", unit: "piece", unit_cost: 5, unit_price: 10, quantity: 10 }) as { operation_id: string };
+    await tools.run("cancel_operation", { operation_id: proposal.operation_id });
+    await tools.run("confirm_operation", { operation_id: proposal.operation_id });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});

@@ -250,13 +250,13 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
       const id = str(args["customer_id"], 64);
       if (!id) throw new Error("Invalid customer");
       const [c, sales, pays] = await Promise.all([
-        db.from("customers").select("id, name, phone, credit_limit").eq("id", id).maybeSingle(),
+        db.from("customers").select("id, name, phone, credit_limit, balance_adjustment").eq("id", id).maybeSingle(),
         db.from("sales").select("sale_date, payment_method, customer_id, sale_items(quantity, quantity_precise, line_total_birr, unit_price, unit_cost, item_name)").eq("customer_id", id).eq("payment_method", "credit").order("sale_date", { ascending: false }).limit(1000),
         db.from("debt_payments").select("customer_id, amount, paid_on, method").eq("customer_id", id).order("paid_on", { ascending: false }).limit(1000),
       ]);
       if (c.error || sales.error || pays.error) throw new Error("Could not load the customer");
       if (!c.data) return { error: "Unknown customer; use find_customers" };
-      const b = customerBalances([id], sales.data ?? [], pays.data ?? [])[id]!;
+      const b = customerBalances([id], sales.data ?? [], pays.data ?? [], [c.data])[id]!;
       const limit = creditLimitCheck(b.balance, c.data.credit_limit);
       return {
         name: c.data.name,

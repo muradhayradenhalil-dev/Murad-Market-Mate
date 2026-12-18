@@ -61,3 +61,34 @@ describe("itemized customer debt", () => {
     ]);
   });
 });
+
+describe("edited and deleted debt records", () => {
+  it("editing an item amount recomputes remaining debt without losing payments", () => {
+    const edited = [sale("s1", "2026-12-01", [{ id: "i1", name: "Sugar", quantity: 1, price: 120 }])];
+    expect(customerDebtItems("c1", edited, [payment("p", 40)])[0]?.remaining).toBe(80);
+  });
+  it("deleting a payment restores the remaining item debt", () => {
+    expect(customerDebtItems("c1", sales, [])[0]?.remaining).toBe(100);
+    expect(customerDebtItems("c1", sales, [payment("p", 100)])[0]?.remaining).toBe(0);
+  });
+});
+
+import { customerBalances } from "@/lib/finance";
+describe("direct customer balance correction", () => {
+  it("changes debt without creating revenue or a repayment", () => {
+    const correction = [{ id: "c1", balance_adjustment: 50 }];
+    const b = customerBalances(["c1"], sales, [payment("p", 40)], correction)["c1"]!;
+    expect(b.balance).toBe(310);
+    expect(b.creditTotal).toBe(300);
+    expect(b.paid).toBe(40);
+  });
+  it("negative corrections reduce outstanding items without hiding the original amounts", () => {
+    const items = customerDebtItems("c1", sales, [], { balance_adjustment: -40 });
+    expect(items[0]?.total).toBe(100);
+    expect(items[0]?.remaining).toBe(60);
+  });
+  it("positive corrections appear as a dated separate debt item", () => {
+    const items = customerDebtItems("c1", sales, [], { balance_adjustment: 50, balance_adjusted_on: "2026-12-16" });
+    expect(items.find((i) => i.saleId === "balance-correction")).toMatchObject({ date: "2026-12-16", total: 50, remaining: 50 });
+  });
+});

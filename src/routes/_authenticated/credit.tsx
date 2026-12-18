@@ -5,6 +5,8 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { searchCustomers } from "@/lib/customer-search";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
+import { CreditDeadlines } from "@/components/shop/CreditDeadlines";
+import { CustomerStatementButton } from "@/components/shop/CustomerStatementButton";
 import { CustomerControls, DeleteCreditSale } from "@/components/shop/CustomerControls";
 import { CustomerDialog } from "@/components/shop/CustomerDialog";
 import { DebtItemsList, QuickDebtForm } from "@/components/shop/DebtItems";
@@ -14,7 +16,7 @@ import { PaymentDialog } from "@/components/shop/PaymentDialog";
 import { StatCard } from "@/components/shop/StatCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { creditLimitCheck, customerBalances, customerDebtItems, itemsRevenue, saleProfit, type CustomerBalance } from "@/lib/finance";
+import { creditLimitCheck, customerBalances, customerDebtItems, itemsRevenue, type CustomerBalance } from "@/lib/finance";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -58,6 +60,7 @@ function CreditPage() {
         (customers.data ?? []).map((c) => c.id),
         sales.data ?? [],
         payments.data ?? [],
+        customers.data ?? [],
       ),
     [customers.data, sales.data, payments.data],
   );
@@ -111,6 +114,7 @@ function CreditPage() {
         <StatCard label={t("creditProfit")} value={totals.profit} icon={TrendingUp} signed />
       </section>
 
+      <CreditDeadlines />
       {alerts.length > 0 ? <section role="status" className="mt-4 border-l-4 border-destructive bg-destructive/10 p-4"><h2 className="font-semibold">{t("creditAlerts")}</h2><ul className="mt-2 space-y-1 text-sm">{alerts.map(({ customer, b }) => <li key={customer.id}>{customer.name} · {t(creditLimitCheck(b.balance, customer.credit_limit).over ? "overLimit" : "atLimit")} · <Money value={b.balance} /></li>)}</ul></section> : null}
       <div className="mb-3 mt-6 flex items-center justify-between gap-2"><h2 className="text-lg font-bold">{t(showArchived ? "archivedCustomers" : "customers")}</h2><Button variant="outline" size="sm" aria-pressed={showArchived} onClick={() => setShowArchived((v) => !v)}>{t(showArchived ? "customers" : "archivedCustomers")}</Button></div>
       {rows.length > 0 ? <Input type="search" className="mb-3 bg-card" aria-label={t("searchCustomers")} placeholder={t("searchCustomers")} value={customerSearch} onChange={(e) => setCustomerSearch(e.target.value)} /> : null}
@@ -161,7 +165,7 @@ function CustomerRow({
   const [open, setOpen] = useState(false);
   const owes = balance.balance > 0;
   const limitInfo = creditLimitCheck(balance.balance, customer.credit_limit);
-  const debtItems = customerDebtItems(customer.id, sales, payments);
+  const debtItems = customerDebtItems(customer.id, sales, payments, customer);
   const limitMut = useMutation({
     mutationFn: (v: number | null) => setCreditLimit(customer.id, v),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["customers"] }),
@@ -219,6 +223,7 @@ function CustomerRow({
         </button>
         <div className="text-right">
           <p className="text-[11px] font-semibold text-muted-foreground">{owes ? t("owes") : t("paidUp")}</p>
+          {customer.credit_due_on && <p className="text-[10px] text-muted-foreground">{t("duePrefix")} {customer.credit_due_on}</p>}
           <Money value={balance.balance} className={cn("font-display text-lg font-bold", owes && "text-loss")} />
           {limitInfo.hasLimit ? (
             <p className={cn("text-[11px]", limitInfo.over ? "font-semibold text-loss" : "text-muted-foreground")}>
@@ -230,7 +235,7 @@ function CustomerRow({
 
       {open ? (
         <div className="border-t bg-muted/40 p-4">
-          <div className="grid grid-cols-3 gap-2 text-xs">
+          <div className="grid grid-cols-2 gap-2 text-xs">
             <div>
               <p className="text-muted-foreground">{t("creditSalesTotal")}</p>
               <Money value={balance.creditTotal} className="font-semibold" />
@@ -239,10 +244,7 @@ function CustomerRow({
               <p className="text-muted-foreground">{t("paidBack")}</p>
               <Money value={balance.paid} className="font-semibold" />
             </div>
-            <div>
-              <p className="text-muted-foreground">{t("creditProfit")}</p>
-              <Money value={balance.profit} signed className="font-semibold" />
-            </div>
+
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
@@ -269,12 +271,15 @@ function CustomerRow({
                 </a>
               </Button>
             ) : null}
-            <CustomerControls customer={customer} />
+            <CustomerStatementButton customer={customer} sales={sales} paid={balance.paid} balance={balance.balance} />
+            <CustomerControls customer={customer} balance={balance.balance} />
           </div>
 
           <div className="mt-4">
             {!customer.archived && <QuickDebtForm customerId={customer.id} />}
             <p className="mt-2 text-xs text-muted-foreground">{t("debtPaymentOrder")}</p>
+            {Number(customer.balance_adjustment) !== 0 && <p className="mt-2 text-sm">{t("balanceCorrection")}: <Money value={Number(customer.balance_adjustment)} signed /></p>}
+            {Number(customer.balance_adjustment) > 0 && <DebtItemsList items={debtItems.filter((i) => i.saleId === "balance-correction").map((i) => ({ ...i, itemName: t("balanceCorrection") }))} editable={false} />}
           </div>
 
           <ul className="mt-4 space-y-2">
@@ -293,9 +298,7 @@ function CustomerRow({
                     <DebtItemsList items={debtItems.filter((i) => i.saleId === h.sale.id)} />
                   </div>
                   <DeleteCreditSale saleId={h.sale.id} />
-                  <p className="mt-2 text-right text-xs text-muted-foreground">
-                    {t("profit")} <Money value={saleProfit(h.sale)} signed />
-                  </p>
+
                 </li>
               ) : (
                 <li key={h.id} className="flex items-center justify-between gap-2 rounded-lg bg-card p-3 text-sm">

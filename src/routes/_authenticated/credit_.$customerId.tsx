@@ -1,14 +1,19 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Phone } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { ArrowLeft, Phone, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PaymentDialog } from "@/components/shop/PaymentDialog";
 import { PageHeader } from "@/components/shop/AppShell";
+import { CustomerStatementButton } from "@/components/shop/CustomerStatementButton";
 import { CustomerControls, DeleteCreditSale } from "@/components/shop/CustomerControls";
 import { DebtItemsList, QuickDebtForm } from "@/components/shop/DebtItems";
 import { Money } from "@/components/shop/Money";
 import { creditLimitCheck, customerBalances, customerDebtItems, itemsRevenue } from "@/lib/finance";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { creditSalesQuery, customersQuery, paymentsQuery } from "@/lib/shop-data";
+import { creditSalesQuery, customersQuery, paymentsQuery, deleteRow } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/credit_/$customerId")({
@@ -29,6 +34,13 @@ function CustomerPage() {
   const { customerId } = Route.useParams();
   const navigate = useNavigate();
   const { t, lang } = useI18n();
+  const [paying, setPaying] = useState(false);
+  const qc = useQueryClient();
+  const deletePayment = useMutation({
+    mutationFn: (id: string) => deleteRow("debt_payments", id),
+    onSuccess: () => { qc.invalidateQueries(); toast.success(t("deleted")); },
+    onError: (e) => toast.error(e.message || t("somethingWrong")),
+  });
   const customers = useQuery(customersQuery());
   const sales = useQuery(creditSalesQuery());
   const payments = useQuery(paymentsQuery());
@@ -37,9 +49,9 @@ function CustomerPage() {
   if (!customer) return <p>{t("customerNotFound")}</p>;
   const mySales = (sales.data ?? []).filter((s) => s.customer_id === customerId);
   const myPays = (payments.data ?? []).filter((p) => p.customer_id === customerId);
-  const b = customerBalances([customerId], mySales, myPays)[customerId]!;
+  const b = customerBalances([customerId], mySales, myPays, [customer])[customerId]!;
   const limit = creditLimitCheck(b.balance, customer.credit_limit);
-  const debtItems = customerDebtItems(customerId, mySales, myPays);
+  const debtItems = customerDebtItems(customerId, mySales, myPays, customer);
   const history = [
     ...mySales.map((s) => ({ id: s.id, date: s.sale_date, created: s.created_at, kind: "sale" as const, sale: s })),
     ...myPays.map((p) => ({ id: p.id, date: p.paid_on, created: p.created_at, kind: "payment" as const, payment: p })),
@@ -51,11 +63,12 @@ function CustomerPage() {
         <ArrowLeft className="size-4" /> {t("creditDebts")}
       </Link>
       <PageHeader title={customer.name} />
-      <div className="mb-4 flex flex-wrap gap-2"><CustomerControls customer={customer} onRemoved={() => navigate({ to: "/credit" })} /></div>
+      <div className="mb-4 flex flex-wrap gap-2"><CustomerStatementButton customer={customer} sales={mySales} paid={b.paid} balance={b.balance} /><Button size="sm" onClick={() => setPaying(true)}>{t("recordPayment")}</Button><CustomerControls customer={customer} balance={b.balance} onRemoved={() => navigate({ to: "/credit" })} /></div>
       <p className="mb-3 text-xs text-muted-foreground">#{customer.id.slice(0, 8)}{customer.archived ? ` · ${t("archivedCustomer")}` : ""}</p>
       {customer.phone ? (
         <a href={`tel:${customer.phone}`} className="-mt-3 mb-4 inline-flex items-center gap-1 text-sm text-primary"><Phone className="size-4" /> {customer.phone}</a>
       ) : null}
+      {customer.credit_due_on && <p className="mb-3 text-sm">{t("creditDueDate")}: {customer.credit_due_on}</p>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label={t("balance")}><Money value={b.balance} className={cn("text-xl font-bold", b.balance > 0 && "text-loss")} /></Stat>
         <Stat label={t("limitLabel")}>{limit.hasLimit ? <Money value={Number(customer.credit_limit)} className="text-xl font-bold" /> : <span className="text-xl font-bold">—</span>}</Stat>
@@ -66,6 +79,8 @@ function CustomerPage() {
       <div className="mt-5">
         {!customer.archived && <QuickDebtForm customerId={customerId} />}
         <p className="mt-2 text-xs text-muted-foreground">{t("debtPaymentOrder")}</p>
+        {Number(customer.balance_adjustment) !== 0 && <p className="mt-2 text-sm">{t("balanceCorrection")}: <Money value={Number(customer.balance_adjustment)} signed /></p>}
+        {Number(customer.balance_adjustment) > 0 && <DebtItemsList items={debtItems.filter((i) => i.saleId === "balance-correction").map((i) => ({ ...i, itemName: t("balanceCorrection") }))} editable={false} />}
       </div>
 
       <h2 className="mb-2 mt-6 font-semibold">{t("history")}</h2>
@@ -89,12 +104,14 @@ function CustomerPage() {
                     <p className="text-muted-foreground">{h.payment.method}</p>
                   </div>
                   <Money value={-Number(h.payment.amount)} signed className="font-semibold" />
+                  <Button variant="ghost" size="icon" aria-label={t("delete")} disabled={deletePayment.isPending} onClick={() => window.confirm(t("confirmDelete")) && deletePayment.mutate(h.payment.id)}><Trash2 /></Button>
                 </div>
               )}
             </li>
           ))}
         </ul>
       )}
+      <PaymentDialog customer={paying ? customer : null} balance={b.balance} onOpenChange={setPaying} />
     </div>
   );
 }

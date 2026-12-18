@@ -1,17 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Archive, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { deleteRow, type Customer } from "@/lib/shop-data";
 import { CustomerDialog } from "./CustomerDialog";
 
-export function CustomerControls({ customer, onRemoved }: { customer: Customer; onRemoved?: () => void }) {
+export function CustomerControls({ customer, balance, onRemoved }: { customer: Customer; balance: number; onRemoved?: () => void }) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const [newBalance, setNewBalance] = useState(String(balance));
+  useEffect(() => setNewBalance(String(balance)), [balance]);
+  const correct = useMutation({ mutationFn: async () => { const value = Number(newBalance); if (!Number.isFinite(value) || !newBalance.trim()) throw new Error(t("amountRequired")); const { error } = await supabase.rpc("set_customer_credit_balance", { p_customer_id: customer.id, p_balance: value }); if (error) throw error; }, onSuccess: () => { qc.invalidateQueries(); toast.success(t("saved")); }, onError: (e) => toast.error(e.message || t("somethingWrong")) });
   const remove = useMutation({
     mutationFn: async () => {
       if (customer.archived) {
@@ -24,7 +29,7 @@ export function CustomerControls({ customer, onRemoved }: { customer: Customer; 
         supabase.from("debt_payments").select("id").eq("customer_id", customer.id).limit(1),
       ]);
       if (sales.error || payments.error) throw sales.error || payments.error;
-      if (sales.data?.length || payments.data?.length) {
+      if (sales.data?.length || payments.data?.length || Number(customer.balance_adjustment) !== 0 || customer.balance_adjusted_on !== null) {
         const { error } = await supabase.from("customers").update({ archived: true }).eq("id", customer.id);
         if (error) throw error;
       } else await deleteRow("customers", customer.id);
@@ -37,6 +42,11 @@ export function CustomerControls({ customer, onRemoved }: { customer: Customer; 
     <Button type="button" variant="outline" size="sm" disabled={remove.isPending} onClick={() => (customer.archived || window.confirm(t("archiveHint"))) && remove.mutate()}>
       {customer.archived ? <RotateCcw /> : <Archive />} {t(customer.archived ? "restoreCustomer" : "archiveCustomer")}
     </Button>
+    <form className="w-full rounded-lg border bg-card p-3" onSubmit={(e) => { e.preventDefault(); if (window.confirm(t("balanceCorrectionHint"))) correct.mutate(); }}>
+      <Label htmlFor={`balance-${customer.id}`}>{t("newCreditBalance")}</Label>
+      <div className="mt-1 flex gap-2"><Input id={`balance-${customer.id}`} type="number" step="any" inputMode="decimal" value={newBalance} onChange={(e) => setNewBalance(e.target.value)} required /><Button type="submit" disabled={correct.isPending}>{t("setBalance")}</Button></div>
+      <p className="mt-1 text-xs text-muted-foreground">{t("balanceCorrectionHint")}</p>
+    </form>
     <CustomerDialog customer={customer} open={editing} onOpenChange={setEditing} />
   </>;
 }

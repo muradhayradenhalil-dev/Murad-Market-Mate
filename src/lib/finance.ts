@@ -101,6 +101,7 @@ export function customerBalances(
   customerIds: string[],
   sales: SaleLike[],
   payments: PaymentLike[],
+  corrections: { id: string; balance_adjustment?: number | string | null }[] = [],
 ): Record<string, CustomerBalance> {
   const out: Record<string, CustomerBalance> = {};
   for (const id of customerIds) {
@@ -119,13 +120,13 @@ export function customerBalances(
     row.paid = round2(row.paid + num(p.amount));
   }
   for (const row of Object.values(out)) {
-    row.balance = round2(row.creditTotal - row.paid);
+    row.balance = round2(row.creditTotal - row.paid + Number(corrections.find((c) => c.id === row.customerId)?.balance_adjustment ?? 0));
   }
   return out;
 }
 
 export type DebtSaleItemLike = ItemLike & { id: string; item_name: string; created_at: string };
-export type DebtSaleLike = SaleLike & { id: string; created_at: string; sale_items: DebtSaleItemLike[] };
+export type DebtSaleLike = Omit<SaleLike, "sale_items"> & { id: string; created_at: string; sale_items: DebtSaleItemLike[] };
 export type DebtPaymentLike = PaymentLike & { id: string; created_at: string };
 export type CustomerDebtItem = {
   itemId: string;
@@ -149,14 +150,21 @@ export function customerDebtItems(
   customerId: string,
   sales: DebtSaleLike[],
   payments: DebtPaymentLike[],
+  correction: { balance_adjustment?: number | string | null; balance_adjusted_on?: string | null } = {},
 ): CustomerDebtItem[] {
   const relevantSales = sales
     .filter((s) => s.payment_method === "credit" && s.customer_id === customerId)
     .sort((a, z) => (a.sale_date + a.created_at + a.id).localeCompare(z.sale_date + z.created_at + z.id));
+  const adjustment = Number(correction.balance_adjustment ?? 0);
+  if (adjustment > 0) {
+    const date = correction.balance_adjusted_on ?? "9999-12-31";
+    relevantSales.push({ id: "balance-correction", sale_date: date, created_at: date, payment_method: "credit", customer_id: customerId, sale_items: [{ id: "balance-correction", item_name: "", created_at: date, quantity: 1, unit_price: adjustment, unit_cost: 0 }] });
+    relevantSales.sort((a, z) => (a.sale_date + a.created_at + a.id).localeCompare(z.sale_date + z.created_at + z.id));
+  }
   let paymentLeft = round2(
     payments
       .filter((p) => p.customer_id === customerId)
-      .reduce((sum, p) => sum + num(p.amount), 0),
+      .reduce((sum, p) => sum + num(p.amount), Math.max(0, -adjustment)),
   );
   const out: CustomerDebtItem[] = [];
 
@@ -214,7 +222,7 @@ export function lineTotal(amount: number | string, unitPrice: number | string) {
 export function saleFromAmount(amount: number, price: number, unitsPerBulk = 1) {
   if (![amount, price, unitsPerBulk].every((n) => Number.isFinite(n) && n > 0)) throw new Error("Amount, price and package quantity must be above zero");
   const quantity = Math.round((amount / price) * unitsPerBulk * 1000) / 1000;
-  if (quantity < 0.005) throw new Error("Quantity is below the supported minimum of 0.005 base units");
+  if (quantity <= 0) throw new Error("Quantity is below the supported stock precision");
   return { quantity, unit_price: price / unitsPerBulk, line_total_birr: round2(amount) };
 }
 
@@ -278,7 +286,7 @@ export function expiryStatus(expiry: string | null | undefined, today: string, s
 }
 
 export type BatchIn = { id: string; quantity: number | string; unit_cost: number | string | null; date: string; expiry_date?: string | null };
-export type BatchSale = { quantity: number | string; unit_price: number | string };
+export type BatchSale = { quantity: number | string; unit_price: number | string; quantity_precise?: number | string | null; line_total_birr?: number | string | null };
 export type BatchProfit = { id: string; date: string; expiry_date: string | null; received: number; sold: number; left: number; unitCost: number; revenue: number; cost: number; profit: number };
 
 /**
@@ -300,8 +308,8 @@ export function batchProfits(batches: BatchIn[], sales: BatchSale[]): BatchProfi
   }));
   let i = 0;
   for (const s of sales) {
-    let q = num(s.quantity);
-    const price = num(s.unit_price);
+    let q = num(s.quantity_precise ?? s.quantity);
+    const price = s.line_total_birr != null && q > 0 ? Number(s.line_total_birr) / q : num(s.unit_price);
     while (q > 1e-9 && i < rows.length) {
       const r = rows[i]!;
       const take = Math.min(q, r.left);
@@ -335,7 +343,7 @@ export type CategoryRow = {
  */
 export function categoryReport(
   products: { id: string; category: string | null; stock: number | string; unit_cost: number | string }[],
-  items: { product_id: string | null; quantity: number | string; unit_price: number | string; unit_cost: number | string; payment_method: string }[],
+  items: (ItemLike & { product_id: string | null; payment_method: string })[],
 ): CategoryRow[] {
   const map = new Map<string, CategoryRow>();
   const catOf = new Map<string, string>();
@@ -357,7 +365,7 @@ export function categoryReport(
   for (const i of items) {
     if (!i.product_id || !catOf.has(i.product_id)) continue;
     const r = row(catOf.get(i.product_id)!);
-    const rev = num(i.quantity_precise ?? i.quantity) * num(i.unit_price);
+    const rev = i.line_total_birr == null ? num(i.quantity_precise ?? i.quantity) * num(i.unit_price) : num(i.line_total_birr);
     r.revenue = round2(r.revenue + rev);
     r.cost = round2(r.cost + num(i.quantity_precise ?? i.quantity) * num(i.unit_cost));
     const m = i.payment_method as PaymentMethod;
@@ -533,7 +541,7 @@ export function revenueForecast(items: DatedItem[], today: string, window = 14, 
   let recentRev = 0, recentProfit = 0, priorRev = 0;
   for (const i of items) {
     const age = daysBetween(i.date, today);
-    const rev = num(i.quantity_precise ?? i.quantity) * num(i.unit_price);
+    const rev = i.line_total_birr == null ? num(i.quantity_precise ?? i.quantity) * num(i.unit_price) : num(i.line_total_birr);
     if (age >= 0 && age < window) { recentRev += rev; recentProfit += rev - num(i.quantity_precise ?? i.quantity) * num(i.unit_cost); }
     else if (age >= window && age < window * 2) priorRev += rev;
   }
@@ -561,8 +569,8 @@ export function priceSuggestions(products: PricedProduct[], items: DatedItem[], 
   for (const i of items) {
     if (!i.product_id) continue;
     const age = daysBetween(i.date, today);
-    if (age >= 0 && age < window) recent[i.product_id] = (recent[i.product_id] ?? 0) + num(i.quantity);
-    else if (age >= window && age < window * 2) prior[i.product_id] = (prior[i.product_id] ?? 0) + num(i.quantity);
+    if (age >= 0 && age < window) recent[i.product_id] = (recent[i.product_id] ?? 0) + num(i.quantity_precise ?? i.quantity);
+    else if (age >= window && age < window * 2) prior[i.product_id] = (prior[i.product_id] ?? 0) + num(i.quantity_precise ?? i.quantity);
   }
   const out: PriceSuggestion[] = [];
   for (const p of products) {

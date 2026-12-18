@@ -90,7 +90,7 @@ export function NewSaleDialog({
         } else if (customerId) {
           cid = customerId;
           const c = customers.find((x) => x.id === customerId);
-          const bal = customerBalances([customerId], creditSales, allPayments)[customerId]?.balance ?? 0;
+          const bal = customerBalances([customerId], creditSales, allPayments, customers)[customerId]?.balance ?? 0;
           const chk = creditLimitCheck(bal, c?.credit_limit, total);
           if (!chk.allowed) throw new Error(`${t("limitExceeded")} ${formatMoney(Math.max(0, chk.remaining), lang)}`);
         } else {

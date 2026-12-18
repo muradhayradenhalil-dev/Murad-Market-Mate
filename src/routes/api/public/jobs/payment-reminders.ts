@@ -27,7 +27,9 @@ export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
         const today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
         let sent = 0;
         for (const owner of owners) {
-          const items = recurringReminders(rules.filter((r) => r.user_id === owner), today);
+          const { data: credit, error: creditError } = await supabaseAdmin.rpc("customer_credit_deadlines", { p_today: today, p_owner: owner });
+          if (creditError) throw creditError;
+          const items = [...recurringReminders(rules.filter((r) => r.user_id === owner), today), ...(credit ?? []).map((c) => ({ name: c.customer_name, amount: Number(c.balance), next: c.due_on, status: c.due_on < today ? "overdue" : "due" }))];
           if (!items.length) continue;
           const overdue = items.filter((i) => i.status === "overdue").length;
           for (const d of devices.filter((x) => x.owner_id === owner)) {

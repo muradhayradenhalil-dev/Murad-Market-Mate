@@ -85,10 +85,10 @@ export async function updateCreditDebtItem(itemId: string, itemName: string, uni
   if (error) throw error;
 }
 
-export async function createCustomer(input: { name: string; phone?: string | null; note?: string | null; credit_limit?: number | null }) {
+export async function createCustomer(input: { name: string; phone?: string | null; note?: string | null; credit_limit?: number | null; credit_due_on?: string | null }) {
   const { data, error } = await supabase
     .from("customers")
-    .insert({ name: input.name, phone: input.phone ?? null, note: input.note ?? null, credit_limit: input.credit_limit ?? null })
+    .insert({ name: input.name, phone: input.phone ?? null, note: input.note ?? null, credit_limit: input.credit_limit ?? null, credit_due_on: input.credit_due_on ?? null })
     .select()
     .single();
   if (error) throw error;
@@ -214,7 +214,7 @@ export const accountTxnsQuery = () =>
         .range(from, to)),
   });
 
-export async function updateCustomer(id: string, fields: { name: string; phone: string | null; credit_limit: number | null; note?: string | null }) {
+export async function updateCustomer(id: string, fields: { name: string; phone: string | null; credit_limit: number | null; note?: string | null; credit_due_on?: string | null }) {
   const { error } = await supabase.from("customers").update(fields).eq("id", id);
   if (error) throw error;
 }
@@ -260,7 +260,7 @@ export const productBatchesQuery = (productId: string) =>
           .order("created_at"),
         supabase
           .from("sale_items")
-          .select("quantity, unit_price, created_at, sales(sale_date)")
+          .select("quantity, quantity_precise, line_total_birr, unit_price, created_at, sales(sale_date)")
           .eq("product_id", productId)
           .order("created_at")
           .range(0, 9999),

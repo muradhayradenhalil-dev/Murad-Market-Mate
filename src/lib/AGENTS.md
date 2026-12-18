@@ -1,3 +1,7 @@
 # Module rules
 - Category suggestions use `business-presets.ts` with stored business type; existing categories stay first so changing a preset never relabels products.
 - Sale recorder attribution is stamped by `stamp_sale_recorder`, not supplied by the browser, to preserve the actual signed-in identity.
+
+- Amount-based sales share `saleFromAmount` and the `create_sale` operation; `quantity_precise` and `line_total_birr` preserve stock precision and exact received money while legacy fields remain compatible.
+- Customer balance corrections are not sales or repayments; statements expose selling figures only, and removal archives customers with credit history to preserve balances.
+- Voice product creation goes through `create_stock_product` after confirmation so the product and its initial stock movement succeed atomically.

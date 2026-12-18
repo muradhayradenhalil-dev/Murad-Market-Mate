@@ -1,3 +1,4 @@
+import { CreditDeadlines } from "@/components/shop/CreditDeadlines";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Boxes, HandCoins, PiggyBank, Plus, ReceiptText, TrendingUp, Wallet } from "lucide-react";
@@ -73,7 +74,7 @@ function Dashboard() {
 
   const outstanding = useMemo(() => {
     const ids = (customers.data ?? []).map((c) => c.id);
-    const b = customerBalances(ids, creditSales.data ?? [], allPayments.data ?? []);
+    const b = customerBalances(ids, creditSales.data ?? [], allPayments.data ?? [], customers.data ?? []);
     return Object.values(b).reduce((s, r) => s + Math.max(0, r.balance), 0);
   }, [customers.data, creditSales.data, allPayments.data]);
 
@@ -111,6 +112,7 @@ function Dashboard() {
 
       <PushAlertsButton />
       <RecurringPayments />
+      <CreditDeadlines />
       <h2 className="mb-3 text-lg font-bold">{t("cashFlowSummary")}</h2>
       <section className="grid gap-4 lg:grid-cols-3">
         <div className="relative overflow-hidden rounded-2xl surface-hero p-5 lg:col-span-2">

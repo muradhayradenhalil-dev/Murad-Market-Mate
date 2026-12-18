@@ -1,6 +1,6 @@
-import { itemsRevenue, itemsCost } from "./finance";
+import { itemsRevenue, itemsCost, type ItemLike } from "./finance";
 
-type Item = { quantity: number | string; unit_price: number | string; unit_cost: number | string };
+type Item = ItemLike;
 export type SummarySale = { payment_method: string; sale_items: Item[] };
 export type SummaryMovement = { product_id: string; kind: string; quantity: number | string };
 export type SummaryPayment = { amount: number | string; method: string };

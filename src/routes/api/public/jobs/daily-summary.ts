@@ -17,7 +17,7 @@ export const Route = createFileRoute("/api/public/jobs/daily-summary")({
         const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
         const day = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
         const [sales, moves, pays] = await Promise.all([
-          fetchAll<SummarySale>((a, b) => db.from("sales").select("payment_method, sale_items(quantity, unit_price, unit_cost)").eq("user_id", owner).eq("sale_date", day).order("id").range(a, b)),
+          fetchAll<SummarySale>((a, b) => db.from("sales").select("payment_method, sale_items(quantity, quantity_precise, line_total_birr, unit_price, unit_cost)").eq("user_id", owner).eq("sale_date", day).order("id").range(a, b)),
           fetchAll<SummaryMovement>((a, b) => db.from("stock_movements").select("product_id, kind, quantity").eq("user_id", owner).eq("moved_on", day).order("id").range(a, b)),
           fetchAll<SummaryPayment>((a, b) => db.from("debt_payments").select("amount, method").eq("user_id", owner).eq("paid_on", day).order("id").range(a, b)),
         ]);

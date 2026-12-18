@@ -42,8 +42,11 @@
 - [x] Daily 6 PM owner email summary (sales, stock changes, customer payments)
 - [x] Fix voice assistant payment error using the provided Gemini API key
 - [x] Rebuild voice assistant for Gemini Live using the saved Gemini key
-- [ ] Itemized customer debt logging, direct card editing and scroll-safe customer list
+- [x] Itemized customer debt logging, direct card editing and scroll-safe customer list
 
-- [ ] Full customer edit/delete controls in list and detail views
-- [ ] Manual and voice amount-based sale quantities, including bulk units
-- [ ] Confirmed voice creation of new stock products
+- [x] Full customer edit/delete controls in list and detail views
+- [x] Manual and voice amount-based sale quantities, including bulk units
+- [x] Confirmed voice creation of new stock products
+
+- [x] Clean itemized customer statements without profit, with editable credit due dates
+- [x] Customer deadline notifications and fix ambiguous amount errors

@@ -137,7 +137,10 @@ export type Database = {
       customers: {
         Row: {
           archived: boolean
+          balance_adjusted_on: string | null
+          balance_adjustment: number
           created_at: string
+          credit_due_on: string | null
           credit_limit: number | null
           id: string
           name: string
@@ -148,7 +151,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           archived?: boolean
+          balance_adjusted_on?: string | null
+          balance_adjustment?: number
           created_at?: string
+          credit_due_on?: string | null
           credit_limit?: number | null
           id?: string
           name: string
@@ -158,7 +164,10 @@ export type Database = {
         }
         Update: {
           archived?: boolean
+          balance_adjusted_on?: string | null
+          balance_adjustment?: number
           created_at?: string
+          credit_due_on?: string | null
           credit_limit?: number | null
           id?: string
           name?: string
@@ -1225,6 +1234,15 @@ export type Database = {
         }
         Returns: string
       }
+      customer_credit_deadlines: {
+        Args: { p_owner: string; p_today: string }
+        Returns: {
+          balance: number
+          customer_id: string
+          customer_name: string
+          due_on: string
+        }[]
+      }
       process_recurring_payments: {
         Args: { p_kind?: string; p_owner?: string; p_today: string }
         Returns: number
@@ -1242,6 +1260,10 @@ export type Database = {
       run_my_recurring_payments: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      set_customer_credit_balance: {
+        Args: { p_balance: number; p_customer_id: string }
+        Returns: undefined
       }
       shop_can: { Args: { area: string }; Returns: boolean }
       shop_owner_id: { Args: Record<PropertyKey, never>; Returns: string }
