@@ -5,6 +5,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { searchCustomers } from "@/lib/customer-search";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
+import { CustomerControls, DeleteCreditSale } from "@/components/shop/CustomerControls";
 import { CustomerDialog } from "@/components/shop/CustomerDialog";
 import { DebtItemsList, QuickDebtForm } from "@/components/shop/DebtItems";
 import { MethodBadge } from "@/components/shop/MethodBadge";
@@ -69,14 +70,16 @@ function CreditPage() {
         .sort((a, z) => z.b.balance - a.b.balance),
     [customers.data, balances],
   );
+  const [showArchived, setShowArchived] = useState(false);
   const [customerSearch, setCustomerSearch] = useState("");
   const deferredSearch = useDeferredValue(customerSearch);
   const shownRows = useMemo(() => {
-    if (!deferredSearch.trim()) return rows;
-    const hits = searchCustomers(rows.map((r) => r.customer), deferredSearch);
+    const activeRows = rows.filter((r) => Boolean(r.customer.archived) === showArchived);
+    if (!deferredSearch.trim()) return activeRows;
+    const hits = searchCustomers(activeRows.map((r) => r.customer), deferredSearch);
     const byId = new Map(rows.map((r) => [r.customer.id, r]));
     return hits.flatMap((c) => { const r = byId.get(c.id); return r ? [r] : []; });
-  }, [rows, deferredSearch]);
+  }, [rows, deferredSearch, showArchived]);
 
   const totals = rows.reduce(
     (acc, r) => ({
@@ -109,7 +112,7 @@ function CreditPage() {
       </section>
 
       {alerts.length > 0 ? <section role="status" className="mt-4 border-l-4 border-destructive bg-destructive/10 p-4"><h2 className="font-semibold">{t("creditAlerts")}</h2><ul className="mt-2 space-y-1 text-sm">{alerts.map(({ customer, b }) => <li key={customer.id}>{customer.name} · {t(creditLimitCheck(b.balance, customer.credit_limit).over ? "overLimit" : "atLimit")} · <Money value={b.balance} /></li>)}</ul></section> : null}
-      <h2 className="mb-3 mt-6 text-lg font-bold">{t("customers")}</h2>
+      <div className="mb-3 mt-6 flex items-center justify-between gap-2"><h2 className="text-lg font-bold">{t(showArchived ? "archivedCustomers" : "customers")}</h2><Button variant="outline" size="sm" aria-pressed={showArchived} onClick={() => setShowArchived((v) => !v)}>{t(showArchived ? "customers" : "archivedCustomers")}</Button></div>
       {rows.length > 0 ? <Input type="search" className="mb-3 bg-card" aria-label={t("searchCustomers")} placeholder={t("searchCustomers")} value={customerSearch} onChange={(e) => setCustomerSearch(e.target.value)} /> : null}
       {shownRows.length === 0 ? (
         <p className="rounded-xl border border-dashed bg-card/60 p-8 text-center text-sm text-muted-foreground">
@@ -184,14 +187,7 @@ function CustomerRow({
     },
     onError: () => toast.error(t("somethingWrong")),
   });
-  const delCustomer = useMutation({
-    mutationFn: () => deleteRow("customers", customer.id),
-    onSuccess: () => {
-      toast.success(t("deleted"));
-      qc.invalidateQueries();
-    },
-    onError: () => toast.error(t("cannotDeleteCustomer")),
-  });
+
 
   return (
     <article className="animate-rise overflow-visible rounded-xl border bg-card shadow-soft">
@@ -212,6 +208,7 @@ function CustomerRow({
           </span>
           <span className="min-w-0">
             <span className="block truncate font-semibold">{customer.name}</span>
+            <span className="block text-[10px] text-muted-foreground">#{customer.id.slice(0, 8)}{customer.archived ? ` · ${t("archivedCustomer")}` : ""}</span>
             {customer.phone ? (
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Phone className="size-3" /> {customer.phone}
@@ -272,20 +269,11 @@ function CustomerRow({
                 </a>
               </Button>
             ) : null}
-            {sales.length === 0 ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-destructive hover:text-destructive"
-                onClick={() => window.confirm(t("confirmDelete")) && delCustomer.mutate()}
-              >
-                <Trash2 /> {t("delete")}
-              </Button>
-            ) : null}
+            <CustomerControls customer={customer} />
           </div>
 
           <div className="mt-4">
-            <QuickDebtForm customerId={customer.id} />
+            {!customer.archived && <QuickDebtForm customerId={customer.id} />}
             <p className="mt-2 text-xs text-muted-foreground">{t("debtPaymentOrder")}</p>
           </div>
 
@@ -304,6 +292,7 @@ function CustomerRow({
                   <div className="mt-3">
                     <DebtItemsList items={debtItems.filter((i) => i.saleId === h.sale.id)} />
                   </div>
+                  <DeleteCreditSale saleId={h.sale.id} />
                   <p className="mt-2 text-right text-xs text-muted-foreground">
                     {t("profit")} <Money value={saleProfit(h.sale)} signed />
                   </p>

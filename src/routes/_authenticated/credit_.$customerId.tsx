@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Phone } from "lucide-react";
 import { PageHeader } from "@/components/shop/AppShell";
+import { CustomerControls, DeleteCreditSale } from "@/components/shop/CustomerControls";
 import { DebtItemsList, QuickDebtForm } from "@/components/shop/DebtItems";
 import { Money } from "@/components/shop/Money";
 import { creditLimitCheck, customerBalances, customerDebtItems, itemsRevenue } from "@/lib/finance";
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/_authenticated/credit_/$customerId")({
 
 function CustomerPage() {
   const { customerId } = Route.useParams();
+  const navigate = useNavigate();
   const { t, lang } = useI18n();
   const customers = useQuery(customersQuery());
   const sales = useQuery(creditSalesQuery());
@@ -49,6 +51,8 @@ function CustomerPage() {
         <ArrowLeft className="size-4" /> {t("creditDebts")}
       </Link>
       <PageHeader title={customer.name} />
+      <div className="mb-4 flex flex-wrap gap-2"><CustomerControls customer={customer} onRemoved={() => navigate({ to: "/credit" })} /></div>
+      <p className="mb-3 text-xs text-muted-foreground">#{customer.id.slice(0, 8)}{customer.archived ? ` · ${t("archivedCustomer")}` : ""}</p>
       {customer.phone ? (
         <a href={`tel:${customer.phone}`} className="-mt-3 mb-4 inline-flex items-center gap-1 text-sm text-primary"><Phone className="size-4" /> {customer.phone}</a>
       ) : null}
@@ -60,7 +64,7 @@ function CustomerPage() {
       </div>
 
       <div className="mt-5">
-        <QuickDebtForm customerId={customerId} />
+        {!customer.archived && <QuickDebtForm customerId={customerId} />}
         <p className="mt-2 text-xs text-muted-foreground">{t("debtPaymentOrder")}</p>
       </div>
 
@@ -76,6 +80,7 @@ function CustomerPage() {
                     <Money value={itemsRevenue(h.sale.sale_items)} className="font-semibold" />
                   </div>
                   <DebtItemsList items={debtItems.filter((i) => i.saleId === h.sale.id)} />
+                  <DeleteCreditSale saleId={h.sale.id} />
                 </div>
               ) : (
                 <div className="flex items-center justify-between gap-3">

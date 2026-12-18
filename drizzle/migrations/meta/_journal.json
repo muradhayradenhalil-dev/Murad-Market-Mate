@@ -190,6 +190,13 @@
       "when": 1797403050653,
       "tag": "0026_edit_itemized_customer_debt",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797572322892,
+      "tag": "0027_amount_sales_and_voice_products",
+      "breakpoints": true
     }
   ]
 }

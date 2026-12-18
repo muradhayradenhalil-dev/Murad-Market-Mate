@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { itemsCost, itemsRevenue, lineTotal, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
+import { itemsCost, itemsRevenue, lineTotal, saleFromAmount, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { createCustomer, createSale, creditSalesQuery, customersQuery, paymentsQuery, type Product } from "@/lib/shop-data";
 import { creditLimitCheck, customerBalances } from "@/lib/finance";
@@ -17,8 +17,8 @@ import { MethodPicker } from "./MethodBadge";
 import { Money } from "./Money";
 import { SaleProductPicker } from "./ProductCatalog";
 
-type Row = { item_name: string; quantity: string; unit_price: string; unit_cost: string; product_id: string; unit: string };
-const emptyRow = (): Row => ({ item_name: "", quantity: "1", unit_price: "", unit_cost: "", product_id: "", unit: "" });
+type Row = { item_name: string; quantity: string; unit_price: string; unit_cost: string; product_id: string; unit: string; byAmount: boolean; amount: string; bulk: boolean; pack: string };
+const emptyRow = (): Row => ({ item_name: "", quantity: "1", unit_price: "", unit_cost: "", product_id: "", unit: "", byAmount: false, amount: "", bulk: false, pack: "12" });
 
 
 export function NewSaleDialog({
@@ -57,21 +57,31 @@ export function NewSaleDialog({
     }
   }, [open, defaultDate]);
 
-  const parsed = rows.map((r) => ({
-    item_name: r.item_name.trim(),
-    quantity: Number(r.quantity) || 0,
-    unit_price: Number(r.unit_price) || 0,
-    unit_cost: Number(r.unit_cost) || 0,
-    product_id: r.product_id || null,
-    unit: r.unit || null,
-  }));
+  const parsed = rows.map((r) => {
+    let quantity = Number(r.quantity) || 0;
+    let amountFields: { amount_birr?: number; units_per_bulk?: number; line_total_birr?: number } = {};
+    if (r.byAmount) {
+      try {
+        const amount = Number(r.amount);
+        const pack = r.bulk ? Number(r.pack) : 1;
+        const computed = saleFromAmount(amount, Number(r.unit_price), pack);
+        quantity = computed.quantity;
+        amountFields = { amount_birr: amount, units_per_bulk: pack, line_total_birr: computed.line_total_birr };
+      } catch { quantity = 0; }
+    }
+    return {
+      item_name: r.item_name.trim(), quantity,
+      unit_price: Number(r.unit_price) || 0, unit_cost: Number(r.unit_cost) || 0,
+      product_id: r.product_id || null, unit: r.unit || null, ...amountFields,
+    };
+  });
   const valid = parsed.filter((r) => r.item_name && r.quantity > 0 && r.unit_price >= 0 && r.unit_price !== 0);
   const total = itemsRevenue(valid);
   const profit = total - itemsCost(valid);
 
   const save = useMutation({
     mutationFn: async () => {
-      if (valid.length === 0) throw new Error(t("itemsRequired"));
+      if (valid.length !== rows.filter((r) => r.item_name.trim()).length || valid.length === 0) throw new Error(t("itemsRequired"));
       let cid: string | null = null;
       if (method === "credit") {
         if (newCustomer.trim()) {
@@ -101,7 +111,7 @@ export function NewSaleDialog({
     setRows((rs) => rs.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
 
   const pickProduct = (p: Product) => setRows((current) => {
-    const row: Row = { item_name: p.name, quantity: "1", unit_price: String(p.unit_price), unit_cost: String(p.unit_cost), product_id: p.id, unit: p.unit };
+    const row: Row = { ...emptyRow(), pack: String(p.units_per_bulk || 12), item_name: p.name, quantity: "1", unit_price: String(p.unit_price), unit_cost: String(p.unit_cost), product_id: p.id, unit: p.unit };
     const existing = current.findIndex((r) => r.product_id === p.id);
     if (existing >= 0) return current.map((r, i) => i === existing ? { ...r, quantity: String((Number(r.quantity) || 0) + 1) } : r);
     const blank = current.findIndex((r) => !r.item_name && !r.product_id);
@@ -147,13 +157,23 @@ export function NewSaleDialog({
                     </Button>
                   ) : null}
                 </div>
-                <div className="mt-2 grid grid-cols-3 gap-2">
-                  <NumField label={r.unit ? `${t("amountSold")} (${t(`unit_${r.unit}` as DictKey)})` : t("quantity")} value={r.quantity} onChange={(v) => update(i, { quantity: v })} />
-                  <NumField label={t("unitPrice")} value={r.unit_price} onChange={(v) => update(i, { unit_price: v })} />
+                <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t("entryMode")}>
+                  <Button type="button" size="sm" variant={!r.byAmount ? "default" : "outline"} aria-pressed={!r.byAmount} onClick={() => update(i, { byAmount: false })}>{t("byQuantity")}</Button>
+                  <Button type="button" size="sm" variant={r.byAmount ? "default" : "outline"} aria-pressed={r.byAmount} onClick={() => update(i, { byAmount: true })}>{t("byAmount")}</Button>
+                </div>
+                {r.byAmount && <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={t("pricingUnit")}>
+                  <Button type="button" size="sm" variant={!r.bulk ? "default" : "outline"} aria-pressed={!r.bulk} onClick={() => update(i, { bulk: false, unit_price: r.bulk ? String(Number(r.unit_price) / Number(r.pack)) : r.unit_price })}>{t("singleUnit")}</Button>
+                  <Button type="button" size="sm" variant={r.bulk ? "default" : "outline"} aria-pressed={r.bulk} onClick={() => update(i, { bulk: true, unit_price: !r.bulk ? String(Number(r.unit_price) * Number(r.pack)) : r.unit_price })}>{t("bulkUnit")}</Button>
+                </div>}
+                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {r.byAmount ? <NumField label={t("receivedAmount")} value={r.amount} onChange={(v) => update(i, { amount: v })} /> : <NumField label={r.unit ? `${t("amountSold")} (${t(`unit_${r.unit}` as DictKey)})` : t("quantity")} value={r.quantity} onChange={(v) => update(i, { quantity: v })} />}
+                  <NumField label={r.bulk && r.byAmount ? t("bulkSellingPrice") : t("unitPrice")} value={r.unit_price} onChange={(v) => update(i, { unit_price: v })} />
                   <NumField label={t("unitCost")} value={r.unit_cost} onChange={(v) => update(i, { unit_cost: v })} />
                 </div>
+                {r.byAmount && r.bulk && <div className="mt-2"><NumField label={t("unitsPerBulk")} value={r.pack} onChange={(v) => update(i, { pack: v })} /></div>}
+                {r.byAmount && <p className="mt-2 text-xs text-muted-foreground">{t("calculatedQuantity")}: {parsed[i]?.quantity ?? 0} {r.unit} · {t("stockPrecision")}</p>}
                 <div className="mt-2 text-right text-sm text-muted-foreground">
-                  = <Money value={lineTotal(Number(r.quantity) || 0, Number(r.unit_price) || 0)} className="font-semibold text-foreground" />
+                  = <Money value={r.byAmount ? Number(r.amount) || 0 : lineTotal(Number(r.quantity) || 0, Number(r.unit_price) || 0)} className="font-semibold text-foreground" />
                 </div>
               </div>
             ))}
@@ -173,7 +193,7 @@ export function NewSaleDialog({
             <div className="space-y-2 rounded-xl border border-credit/40 bg-credit/10 p-3">
               <Label>{t("customer")}</Label>
               {customers.length > 0 ? (() => {
-                const matches = searchCustomers(customers, deferredCustomerSearch);
+                const matches = searchCustomers(customers.filter((c) => !c.archived), deferredCustomerSearch);
                 return <div className="space-y-2">
                   <Input type="search" className="bg-card" aria-label={t("searchCustomers")} placeholder={t("searchCustomers")} value={customerSearch} onChange={(e) => setCustomerSearch(e.target.value)} />
                   <div role="listbox" aria-label={t("customer")} className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">

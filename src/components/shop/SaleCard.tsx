@@ -30,7 +30,7 @@ export function SaleCard({ sale, allowDelete }: { sale: SaleWithItems; allowDele
       title: t("printReceipt"), lang, storeName: p?.store_name || t("shopName"), logoUrl: shop?.logoUrl,
       contact: [p?.address, p?.phone, p?.tin ? `${t("tin")}: ${p.tin}` : null].filter((v): v is string => Boolean(v)),
       lines: [`${t("date")}: ${sale.sale_date} ${time}`, sale.customers?.name || "", t((sale.payment_method === "credit" ? "creditMethod" : sale.payment_method) as DictKey), sale.note || ""].filter(Boolean),
-      rows: [...sale.sale_items.map((i) => ({ label: `${i.item_name} (${Number(i.quantity)} × ${formatMoney(Number(i.unit_price), lang)})`, value: formatMoney(Number(i.quantity) * Number(i.unit_price), lang) })), { label: t("total"), value: formatMoney(itemsRevenue(sale.sale_items), lang) }],
+      rows: [...sale.sale_items.map((i) => ({ label: `${i.item_name} (${Number(i.quantity_precise ?? i.quantity)} × ${formatMoney(Number(i.unit_price), lang)})`, value: formatMoney(i.line_total_birr ?? Number(i.quantity_precise ?? i.quantity) * Number(i.unit_price), lang) })), { label: t("total"), value: formatMoney(itemsRevenue(sale.sale_items), lang) }],
       footer: p?.receipt_footer || t("receiptThanks"),
     });
     if (!printed) toast.error(t("printBlocked"));
@@ -58,7 +58,7 @@ export function SaleCard({ sale, allowDelete }: { sale: SaleWithItems; allowDele
           <li key={i.id} className="flex justify-between gap-3 py-1.5">
             <span className="truncate">{i.item_name}</span>
             <span className="num shrink-0 text-muted-foreground">
-              {Number(i.quantity)} × <Money value={Number(i.unit_price)} />
+              {Number(i.quantity_precise ?? i.quantity)} × <Money value={Number(i.unit_price)} />
             </span>
           </li>
         ))}

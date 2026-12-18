@@ -15,7 +15,7 @@ export const EXPENSE_CATEGORIES = [
 ] as const;
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
-export type ItemLike = { quantity: number | string; unit_price: number | string; unit_cost: number | string };
+export type ItemLike = { quantity: number | string; unit_price: number | string; unit_cost: number | string; quantity_precise?: number | string | null; line_total_birr?: number | string | null };
 export type SaleLike = {
   sale_date: string;
   payment_method: string;
@@ -29,11 +29,11 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 const num = (v: number | string) => Number(v) || 0;
 
 export function itemsRevenue(items: ItemLike[]) {
-  return round2(items.reduce((s, i) => s + num(i.quantity) * num(i.unit_price), 0));
+  return round2(items.reduce((s, i) => s + (i.line_total_birr == null ? num(i.quantity_precise ?? i.quantity) * num(i.unit_price) : num(i.line_total_birr)), 0));
 }
 
 export function itemsCost(items: ItemLike[]) {
-  return round2(items.reduce((s, i) => s + num(i.quantity) * num(i.unit_cost), 0));
+  return round2(items.reduce((s, i) => s + num(i.quantity_precise ?? i.quantity) * num(i.unit_cost), 0));
 }
 
 export function saleProfit(sale: Pick<SaleLike, "sale_items">) {
@@ -163,7 +163,7 @@ export function customerDebtItems(
   for (const sale of relevantSales) {
     const items = [...sale.sale_items].sort((a, z) => (a.created_at + a.id).localeCompare(z.created_at + z.id));
     for (const item of items) {
-      const total = lineTotal(item.quantity, item.unit_price);
+      const total = item.line_total_birr == null ? lineTotal(item.quantity_precise ?? item.quantity, item.unit_price) : Number(item.line_total_birr);
       const paid = round2(Math.min(total, Math.max(0, paymentLeft)));
       paymentLeft = round2(paymentLeft - paid);
       const remaining = round2(total - paid);
@@ -173,7 +173,7 @@ export function customerDebtItems(
         date: sale.sale_date,
         createdAt: sale.created_at,
         itemName: item.item_name,
-        quantity: Number(item.quantity),
+        quantity: Number(item.quantity_precise ?? item.quantity),
         unitPrice: Number(item.unit_price),
         total,
         paid,
@@ -210,6 +210,14 @@ export function lineTotal(amount: number | string, unitPrice: number | string) {
 }
 
 /** Unit price when the owner states the total for a line ("two for 190 Br"); prices are stored to the cent. */
+/** Amount-based sales use three-decimal base quantities, matching stock precision. */
+export function saleFromAmount(amount: number, price: number, unitsPerBulk = 1) {
+  if (![amount, price, unitsPerBulk].every((n) => Number.isFinite(n) && n > 0)) throw new Error("Amount, price and package quantity must be above zero");
+  const quantity = Math.round((amount / price) * unitsPerBulk * 1000) / 1000;
+  if (quantity < 0.005) throw new Error("Quantity is below the supported minimum of 0.005 base units");
+  return { quantity, unit_price: price / unitsPerBulk, line_total_birr: round2(amount) };
+}
+
 export function unitPriceFromLineTotal(total: number, quantity: number) {
   if (!(quantity > 0)) throw new Error("Quantity must be above zero");
   return round2(total / quantity);
@@ -349,9 +357,9 @@ export function categoryReport(
   for (const i of items) {
     if (!i.product_id || !catOf.has(i.product_id)) continue;
     const r = row(catOf.get(i.product_id)!);
-    const rev = num(i.quantity) * num(i.unit_price);
+    const rev = num(i.quantity_precise ?? i.quantity) * num(i.unit_price);
     r.revenue = round2(r.revenue + rev);
-    r.cost = round2(r.cost + num(i.quantity) * num(i.unit_cost));
+    r.cost = round2(r.cost + num(i.quantity_precise ?? i.quantity) * num(i.unit_cost));
     const m = i.payment_method as PaymentMethod;
     if (m in r.byMethod) r.byMethod[m] = round2(r.byMethod[m] + rev);
   }
@@ -525,8 +533,8 @@ export function revenueForecast(items: DatedItem[], today: string, window = 14, 
   let recentRev = 0, recentProfit = 0, priorRev = 0;
   for (const i of items) {
     const age = daysBetween(i.date, today);
-    const rev = num(i.quantity) * num(i.unit_price);
-    if (age >= 0 && age < window) { recentRev += rev; recentProfit += rev - num(i.quantity) * num(i.unit_cost); }
+    const rev = num(i.quantity_precise ?? i.quantity) * num(i.unit_price);
+    if (age >= 0 && age < window) { recentRev += rev; recentProfit += rev - num(i.quantity_precise ?? i.quantity) * num(i.unit_cost); }
     else if (age >= window && age < window * 2) priorRev += rev;
   }
   return {

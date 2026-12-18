@@ -1,7 +1,7 @@
 import process from "node:process";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { EXPENSE_CATEGORIES, PAYMENT_METHODS, creditLimitCheck, customerBalances, itemsRevenue, lineTotal, unitPriceFromLineTotal } from "./finance";
+import { EXPENSE_CATEGORIES, PAYMENT_METHODS, creditLimitCheck, customerBalances, itemsRevenue, lineTotal, saleFromAmount, unitPriceFromLineTotal } from "./finance";
 
 type Db = SupabaseClient<Database>;
 
@@ -22,10 +22,11 @@ export async function voiceShopClient(token: string): Promise<Db> {
 /** Shop day in Ethiopia (UTC+3). */
 const shopToday = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 
-type SaleItemArg = { product_id: string; quantity: number; unit_price: number | null; line_total: number | null };
+type SaleItemArg = { product_id: string; quantity: number | null; unit_price: number | null; line_total: number | null; amount_birr: number | null; units_per_bulk: number };
 type Proposal =
-  | { kind: "sale"; payment_method: string; customer_id: string | null; items: { product_id: string; item_name: string; quantity: number; unit_price: number; unit_cost: number; unit: string; line_total: number }[]; total: number }
+  | { kind: "sale"; payment_method: string; customer_id: string | null; items: { product_id: string; item_name: string; quantity: number; unit_price: number; unit_cost: number; unit: string; line_total: number; line_total_birr?: number; amount_birr?: number; units_per_bulk?: number }[]; total: number }
   | { kind: "expense"; amount: number; category: string; description: string | null; method: string }
+  | { kind: "new_product"; product_name: string; unit: string; unit_cost: number; unit_price: number; quantity: number }
   | { kind: "stock_in"; product_id: string; product_name: string; quantity: number; unit_cost: number | null };
 
 export type VoiceOperation = {
@@ -83,7 +84,7 @@ export const shopToolDefinitions = [
   {
     type: "function" as const,
     name: "propose_sale",
-    description: "Prepare (not save) a sale. Use product ids from find_products. Per item: unit_price when the owner names a price per unit; line_total when the owner names the amount for the whole item line (e.g. \"two for 190\"); both null uses the product price. The backend does all multiplication and the total; never compute them yourself. Returns an operation_id to confirm.",
+    description: "Prepare (not save) a sale. Use product ids from find_products. Per item: unit_price when the owner names a price per unit; line_total when the owner names the amount for the whole item line (e.g. \"two for 190\"); both null uses the product price. When only a Birr amount is spoken, set quantity null and amount_birr to that amount, using unit_price as the single or bulk selling price and units_per_bulk for a dozen/package (otherwise null). The backend does all multiplication and the total; never compute them yourself. Returns an operation_id to confirm.",
     parameters: {
       type: "object",
       properties: {
@@ -91,8 +92,8 @@ export const shopToolDefinitions = [
           type: "array",
           items: {
             type: "object",
-            properties: { product_id: { type: "string" }, quantity: { type: "number" }, unit_price: nullableNumber, line_total: nullableNumber },
-            required: ["product_id", "quantity", "unit_price", "line_total"],
+            properties: { product_id: { type: "string" }, quantity: nullableNumber, unit_price: nullableNumber, line_total: nullableNumber, amount_birr: nullableNumber, units_per_bulk: nullableNumber },
+            required: ["product_id", "quantity", "unit_price", "line_total", "amount_birr", "units_per_bulk"],
             additionalProperties: false,
           },
         },
@@ -131,6 +132,13 @@ export const shopToolDefinitions = [
       required: ["product_id", "quantity", "unit_cost", "total_cost"],
       additionalProperties: false,
     },
+    strict: true,
+  },
+  {
+    type: "function" as const,
+    name: "propose_new_product",
+    description: "Prepare a brand-new stock product with its name, base unit, purchase price per base unit, selling price per base unit, and initial base quantity. Does not save until the owner confirms. Do not invent prices or units; ask when missing. Existing names are rejected at save; use propose_stock_in for existing products.",
+    parameters: { type: "object", properties: { product_name: { type: "string" }, unit: { type: "string", enum: ["kg", "g", "piece", "liter"] }, unit_cost: { type: "number" }, unit_price: { type: "number" }, quantity: { type: "number" } }, required: ["product_name", "unit", "unit_cost", "unit_price", "quantity"], additionalProperties: false },
     strict: true,
   },
   {
@@ -182,7 +190,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
         p_payment_method: p.payment_method,
         p_customer_id: p.customer_id as string,
         p_note: "Voice assistant",
-        p_items: p.items,
+        p_items: p.items.map((i) => i.amount_birr == null ? i : { ...i, unit_price: i.unit_price * (i.units_per_bulk ?? 1) }),
       });
       if (error) throw new Error(error.message);
       return data;
@@ -195,6 +203,11 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
         .single();
       if (error) throw new Error(error.message);
       return data.id;
+    }
+    if (p.kind === "new_product") {
+      const { data, error } = await db.rpc("create_stock_product", { p_name: p.product_name, p_unit: p.unit, p_unit_cost: p.unit_cost, p_unit_price: p.unit_price, p_quantity: p.quantity });
+      if (error) throw new Error(error.message);
+      return data;
     }
     const { data, error } = await db
       .from("stock_movements")
@@ -226,10 +239,10 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
     }
     if (name === "find_customers") {
       const q = (str(args["query"], 80) ?? "").replace(/[%,()]/g, " ").trim();
-      const { data, error } = await db.from("customers").select("id, name, phone, credit_limit").or(`name.ilike.%${q}%,phone.ilike.%${q}%`).limit(8);
+      const { data, error } = await db.from("customers").select("id, name, phone, credit_limit").eq("archived", false).or(`name.ilike.%${q}%,phone.ilike.%${q}%`).limit(8);
       if (error) throw new Error(error.message);
       if (data?.length) return { customers: data };
-      const all = await db.from("customers").select("id, name, phone, credit_limit").order("name").limit(300);
+      const all = await db.from("customers").select("id, name, phone, credit_limit").eq("archived", false).order("name").limit(300);
       if (all.error) throw new Error(all.error.message);
       return { customers: [], no_exact_match: true, catalog: all.data, hint: "Pick the customer whose name matches the spoken name in Amharic (ፊደል) or Latin spelling. Ask if two are similar." };
     }
@@ -238,7 +251,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
       if (!id) throw new Error("Invalid customer");
       const [c, sales, pays] = await Promise.all([
         db.from("customers").select("id, name, phone, credit_limit").eq("id", id).maybeSingle(),
-        db.from("sales").select("sale_date, payment_method, customer_id, sale_items(quantity, unit_price, unit_cost, item_name)").eq("customer_id", id).eq("payment_method", "credit").order("sale_date", { ascending: false }).limit(1000),
+        db.from("sales").select("sale_date, payment_method, customer_id, sale_items(quantity, quantity_precise, line_total_birr, unit_price, unit_cost, item_name)").eq("customer_id", id).eq("payment_method", "credit").order("sale_date", { ascending: false }).limit(1000),
         db.from("debt_payments").select("customer_id, amount, paid_on, method").eq("customer_id", id).order("paid_on", { ascending: false }).limit(1000),
       ]);
       if (c.error || sales.error || pays.error) throw new Error("Could not load the customer");
@@ -259,7 +272,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
     if (name === "today_overview") {
       const today = shopToday();
       const [sales, expenses, low] = await Promise.all([
-        db.from("sales").select("id, sale_items(quantity, unit_price, unit_cost)").eq("sale_date", today).limit(1000),
+        db.from("sales").select("id, sale_items(quantity, quantity_precise, line_total_birr, unit_price, unit_cost)").eq("sale_date", today).limit(1000),
         db.from("expenses").select("amount").eq("expense_date", today).limit(1000),
         db.from("products").select("name, stock, low_stock_alert, unit").limit(1000),
       ]);
@@ -286,7 +299,9 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
         if (!id) throw new Error("Invalid product");
         return {
           product_id: id,
-          quantity: pos(o["quantity"], "quantity"),
+          quantity: o["quantity"] == null ? null : pos(o["quantity"], "quantity"),
+          amount_birr: o["amount_birr"] == null ? null : pos(o["amount_birr"], "amount"),
+          units_per_bulk: o["units_per_bulk"] == null ? 1 : pos(o["units_per_bulk"], "package quantity"),
           unit_price: o["unit_price"] == null ? null : pos(o["unit_price"], "price"),
           line_total: o["line_total"] == null ? null : pos(o["line_total"], "line total"),
         };
@@ -296,10 +311,15 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
       const items = wanted.map((w) => {
         const p = data?.find((x) => x.id === w.product_id);
         if (!p) throw new Error("Unknown product; use find_products");
+        if (w.amount_birr != null) {
+          const computed = saleFromAmount(w.amount_birr, w.unit_price ?? Number(p.unit_price) * w.units_per_bulk, w.units_per_bulk);
+          return { product_id: p.id, item_name: p.name, ...computed, unit_cost: Number(p.unit_cost), unit: p.unit, line_total: computed.line_total_birr, amount_birr: w.amount_birr, units_per_bulk: w.units_per_bulk };
+        }
+        if (w.quantity == null) throw new Error("Specify a quantity or received Birr amount");
         const unit_price = w.line_total != null ? unitPriceFromLineTotal(w.line_total, w.quantity) : w.unit_price ?? Number(p.unit_price);
         return { product_id: p.id, item_name: p.name, quantity: w.quantity, unit_price, unit_cost: Number(p.unit_cost), unit: p.unit, line_total: lineTotal(w.quantity, unit_price) };
       });
-      const short = wanted.flatMap((w) => {
+      const short = items.flatMap((w) => {
         const p = data!.find((x) => x.id === w.product_id)!;
         return w.quantity > Number(p.stock) ? [{ product: p.name, in_stock: Number(p.stock), requested: w.quantity }] : [];
       });
@@ -321,6 +341,14 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
       if (error || !data) throw new Error("Unknown product; use find_products");
       const unit_price = Number(data.unit_price);
       return { product_name: data.name, unit: data.unit, quantity, unit_price_birr: unit_price, total_birr: lineTotal(quantity, unit_price), recorded: false };
+    }
+    if (name === "propose_new_product") {
+      const product_name = str(args["product_name"]);
+      const unit = str(args["unit"]);
+      if (!product_name || !unit || !["kg", "g", "piece", "liter"].includes(unit)) throw new Error("Specify the new product name and base unit");
+      const cost = args["unit_cost"], price = args["unit_price"];
+      if (typeof cost !== "number" || !Number.isFinite(cost) || cost < 0 || typeof price !== "number" || !Number.isFinite(price) || price < 0) throw new Error("Specify both purchase and selling prices per base unit");
+      return propose({ kind: "new_product", product_name, unit, unit_cost: cost, unit_price: price, quantity: pos(args["quantity"], "quantity") });
     }
     if (name === "propose_stock_in") {
       const id = str(args["product_id"], 64);

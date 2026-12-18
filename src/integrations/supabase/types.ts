@@ -136,6 +136,7 @@ export type Database = {
       }
       customers: {
         Row: {
+          archived: boolean
           created_at: string
           credit_limit: number | null
           id: string
@@ -146,6 +147,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived?: boolean
           created_at?: string
           credit_limit?: number | null
           id?: string
@@ -155,6 +157,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          archived?: boolean
           created_at?: string
           credit_limit?: number | null
           id?: string
@@ -799,8 +802,10 @@ export type Database = {
           created_at: string
           id: string
           item_name: string
+          line_total_birr: number | null
           product_id: string | null
           quantity: number
+          quantity_precise: number | null
           sale_id: string
           unit: string | null
           unit_cost: number
@@ -812,8 +817,10 @@ export type Database = {
           created_at?: string
           id?: string
           item_name: string
+          line_total_birr?: number | null
           product_id?: string | null
           quantity: number
+          quantity_precise?: number | null
           sale_id: string
           unit?: string | null
           unit_cost?: number
@@ -824,8 +831,10 @@ export type Database = {
           created_at?: string
           id?: string
           item_name?: string
+          line_total_birr?: number | null
           product_id?: string | null
           quantity?: number
+          quantity_precise?: number | null
           sale_id?: string
           unit?: string | null
           unit_cost?: number
@@ -1206,6 +1215,16 @@ export type Database = {
             }
             Returns: string
           }
+      create_stock_product: {
+        Args: {
+          p_name: string
+          p_quantity: number
+          p_unit: string
+          p_unit_cost: number
+          p_unit_price: number
+        }
+        Returns: string
+      }
       process_recurring_payments: {
         Args: { p_kind?: string; p_owner?: string; p_today: string }
         Returns: number

@@ -51,6 +51,9 @@ export type NewSaleItem = {
   unit_cost: number;
   product_id?: string | null;
   unit?: string | null;
+  amount_birr?: number;
+  units_per_bulk?: number;
+  line_total_birr?: number;
 };
 
 export async function createSale(input: {
@@ -211,7 +214,7 @@ export const accountTxnsQuery = () =>
         .range(from, to)),
   });
 
-export async function updateCustomer(id: string, fields: { name: string; phone: string | null; credit_limit: number | null }) {
+export async function updateCustomer(id: string, fields: { name: string; phone: string | null; credit_limit: number | null; note?: string | null }) {
   const { error } = await supabase.from("customers").update(fields).eq("id", id);
   if (error) throw error;
 }
@@ -268,7 +271,7 @@ export const productBatchesQuery = (productId: string) =>
     },
   });
 
-export type CategorySaleRow = { product_id: string | null; quantity: number; unit_price: number; unit_cost: number; sales: { payment_method: string } | null };
+export type CategorySaleRow = { quantity_precise?: number | null; line_total_birr?: number | null; product_id: string | null; quantity: number; unit_price: number; unit_cost: number; sales: { payment_method: string } | null };
 export const productSalesQuery = () =>
   queryOptions({
     queryKey: ["sales", "by_product"],
@@ -276,7 +279,7 @@ export const productSalesQuery = () =>
       fetchAll<CategorySaleRow>((from, to) =>
         supabase
           .from("sale_items")
-          .select("product_id, quantity, unit_price, unit_cost, sales(payment_method)")
+          .select("product_id, quantity, quantity_precise, line_total_birr, unit_price, unit_cost, sales(payment_method)")
           .not("product_id", "is", null)
           .order("created_at")
           .range(from, to),

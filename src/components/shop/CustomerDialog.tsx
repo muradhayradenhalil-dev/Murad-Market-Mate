@@ -6,9 +6,9 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n";
-import { createCustomer } from "@/lib/shop-data";
+import { createCustomer, updateCustomer, type Customer } from "@/lib/shop-data";
 
-export function CustomerDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function CustomerDialog({ open, onOpenChange, customer }: { open: boolean; onOpenChange: (o: boolean) => void; customer?: Customer }) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const [name, setName] = useState("");
@@ -18,20 +18,22 @@ export function CustomerDialog({ open, onOpenChange }: { open: boolean; onOpenCh
 
   useEffect(() => {
     if (open) {
-      setName("");
-      setPhone("");
-      setNote("");
-      setLimit("");
+      setName(customer?.name ?? "");
+      setPhone(customer?.phone ?? "");
+      setNote(customer?.note ?? "");
+      setLimit(customer?.credit_limit ? String(customer.credit_limit) : "");
     }
-  }, [open]);
+  }, [open, customer]);
 
   const save = useMutation({
     mutationFn: async () => {
       if (!name.trim()) throw new Error(t("nameRequired"));
-      await createCustomer({ name: name.trim(), phone: phone.trim() || null, note: note.trim() || null, credit_limit: Number(limit) > 0 ? Number(limit) : null });
+      const fields = { name: name.trim(), phone: phone.trim() || null, note: note.trim() || null, credit_limit: Number(limit) > 0 ? Number(limit) : null };
+      if (customer) await updateCustomer(customer.id, fields);
+      else await createCustomer(fields);
     },
     onSuccess: () => {
-      toast.success(t("customerSaved"));
+      toast.success(t(customer ? "saved" : "customerSaved"));
       qc.invalidateQueries({ queryKey: ["customers"] });
       onOpenChange(false);
     },
@@ -42,7 +44,7 @@ export function CustomerDialog({ open, onOpenChange }: { open: boolean; onOpenCh
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="font-display text-xl">{t("addCustomer")}</DialogTitle>
+          <DialogTitle className="font-display text-xl">{t(customer ? "editCustomer" : "addCustomer")}</DialogTitle>
         </DialogHeader>
         <form
           className="space-y-4"
