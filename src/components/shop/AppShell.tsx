@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { shopProfileQuery } from "@/lib/shop-data";
-import { Share2, HandCoins, CreditCard, LayoutDashboard, LogOut, Wallet, Package, PiggyBank, ReceiptText, Settings, ShoppingBasket, Truck, BarChart3, Coffee, Sparkles } from "lucide-react";
+import { Share2, HandCoins, CreditCard, LayoutDashboard, LogOut, Wallet, Package, PiggyBank, ReceiptText, Settings, ShoppingBasket, Truck, BarChart3, Coffee, Sparkles, ScanLine } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,9 +12,10 @@ import { useOnline } from "@/hooks/use-online";
 import { LanguageToggle } from "./LanguageToggle";
 import { VoiceAssistant } from "./VoiceAssistant";
 
-const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/equb" | "/loans" | "/reports" | "/advisor" | "/ventures" | "/settings"; key: DictKey; icon: typeof LayoutDashboard }[] = [
+const NAV: { to: "/dashboard" | "/sales" | "/scan" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/equb" | "/loans" | "/reports" | "/advisor" | "/ventures" | "/settings"; key: DictKey; icon: typeof LayoutDashboard }[] = [
   { to: "/dashboard", key: "dashboard", icon: LayoutDashboard },
   { to: "/sales", key: "sales", icon: ShoppingBasket },
+  { to: "/scan", key: "scanBarcode", icon: ScanLine },
   { to: "/inventory", key: "inventory", icon: Package },
   { to: "/credit", key: "credit", icon: CreditCard },
   { to: "/expenses", key: "expenses", icon: ReceiptText },

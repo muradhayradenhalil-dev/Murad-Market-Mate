@@ -67,7 +67,7 @@ export function ReceiptScanner({ open, onClose }: { open: boolean; onClose: () =
   }
   function close() { setRows(null); onClose(); }
 
-  return <Dialog open={open} onOpenChange={(o) => !o && close()}>
+  return <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
     <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
       <DialogHeader><DialogTitle>{t("scanReceipt")}</DialogTitle></DialogHeader>
       {!rows ? <div className="space-y-3">

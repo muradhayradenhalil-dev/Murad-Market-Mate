@@ -56,6 +56,6 @@
 - [x] Dashboard section customization, Edit with Lovable button, offline notice
 
 - [x] AI advisor page (Google AI) and voice `business_review` advice from computed shop figures
-- [ ] Scan hub: one-tap switching between receipt scan, single/continuous barcode scan, quick sale, restock, expense and manual entry without losing the session
-- [ ] Camera and microphone permission prompts with in-app guidance when denied
-- [ ] Barcode/SKU lookup that offers to create unknown products; restock receipts update stock, purchase cost and supplier/expense records
+- [x] Scan page: one-tap switching between quick sale, restock, receipt scan and expense; single/continuous barcode scan or typed entry; lists kept across switches and reloads
+- [x] Camera and microphone guidance when blocked, missing or busy, with Try again
+- [x] Unknown barcode or name offers to create the product; scanned sales deduct stock and restocks add stock with purchase cost

@@ -1,0 +1,36 @@
+import { itemsRevenue } from "./finance";
+
+export type ScanProduct = { id: string; name: string; unit: string; unit_price: number; unit_cost: number; stock: number };
+export type ScanLine = { product: ScanProduct; qty: number; cost: number };
+export type ScanMode = "sale" | "restock" | "receipt" | "expense";
+export type ScanSession = { mode: ScanMode; sale: ScanLine[]; restock: ScanLine[] };
+
+export const emptyScanSession = (mode: ScanMode = "sale"): ScanSession => ({ mode, sale: [], restock: [] });
+
+/** A repeated scan of the same product raises its quantity by one instead of adding a second line. */
+export function addScanned(lines: ScanLine[], product: ScanProduct): ScanLine[] {
+  if (lines.some((l) => l.product.id === product.id)) return lines.map((l) => (l.product.id === product.id ? { ...l, qty: l.qty + 1 } : l));
+  return [...lines, { product, qty: 1, cost: Number(product.unit_cost) || 0 }];
+}
+
+export function setLine(lines: ScanLine[], productId: string, patch: Partial<Pick<ScanLine, "qty" | "cost">>): ScanLine[] {
+  return lines.map((l) => (l.product.id === productId ? { ...l, ...patch } : l));
+}
+
+export const validLines = (lines: ScanLine[]) => lines.filter((l) => Number.isFinite(l.qty) && l.qty > 0);
+
+export function saleItems(lines: ScanLine[]) {
+  return validLines(lines).map((l) => ({ item_name: l.product.name, quantity: l.qty, unit_price: Number(l.product.unit_price), unit_cost: Number(l.product.unit_cost), product_id: l.product.id, unit: l.product.unit }));
+}
+export const saleTotal = (lines: ScanLine[]) => itemsRevenue(saleItems(lines));
+export const restockTotal = (lines: ScanLine[]) => Math.round(validLines(lines).reduce((t, l) => t + l.qty * (Number(l.cost) || 0), 0) * 100) / 100;
+
+/** Reads a saved session; anything malformed starts fresh rather than crashing the page. */
+export function parseScanSession(raw: string | null): ScanSession {
+  try {
+    const v = JSON.parse(raw ?? "") as Partial<ScanSession>;
+    const ok = (x: unknown): x is ScanLine[] => Array.isArray(x) && x.every((l) => l && typeof l === "object" && typeof (l as ScanLine).product?.id === "string" && typeof (l as ScanLine).qty === "number");
+    const mode = v.mode === "sale" || v.mode === "restock" || v.mode === "receipt" || v.mode === "expense" ? v.mode : "sale";
+    return { mode, sale: ok(v.sale) ? v.sale : [], restock: ok(v.restock) ? v.restock : [] };
+  } catch { return emptyScanSession(); }
+}

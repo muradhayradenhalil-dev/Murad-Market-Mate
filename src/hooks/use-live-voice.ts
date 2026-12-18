@@ -1,3 +1,4 @@
+import { mediaProblem } from "@/lib/device-permissions";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type LiveEvent = {
@@ -165,7 +166,11 @@ function createLiveVoice(options: LiveOptions) {
       };
       socket.onerror = () => fail("Voice connection failed");
       socket.onclose = () => { if (state !== "stopping" && state !== "closed") fail("Voice connection closed"); else release(); };
-    } catch (error) { fail(error instanceof Error ? error.message : "Microphone startup failed"); }
+    } catch (error) {
+      // "mic:<problem>" lets the assistant show localized steps for allowing the microphone.
+      const problem = mediaProblem(error, Boolean(navigator.mediaDevices?.getUserMedia));
+      fail(problem !== "other" ? `mic:${problem}` : error instanceof Error ? error.message : "Microphone startup failed");
+    }
   }
   function setMuted(value: boolean) {
     if (state !== "starting" && state !== "active") return false;

@@ -1,3 +1,5 @@
+import type { MediaProblem } from "@/lib/device-permissions";
+import { PermissionHelp } from "./PermissionHelp";
 import { useQueryClient } from "@tanstack/react-query";
 import { Mic, MicOff, PhoneOff, Sparkles, Volume2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -101,7 +103,7 @@ export function VoiceAssistant() {
           <p role="status" className="mt-3 text-xs font-semibold text-primary">
             {voice.status === "connecting" ? t("voiceConnecting") : voice.status === "connected" ? t("voiceListening") : null}
           </p>
-          {voice.error && <p role="alert" className="mt-1 text-sm text-destructive">{voice.error}</p>}
+          {voice.error?.startsWith("mic:") ? <div className="mt-2"><PermissionHelp device="microphone" problem={voice.error.slice(4) as MediaProblem} /></div> : voice.error ? <p role="alert" className="mt-1 text-sm text-destructive">{voice.error}</p> : null}
 
           {lines.length > 0 && (
             <div className="mt-3 space-y-2 text-sm">

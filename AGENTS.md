@@ -59,4 +59,3 @@ use the editor.
 - Voice matches `aliases` via `matchAliases` for spoken names.
 - Customer search uses `searchCustomers` for consistent matching.
 - Telebirr/bank sales, repayments and supplier payments mirror into account_transactions; `cashFlowSummary` keeps supplier/Equb/loans out of net profit. Why: no double-counted cost.
-- AI advisor (`/advisor`, voice `business_review`): figures come only from `buildAdvisorSnapshot` (advisor.ts, finance.ts math); Gemini via GEMINI_API_KEY explains them, read-only, owner/manager only, with model fallback and a 20 s cut-off per attempt. Why: advice must match Reports, never write, and survive busy or rate-limited models.

@@ -143,13 +143,14 @@ export async function saveProduct(input: {
   if (input.id) {
     const { error } = await supabase.from("products").update(fields).eq("id", input.id);
     if (error) throw error;
-    return;
+    return null;
   }
   const { data, error } = await supabase.from("products").insert(fields).select().single();
   if (error) throw error;
   if (input.starting_stock && input.starting_stock > 0) {
     await addStock(data.id, input.starting_stock, input.unit_cost, null);
   }
+  return data;
 }
 
 export async function setCreditLimit(customerId: string, limit: number | null) {
