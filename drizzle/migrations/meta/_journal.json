@@ -218,6 +218,13 @@
       "when": 1797575687458,
       "tag": "0030_preserve_customer_credit_history",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797581326478,
+      "tag": "0031_installment_plans_dashboard_layout_credit_indexes",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,12 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Phone, Trash2 } from "lucide-react";
+import { ArrowLeft, MessageCircle, MessageSquare, Phone, Trash2 } from "lucide-react";
+import { InstallmentPlan } from "@/components/shop/InstallmentPlan";
+import { AgingBadge } from "@/components/shop/CreditAging";
+import { agingBucket } from "@/lib/finance";
+import { todayISO } from "@/lib/format";
+import { reminderMessage, smsLink, whatsappLink } from "@/lib/reminders";
 import { Button } from "@/components/ui/button";
 import { PaymentDialog } from "@/components/shop/PaymentDialog";
 import { PageHeader } from "@/components/shop/AppShell";
@@ -52,6 +57,9 @@ function CustomerPage() {
   const b = customerBalances([customerId], mySales, myPays, [customer])[customerId]!;
   const limit = creditLimitCheck(b.balance, customer.credit_limit);
   const debtItems = customerDebtItems(customerId, mySales, myPays, customer);
+  const today = todayISO();
+  const oldest = debtItems.filter((i) => i.remaining > 0).map((i) => (i.date > today ? today : i.date)).sort()[0];
+  const reminder = reminderMessage(customer.name, b.balance, undefined, undefined, customer.credit_due_on);
   const history = [
     ...mySales.map((s) => ({ id: s.id, date: s.sale_date, created: s.created_at, kind: "sale" as const, sale: s })),
     ...myPays.map((p) => ({ id: p.id, date: p.paid_on, created: p.created_at, kind: "payment" as const, payment: p })),
@@ -63,18 +71,21 @@ function CustomerPage() {
         <ArrowLeft className="size-4" /> {t("creditDebts")}
       </Link>
       <PageHeader title={customer.name} />
-      <div className="mb-4 flex flex-wrap gap-2"><CustomerStatementButton customer={customer} sales={mySales} paid={b.paid} balance={b.balance} /><Button size="sm" onClick={() => setPaying(true)}>{t("recordPayment")}</Button><CustomerControls customer={customer} balance={b.balance} onRemoved={() => navigate({ to: "/credit" })} /></div>
+      <div className="mb-4 flex flex-wrap gap-2"><CustomerStatementButton customer={customer} sales={mySales} paid={b.paid} balance={b.balance} /><Button size="sm" onClick={() => setPaying(true)}>{t("recordPayment")}</Button>{b.balance > 0 && customer.phone && !customer.archived ? <><Button asChild variant="outline" size="sm"><a href={whatsappLink(customer.phone, reminder)} target="_blank" rel="noreferrer"><MessageCircle /> {t("remindWhatsapp")}</a></Button><Button asChild variant="outline" size="sm"><a href={smsLink(customer.phone, reminder)}><MessageSquare /> {t("remindSms")}</a></Button></> : null}<CustomerControls customer={customer} balance={b.balance} onRemoved={() => navigate({ to: "/credit" })} /></div>
       <p className="mb-3 text-xs text-muted-foreground">#{customer.id.slice(0, 8)}{customer.archived ? ` · ${t("archivedCustomer")}` : ""}</p>
       {customer.phone ? (
         <a href={`tel:${customer.phone}`} className="-mt-3 mb-4 inline-flex items-center gap-1 text-sm text-primary"><Phone className="size-4" /> {customer.phone}</a>
       ) : null}
       {customer.credit_due_on && <p className="mb-3 text-sm">{t("creditDueDate")}: {customer.credit_due_on}</p>}
+      {b.balance > 0 && oldest ? <p className="mb-3"><AgingBadge bucket={agingBucket(oldest, today)} /></p> : null}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label={t("balance")}><Money value={b.balance} className={cn("text-xl font-bold", b.balance > 0 && "text-loss")} /></Stat>
         <Stat label={t("limitLabel")}>{limit.hasLimit ? <Money value={Number(customer.credit_limit)} className="text-xl font-bold" /> : <span className="text-xl font-bold">—</span>}</Stat>
         <Stat label={t("remainingCredit")}>{limit.hasLimit ? <Money value={limit.remaining} className={cn("text-xl font-bold", limit.remaining <= 0 && "text-loss")} /> : <span className="text-xl font-bold">∞</span>}</Stat>
         <Stat label={t("paidBack")}><Money value={b.paid} className="text-xl font-bold" /></Stat>
       </div>
+
+      <InstallmentPlan customer={customer} balance={b.balance} payments={myPays} />
 
       <div className="mt-5">
         {!customer.archived && <QuickDebtForm customerId={customerId} />}

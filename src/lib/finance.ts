@@ -614,3 +614,112 @@ export function cashFlowSummary(input: {
   const moneyOut = round2(expensesOut + supplierOut + equbOut + loanOut);
   return { salesIn, debtIn, equbIn, loanIn, expensesOut, supplierOut, equbOut, loanOut, moneyIn, moneyOut, net: round2(moneyIn - moneyOut) };
 }
+
+// ---------- Credit aging, limit thresholds and installment plans ----------
+
+export const AGING_BUCKETS = ["d0_30", "d31_60", "d61_90", "d90_plus"] as const;
+export type AgingBucket = (typeof AGING_BUCKETS)[number];
+
+/** Age bracket of a debt dated `date` as seen on `today`. */
+export function agingBucket(date: string, today: string): AgingBucket {
+  const d = daysBetween(date, today);
+  return d <= 30 ? "d0_30" : d <= 60 ? "d31_60" : d <= 90 ? "d61_90" : "d90_plus";
+}
+
+export type AgingCustomer = { id: string; name: string; balance: number; worst: AgingBucket; oldest: string; buckets: Record<AgingBucket, number> };
+
+/**
+ * Outstanding credit by age. Payments settle the oldest items first (customerDebtItems),
+ * so what is left in each bracket is exactly what is still unpaid from that period.
+ */
+export function creditAgingReport(
+  customers: { id: string; name: string; archived?: boolean; balance_adjustment?: number | string | null; balance_adjusted_on?: string | null }[],
+  sales: DebtSaleLike[],
+  payments: DebtPaymentLike[],
+  today: string,
+) {
+  const salesBy = new Map<string, DebtSaleLike[]>();
+  for (const s of sales) if (s.customer_id) salesBy.set(s.customer_id, [...(salesBy.get(s.customer_id) ?? []), s]);
+  const paysBy = new Map<string, DebtPaymentLike[]>();
+  for (const p of payments) paysBy.set(p.customer_id, [...(paysBy.get(p.customer_id) ?? []), p]);
+  const totals: Record<AgingBucket, number> = { d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0 };
+  const rows: AgingCustomer[] = [];
+  for (const c of customers) {
+    if (c.archived) continue;
+    const buckets: Record<AgingBucket, number> = { d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0 };
+    let oldest = "";
+    for (const item of customerDebtItems(c.id, salesBy.get(c.id) ?? [], paysBy.get(c.id) ?? [], c)) {
+      if (item.remaining <= 0) continue;
+      // A correction without a date counts as today's debt.
+      const date = item.date > today ? today : item.date;
+      const b = agingBucket(date, today);
+      buckets[b] = round2(buckets[b] + item.remaining);
+      if (!oldest || date < oldest) oldest = date;
+    }
+    const balance = round2(AGING_BUCKETS.reduce((s, b) => s + buckets[b], 0));
+    if (balance <= 0) continue;
+    for (const b of AGING_BUCKETS) totals[b] = round2(totals[b] + buckets[b]);
+    const worst = [...AGING_BUCKETS].reverse().find((b) => buckets[b] > 0) ?? "d0_30";
+    rows.push({ id: c.id, name: c.name, balance, worst, oldest, buckets });
+  }
+  rows.sort((a, z) => (a.oldest + a.id).localeCompare(z.oldest + z.id));
+  return { totals, total: round2(AGING_BUCKETS.reduce((s, b) => s + totals[b], 0)), customers: rows };
+}
+
+export type CreditLimitLevel = "none" | "ok" | "near" | "reached" | "over";
+
+/** Threshold alert level: "near" from 80% of the limit, "reached" at it, "over" beyond it. */
+export function creditLimitLevel(balance: number, limit: number | string | null | undefined, nearAt = 0.8): CreditLimitLevel {
+  const l = Number(limit) || 0;
+  if (l <= 0) return "none";
+  if (balance > l) return "over";
+  if (balance >= l) return "reached";
+  return balance >= round2(l * nearAt) ? "near" : "ok";
+}
+
+export type InstallmentFrequency = "weekly" | "biweekly" | "monthly";
+export type InstallmentRow = { due: string; amount: number; status: "overdue" | "due" | "upcoming" };
+
+/** Date of installment number `k` (0-based); monthly plans keep the start day, clamped to month end. */
+export function installmentDate(start: string, frequency: string, k: number) {
+  const [y = 1970, m = 1, d = 1] = start.split("-").map(Number);
+  if (frequency === "monthly") {
+    const first = new Date(Date.UTC(y, m - 1 + k, 1));
+    const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+    first.setUTCDate(Math.min(d, last));
+    return first.toISOString().slice(0, 10);
+  }
+  return new Date(Date.UTC(y, m - 1, d + k * (frequency === "biweekly" ? 14 : 7))).toISOString().slice(0, 10);
+}
+
+/**
+ * Remaining repayment schedule, recalculated from the current balance. Payments made since the
+ * plan started cover installments in order, so a partial payment shrinks the next installment
+ * and a zero balance leaves no schedule (and so no reminders).
+ */
+export function installmentPlan(
+  balance: number,
+  plan: { installment_amount?: number | string | null; installment_frequency?: string | null; installment_start?: string | null },
+  payments: { amount: number | string; paid_on: string }[],
+  today: string,
+  maxRows = 60,
+) {
+  const amount = num(plan.installment_amount ?? 0);
+  const start = plan.installment_start;
+  const frequency = plan.installment_frequency;
+  if (!(amount > 0) || !start || !frequency || balance <= 0) return null;
+  const paidSince = round2(payments.filter((p) => p.paid_on >= start).reduce((s, p) => s + num(p.amount), 0));
+  let k = Math.floor(paidSince / amount + 1e-9);
+  const first = round2(amount - (paidSince - k * amount));
+  let left = round2(balance);
+  const rows: InstallmentRow[] = [];
+  while (left > 0 && rows.length < maxRows) {
+    const amt = round2(Math.min(left, rows.length === 0 ? first : amount));
+    const due = installmentDate(start, frequency, k);
+    rows.push({ due, amount: amt, status: due < today ? "overdue" : due === today ? "due" : "upcoming" });
+    left = round2(left - amt);
+    k++;
+  }
+  const overdue = round2(rows.filter((r) => r.status === "overdue").reduce((s, r) => s + r.amount, 0));
+  return { amount, frequency, rows, overdue, unscheduled: left };
+}

@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { canOpen, type ShopRole } from "@/lib/roles";
 import { toast } from "sonner";
+import { useOnline } from "@/hooks/use-online";
 import { LanguageToggle } from "./LanguageToggle";
 import { VoiceAssistant } from "./VoiceAssistant";
 
@@ -27,6 +28,7 @@ const NAV: { to: "/dashboard" | "/sales" | "/inventory" | "/credit" | "/expenses
 
 export function AppShell({ children, role }: { children: ReactNode; role: ShopRole }) {
   const { t } = useI18n();
+  const online = useOnline();
   const nav = NAV.filter((n) => canOpen(role, n.to));
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -105,6 +107,7 @@ export function AppShell({ children, role }: { children: ReactNode; role: ShopRo
         </div>
       </header>
 
+      {!online && <p role="status" className="bg-credit/30 px-4 py-2 text-center text-sm font-semibold print:hidden">{t("offlineNotice")}</p>}
       <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{children}</main>
       <VoiceAssistant />
 

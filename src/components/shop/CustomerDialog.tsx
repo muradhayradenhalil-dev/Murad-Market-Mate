@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { createCustomer, updateCustomer, type Customer } from "@/lib/shop-data";
 
@@ -16,6 +17,9 @@ export function CustomerDialog({ open, onOpenChange, customer }: { open: boolean
   const [note, setNote] = useState("");
   const [limit, setLimit] = useState("");
   const [due, setDue] = useState("");
+  const [instAmount, setInstAmount] = useState("");
+  const [instFreq, setInstFreq] = useState("weekly");
+  const [instStart, setInstStart] = useState("");
 
   useEffect(() => {
     if (open) {
@@ -24,13 +28,16 @@ export function CustomerDialog({ open, onOpenChange, customer }: { open: boolean
       setNote(customer?.note ?? "");
       setLimit(customer?.credit_limit ? String(customer.credit_limit) : "");
       setDue(customer?.credit_due_on ?? "");
+      setInstAmount(customer?.installment_amount ? String(customer.installment_amount) : "");
+      setInstFreq(customer?.installment_frequency ?? "weekly");
+      setInstStart(customer?.installment_start ?? "");
     }
   }, [open, customer]);
 
   const save = useMutation({
     mutationFn: async () => {
       if (!name.trim()) throw new Error(t("nameRequired"));
-      const fields = { name: name.trim(), phone: phone.trim() || null, note: note.trim() || null, credit_limit: Number(limit) > 0 ? Number(limit) : null, credit_due_on: due || null };
+      const fields = { name: name.trim(), phone: phone.trim() || null, note: note.trim() || null, credit_limit: Number(limit) > 0 ? Number(limit) : null, credit_due_on: due || null, ...(Number(instAmount) > 0 ? { installment_amount: Number(instAmount), installment_frequency: instFreq, installment_start: instStart || todayISO() } : { installment_amount: null, installment_frequency: null, installment_start: null }) };
       if (customer) await updateCustomer(customer.id, fields);
       else await createCustomer(fields);
     },
@@ -44,7 +51,7 @@ export function CustomerDialog({ open, onOpenChange, customer }: { open: boolean
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-xl">{t(customer ? "editCustomer" : "addCustomer")}</DialogTitle>
         </DialogHeader>
@@ -72,6 +79,18 @@ export function CustomerDialog({ open, onOpenChange, customer }: { open: boolean
             <Input id="c-limit" type="number" inputMode="decimal" min="0" step="any" className="num" value={limit} onChange={(e) => setLimit(e.target.value)} />
           </div>
           <div className="space-y-1.5"><Label htmlFor="c-due">{t("creditDueDate")}</Label><Input id="c-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></div>
+          <fieldset className="space-y-3 rounded-lg border p-3">
+            <legend className="px-1 text-sm font-semibold">{t("repaymentPlan")}</legend>
+            <div className="space-y-1.5"><Label htmlFor="c-inst">{t("installmentAmount")}</Label><Input id="c-inst" type="number" inputMode="decimal" min="0" step="any" className="num" value={instAmount} onChange={(e) => setInstAmount(e.target.value)} /></div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5"><Label htmlFor="c-inst-freq">{t("installmentFrequency")}</Label>
+                <select id="c-inst-freq" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={instFreq} onChange={(e) => setInstFreq(e.target.value)}>
+                  <option value="weekly">{t("freq_weekly")}</option><option value="biweekly">{t("freq_biweekly")}</option><option value="monthly">{t("freq_monthly")}</option>
+                </select>
+              </div>
+              <div className="space-y-1.5"><Label htmlFor="c-inst-start">{t("installmentStart")}</Label><Input id="c-inst-start" type="date" value={instStart} onChange={(e) => setInstStart(e.target.value)} /></div>
+            </div>
+          </fieldset>
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {t("cancel")}

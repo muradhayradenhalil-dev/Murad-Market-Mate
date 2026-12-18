@@ -8,7 +8,7 @@ describe("customer statements and deadlines", () => {
   });
   it("reports outstanding debt due within three days or overdue", () => {
     const balances = customerBalances(["c"], [sale], []);
-    expect(creditDeadlineReminders([{ id: "c", name: "Customer", credit_due_on: "2026-12-16" }], balances, "2026-12-18")).toEqual([{ id: "c", name: "Customer", amount: 200, due: "2026-12-16", status: "overdue" }]);
+    expect(creditDeadlineReminders([{ id: "c", name: "Customer", credit_due_on: "2026-12-16" }], balances, "2026-12-18")).toEqual([{ id: "c", name: "Customer", amount: 200, due: "2026-12-16", status: "overdue", kind: "deadline" }]);
     expect(creditDeadlineReminders([{ id: "c", name: "Customer", credit_due_on: "2026-12-21" }], balances, "2026-12-18")).toHaveLength(1);
     expect(creditDeadlineReminders([{ id: "c", name: "Customer", credit_due_on: "2026-12-22" }], balances, "2026-12-18")).toHaveLength(0);
   });

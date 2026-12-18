@@ -5,3 +5,5 @@
 - Amount-based sales share `saleFromAmount` and the `create_sale` operation; `quantity_precise` and `line_total_birr` preserve stock precision and exact received money while legacy fields remain compatible.
 - Customer balance corrections are not sales or repayments; statements expose selling figures only, and removal archives customers with credit history to preserve balances.
 - Voice product creation goes through `create_stock_product` after confirmation so the product and its initial stock movement succeed atomically.
+- Credit aging (`creditAgingReport`), limit thresholds (`creditLimitLevel`) and repayment plans (`installmentPlan`, columns on `customers`) are derived in finance.ts from current balances, never stored, so schedules and reminders recalculate after every payment and stop at zero balance.
+- Hidden dashboard sections live in `shop_profile.dashboard_hidden` (owner-edited, shop-wide); RecurringPayments is never hideable.

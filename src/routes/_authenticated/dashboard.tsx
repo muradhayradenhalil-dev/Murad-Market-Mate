@@ -1,4 +1,6 @@
 import { CreditDeadlines } from "@/components/shop/CreditDeadlines";
+import { CreditAging } from "@/components/shop/CreditAging";
+import { DashboardCustomize, useHiddenSections } from "@/components/shop/DashboardCustomize";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Boxes, HandCoins, PiggyBank, Plus, ReceiptText, TrendingUp, Wallet } from "lucide-react";
@@ -45,6 +47,9 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 function Dashboard() {
   const { t, lang } = useI18n();
+  const { role } = Route.useRouteContext();
+  const hidden = useHiddenSections();
+  const show = (id: string) => !hidden.has(id);
   const [day, setDay] = useState(todayISO());
   const [saleOpen, setSaleOpen] = useState(false);
   const from = addDays(day, -6);
@@ -110,10 +115,12 @@ function Dashboard() {
         <DateNav value={day} onChange={setDay} />
       </div>
 
+      {role === "owner" ? <DashboardCustomize /> : null}
       <PushAlertsButton />
       <RecurringPayments />
-      <CreditDeadlines />
-      <h2 className="mb-3 text-lg font-bold">{t("cashFlowSummary")}</h2>
+      {show("creditDeadlines") && <CreditDeadlines />}
+      {show("creditAging") && <CreditAging />}
+      {show("cashFlow") && <><h2 className="mb-3 mt-4 text-lg font-bold">{t("cashFlowSummary")}</h2>
       <section className="grid gap-4 lg:grid-cols-3">
         <div className="relative overflow-hidden rounded-2xl surface-hero p-5 lg:col-span-2">
           <div className="grid gap-6 sm:grid-cols-2">
@@ -144,14 +151,14 @@ function Dashboard() {
           <StatCard label={t("grossProfit")} value={summary.grossProfit} icon={TrendingUp} signed />
           <StatCard label={t("expenses")} value={summary.expenses} icon={ReceiptText} />
         </div>
-      </section>
+      </section></>}
 
-      <section className="mt-4 grid grid-cols-2 gap-3">
+      {show("debt") && <section className="mt-4 grid grid-cols-2 gap-3">
         <StatCard label={t("debtCollected")} value={summary.debtCollected} icon={HandCoins} />
         <StatCard label={t("outstandingDebt")} value={outstanding} icon={Wallet} tone="warn" />
-      </section>
+      </section>}
 
-      <section className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {show("stock") && <section className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label={t("stockValue")} value={overview.stockValue} icon={Boxes} />
         <div className={cn("rounded-xl border bg-card p-4 shadow-soft", overview.low + overview.out > 0 && "border-credit/50 bg-credit/10")}>
           <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
@@ -162,9 +169,9 @@ function Dashboard() {
         </div>
         <StatCard label={`${t("equb")} · ${t("equbPaid")}`} value={overview.equbPaid} icon={PiggyBank} />
         <StatCard label={`${t("equb")} · ${t("equbReceived")}`} value={overview.equbReceived} icon={PiggyBank} />
-      </section>
+      </section>}
 
-      <section className="mt-6 grid gap-4 lg:grid-cols-2">
+      {show("charts") && <section className="mt-6 grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border bg-card p-5 shadow-soft">
           <h2 className="text-lg font-bold">{t("byPaymentMethod")}</h2>
           <ul className="mt-4 space-y-3">
@@ -222,9 +229,9 @@ function Dashboard() {
             <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-2" />{t("netProfit")}</span>
           </div>
         </div>
-      </section>
+      </section>}
 
-      <section className="mt-6">
+      {show("daySales") && <section className="mt-6">
         <h2 className="mb-3 text-lg font-bold">{t("daySales")}</h2>
         {daySales.length === 0 ? (
           <p className="rounded-xl border border-dashed bg-card/60 p-6 text-center text-sm text-muted-foreground">
@@ -237,7 +244,7 @@ function Dashboard() {
             ))}
           </div>
         )}
-      </section>
+      </section>}
 
       <NewSaleDialog open={saleOpen} onOpenChange={setSaleOpen} defaultDate={day} />
     </div>

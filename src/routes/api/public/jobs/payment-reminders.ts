@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 import { recurringReminders } from "@/lib/recurring-reminders";
 import { fetchAll } from "@/lib/pagination";
+import { creditDeadlineReminders } from "@/lib/customer-statements";
+import { customerBalances, type SaleLike } from "@/lib/finance";
 import type { Database } from "@/integrations/supabase/types";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/firebase_messaging";
@@ -29,7 +31,19 @@ export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
         for (const owner of owners) {
           const { data: credit, error: creditError } = await supabaseAdmin.rpc("customer_credit_deadlines", { p_today: today, p_owner: owner });
           if (creditError) throw creditError;
-          const items = [...recurringReminders(rules.filter((r) => r.user_id === owner), today), ...(credit ?? []).map((c) => ({ name: c.customer_name, amount: Number(c.balance), next: c.due_on, status: c.due_on < today ? "overdue" : "due" }))];
+          // Repayment-plan installments due soon; customers with a zero balance drop out.
+          const { data: planned, error: planError } = await supabaseAdmin.from("customers").select("*").eq("user_id", owner).eq("archived", false).not("installment_amount", "is", null);
+          if (planError) throw planError;
+          let installments: { name: string; amount: number; next: string; status: string }[] = [];
+          if (planned?.length) {
+            const ids = planned.map((c) => c.id);
+            const planSales = await fetchAll<SaleLike>((a, b) => supabaseAdmin.from("sales").select("id, customer_id, payment_method, sale_date, sale_items(quantity, unit_price, unit_cost, quantity_precise, line_total_birr)").eq("payment_method", "credit").in("customer_id", ids).order("id").range(a, b));
+            const planPays = await fetchAll<{ customer_id: string; amount: number; paid_on: string }>((a, b) => supabaseAdmin.from("debt_payments").select("id, customer_id, amount, paid_on").in("customer_id", ids).order("id").range(a, b));
+            installments = creditDeadlineReminders(planned, customerBalances(ids, planSales, planPays, planned), today, planPays)
+              .filter((r) => r.kind === "installment")
+              .map((r) => ({ name: r.name, amount: r.amount, next: r.due, status: r.status }));
+          }
+          const items = [...recurringReminders(rules.filter((r) => r.user_id === owner), today), ...(credit ?? []).map((c) => ({ name: c.customer_name, amount: Number(c.balance), next: c.due_on, status: c.due_on < today ? "overdue" : "due" })), ...installments];
           if (!items.length) continue;
           const overdue = items.filter((i) => i.status === "overdue").length;
           for (const d of devices.filter((x) => x.owner_id === owner)) {

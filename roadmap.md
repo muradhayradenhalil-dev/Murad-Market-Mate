@@ -50,3 +50,7 @@
 
 - [x] Clean itemized customer statements without profit, with editable credit due dates
 - [x] Customer deadline notifications and fix ambiguous amount errors
+
+- [x] Credit aging brackets, near-limit alerts and installment repayment plans
+- [x] One-tap WhatsApp/SMS customer reminders that stop at zero balance
+- [x] Dashboard section customization, Edit with Lovable button, offline notice

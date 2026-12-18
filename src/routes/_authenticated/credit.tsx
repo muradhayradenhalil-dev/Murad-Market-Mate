@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, MessageSquare, Send, CreditCard, HandCoins, Phone, Trash2, TrendingUp, UserPlus, Wallet } from "lucide-react";
+import { ChevronDown, MessageCircle, MessageSquare, Send, CreditCard, HandCoins, Phone, Trash2, TrendingUp, UserPlus, Wallet } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { searchCustomers } from "@/lib/customer-search";
 import { toast } from "sonner";
@@ -30,7 +30,11 @@ import {
   type SaleWithItems,
 } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
-import { reminderMessage, smsLink, telegramLink } from "@/lib/reminders";
+import { reminderMessage, smsLink, telegramLink, whatsappLink } from "@/lib/reminders";
+import { AgingBadge, CreditAging } from "@/components/shop/CreditAging";
+import { InstallmentPlan } from "@/components/shop/InstallmentPlan";
+import { agingBucket } from "@/lib/finance";
+import { todayISO } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/credit")({
   head: () => ({
@@ -115,6 +119,7 @@ function CreditPage() {
       </section>
 
       <CreditDeadlines />
+      <CreditAging />
       {alerts.length > 0 ? <section role="status" className="mt-4 border-l-4 border-destructive bg-destructive/10 p-4"><h2 className="font-semibold">{t("creditAlerts")}</h2><ul className="mt-2 space-y-1 text-sm">{alerts.map(({ customer, b }) => <li key={customer.id}>{customer.name} · {t(creditLimitCheck(b.balance, customer.credit_limit).over ? "overLimit" : "atLimit")} · <Money value={b.balance} /></li>)}</ul></section> : null}
       <div className="mb-3 mt-6 flex items-center justify-between gap-2"><h2 className="text-lg font-bold">{t(showArchived ? "archivedCustomers" : "customers")}</h2><Button variant="outline" size="sm" aria-pressed={showArchived} onClick={() => setShowArchived((v) => !v)}>{t(showArchived ? "customers" : "archivedCustomers")}</Button></div>
       {rows.length > 0 ? <Input type="search" className="mb-3 bg-card" aria-label={t("searchCustomers")} placeholder={t("searchCustomers")} value={customerSearch} onChange={(e) => setCustomerSearch(e.target.value)} /> : null}
@@ -166,6 +171,8 @@ function CustomerRow({
   const owes = balance.balance > 0;
   const limitInfo = creditLimitCheck(balance.balance, customer.credit_limit);
   const debtItems = customerDebtItems(customer.id, sales, payments, customer);
+  const today = todayISO();
+  const oldest = debtItems.filter((i) => i.remaining > 0).map((i) => (i.date > today ? today : i.date)).sort()[0];
   const limitMut = useMutation({
     mutationFn: (v: number | null) => setCreditLimit(customer.id, v),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["customers"] }),
@@ -225,6 +232,7 @@ function CustomerRow({
           <p className="text-[11px] font-semibold text-muted-foreground">{owes ? t("owes") : t("paidUp")}</p>
           {customer.credit_due_on && <p className="text-[10px] text-muted-foreground">{t("duePrefix")} {customer.credit_due_on}</p>}
           <Money value={balance.balance} className={cn("font-display text-lg font-bold", owes && "text-loss")} />
+          {owes && oldest ? <p><AgingBadge bucket={agingBucket(oldest, today)} /></p> : null}
           {limitInfo.hasLimit ? (
             <p className={cn("text-[11px]", limitInfo.over ? "font-semibold text-loss" : "text-muted-foreground")}>
               {limitInfo.over ? t("overLimit") : t("limitLabel")} · <Money value={Number(customer.credit_limit)} />
@@ -257,16 +265,23 @@ function CustomerRow({
             <Button variant="outline" size="sm" onClick={editLimit}>
               <CreditCard /> {t("setLimit")}
             </Button>
-            {owes && customer.phone ? (
+            {owes && customer.phone && !customer.archived ? (
               <Button asChild variant="outline" size="sm">
-                <a href={smsLink(customer.phone, reminderMessage(customer.name, balance.balance))}>
+                <a href={whatsappLink(customer.phone, reminderMessage(customer.name, balance.balance, undefined, undefined, customer.credit_due_on))} target="_blank" rel="noreferrer">
+                  <MessageCircle /> {t("remindWhatsapp")}
+                </a>
+              </Button>
+            ) : null}
+            {owes && customer.phone && !customer.archived ? (
+              <Button asChild variant="outline" size="sm">
+                <a href={smsLink(customer.phone, reminderMessage(customer.name, balance.balance, undefined, undefined, customer.credit_due_on))}>
                   <MessageSquare /> {t("remindSms")}
                 </a>
               </Button>
             ) : null}
-            {owes ? (
+            {owes && !customer.archived ? (
               <Button asChild variant="outline" size="sm">
-                <a href={telegramLink(reminderMessage(customer.name, balance.balance))} target="_blank" rel="noreferrer">
+                <a href={telegramLink(reminderMessage(customer.name, balance.balance, undefined, undefined, customer.credit_due_on))} target="_blank" rel="noreferrer">
                   <Send /> {t("remindTelegram")}
                 </a>
               </Button>
@@ -275,6 +290,7 @@ function CustomerRow({
             <CustomerControls customer={customer} balance={balance.balance} />
           </div>
 
+          <InstallmentPlan customer={customer} balance={balance.balance} payments={payments} />
           <div className="mt-4">
             {!customer.archived && <QuickDebtForm customerId={customer.id} />}
             <p className="mt-2 text-xs text-muted-foreground">{t("debtPaymentOrder")}</p>

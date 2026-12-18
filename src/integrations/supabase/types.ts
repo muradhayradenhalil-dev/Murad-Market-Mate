@@ -143,6 +143,9 @@ export type Database = {
           credit_due_on: string | null
           credit_limit: number | null
           id: string
+          installment_amount: number | null
+          installment_frequency: string | null
+          installment_start: string | null
           name: string
           note: string | null
           phone: string | null
@@ -157,6 +160,9 @@ export type Database = {
           credit_due_on?: string | null
           credit_limit?: number | null
           id?: string
+          installment_amount?: number | null
+          installment_frequency?: string | null
+          installment_start?: string | null
           name: string
           note?: string | null
           phone?: string | null
@@ -170,6 +176,9 @@ export type Database = {
           credit_due_on?: string | null
           credit_limit?: number | null
           id?: string
+          installment_amount?: number | null
+          installment_frequency?: string | null
+          installment_start?: string | null
           name?: string
           note?: string | null
           phone?: string | null
@@ -957,6 +966,7 @@ export type Database = {
         Row: {
           address: string | null
           business_type: string
+          dashboard_hidden: string[]
           logo_path: string | null
           owner_id: string
           phone: string | null
@@ -969,6 +979,7 @@ export type Database = {
         Insert: {
           address?: string | null
           business_type?: string
+          dashboard_hidden?: string[]
           logo_path?: string | null
           owner_id?: string
           phone?: string | null
@@ -980,6 +991,7 @@ export type Database = {
         Update: {
           address?: string | null
           business_type?: string
+          dashboard_hidden?: string[]
           logo_path?: string | null
           owner_id?: string
           phone?: string | null
