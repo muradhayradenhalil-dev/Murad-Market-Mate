@@ -54,3 +54,8 @@
 - [x] Credit aging brackets, near-limit alerts and installment repayment plans
 - [x] One-tap WhatsApp/SMS customer reminders that stop at zero balance
 - [x] Dashboard section customization, Edit with Lovable button, offline notice
+
+- [x] AI advisor page (Google AI) and voice `business_review` advice from computed shop figures
+- [ ] Scan hub: one-tap switching between receipt scan, single/continuous barcode scan, quick sale, restock, expense and manual entry without losing the session
+- [ ] Camera and microphone permission prompts with in-app guidance when denied
+- [ ] Barcode/SKU lookup that offers to create unknown products; restock receipts update stock, purchase cost and supplier/expense records

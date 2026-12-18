@@ -1,6 +1,7 @@
 import process from "node:process";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { canUseAdvisor, loadAdvisorSnapshot } from "./advisor.server";
 import { EXPENSE_CATEGORIES, PAYMENT_METHODS, creditLimitCheck, customerBalances, itemsRevenue, lineTotal, saleFromAmount, unitPriceFromLineTotal } from "./finance";
 
 type Db = SupabaseClient<Database>;
@@ -78,6 +79,13 @@ export const shopToolDefinitions = [
     type: "function" as const,
     name: "today_overview",
     description: "Today's sales revenue, number of sales, expenses total and low-stock products.",
+    parameters: { type: "object", properties: {}, required: [], additionalProperties: false },
+    strict: true,
+  },
+  {
+    type: "function" as const,
+    name: "business_review",
+    description: "Read-only figures for advice and decisions: last 30 days profit and loss against the 30 days before, forecast, best sellers, what to restock, price suggestions and customer credit by age. Use when the owner asks how the shop is doing, for advice, or what to do next.",
     parameters: { type: "object", properties: {}, required: [], additionalProperties: false },
     strict: true,
   },
@@ -284,6 +292,13 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
         revenue_birr: itemsRevenue(items),
         expenses_birr: Math.round((expenses.data ?? []).reduce((t, e) => t + Number(e.amount), 0) * 100) / 100,
         low_stock: (low.data ?? []).filter((p) => Number(p.stock) <= Number(p.low_stock_alert)).slice(0, 10),
+      };
+    }
+    if (name === "business_review") {
+      if (!(await canUseAdvisor(db))) return { error: "Only the owner and managers can hear business advice." };
+      return {
+        figures: await loadAdvisorSnapshot(db),
+        hint: "Advice only; nothing is recorded. Say the two or three most useful points in short sentences, quoting these figures exactly. Never invent or recalculate numbers.",
       };
     }
     if (name === "propose_sale") {
