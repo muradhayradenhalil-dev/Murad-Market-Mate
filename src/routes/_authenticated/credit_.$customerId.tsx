@@ -12,7 +12,8 @@ import { SendStatementButton } from "@/components/shop/SendStatementButton";
 import { CustomerPromises } from "@/components/shop/CustomerPromises";
 import { RecordHistory } from "@/components/shop/RecordHistory";
 import { ReliabilityBadge, ReliabilityPicker } from "@/components/shop/ReliabilityBadge";
-import { smsMessage } from "@/lib/customer-messages";
+import { DEFAULT_SHOP_NAME, smsMessage } from "@/lib/customer-messages";
+import { LedgerExcelButton } from "@/components/shop/LedgerExcelButton";
 import { smsLink } from "@/lib/reminders";
 import { Button } from "@/components/ui/button";
 import { PaymentDialog } from "@/components/shop/PaymentDialog";
@@ -157,6 +158,12 @@ function CustomerPage() {
           sales={mySales}
           paid={b.paid}
           balance={b.balance}
+        />
+        <LedgerExcelButton
+          shopName={shop.data?.profile?.message_shop_name?.trim() || DEFAULT_SHOP_NAME}
+          customerName={customer.name}
+          phone={customer.phone}
+          ledger={ledger}
         />
         <Button size="sm" onClick={() => setPaying(true)}>
           {t("recordPayment")}

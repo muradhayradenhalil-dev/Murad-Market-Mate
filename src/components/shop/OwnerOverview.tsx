@@ -20,7 +20,9 @@ export function OwnerOverview({
   byMethod,
   outstanding,
   debtors,
+  creditLoading,
 }: {
+  creditLoading: boolean;
   loading: boolean;
   revenue: number;
   grossProfit: number;
@@ -82,10 +84,12 @@ export function OwnerOverview({
       <div className="rounded-2xl border bg-card p-4 shadow-soft">
         <p className="text-sm font-semibold text-muted-foreground">{t("totalOutstandingCredit")}</p>
         <p className="num mt-1 font-display text-4xl font-bold text-loss" data-testid="owner-outstanding">
-          {formatMoney(outstanding, lang)}
+          {creditLoading ? "…" : formatMoney(outstanding, lang)}
         </p>
         <h3 className="mt-4 text-sm font-bold">{t("highestBalances")}</h3>
-        {debtors.length === 0 ? (
+        {creditLoading ? (
+          <p className="mt-2 text-sm text-muted-foreground">{t("loading")}</p>
+        ) : debtors.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">{t("noOutstandingCredit")}</p>
         ) : (
           <ol className="mt-2 divide-y" data-testid="owner-debtors">

@@ -79,11 +79,14 @@ function Dashboard() {
     [daySales, expenses.data, payments.data, day],
   );
 
+  const creditLoading = customers.isLoading || creditSales.isLoading || allPayments.isLoading;
   const debtors = useMemo(() => {
+    // Partly loaded records would show wrong balances for a moment.
+    if (creditLoading) return [];
     const ids = (customers.data ?? []).map((c) => c.id);
     const b = customerBalances(ids, creditSales.data ?? [], allPayments.data ?? [], customers.data ?? []);
     return highestBalances(customers.data ?? [], b);
-  }, [customers.data, creditSales.data, allPayments.data]);
+  }, [customers.data, creditSales.data, allPayments.data, creditLoading]);
   const outstanding = useMemo(() => debtors.reduce((s, c) => s + c.balance, 0), [debtors]);
 
   const chart = useMemo(() => {
@@ -127,6 +130,7 @@ function Dashboard() {
           byMethod={summary.byMethod}
           outstanding={outstanding}
           debtors={debtors}
+          creditLoading={creditLoading}
         />
       ) : null}
       {role === "owner" ? <DashboardCustomize /> : null}

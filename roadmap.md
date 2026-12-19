@@ -80,3 +80,9 @@
 ## Prompt 4 (owner dashboard and profit)
 - [x] Owner-only overview: day's sales, gross profit, payment split, total outstanding credit, customers by highest balance
 - [x] Owner-only profit from each customer, in total and per item, on the customer page
+
+## Prompt 5 extras
+- [x] Excel export of any customer ledger (selling prices, payments, running balance; no cost or profit)
+- [x] Automatic daily backup: provided by Lovable Cloud (daily, database only); manual download stays in Settings
+- [ ] Payment proof photo on a payment — waits on the owner asking for it
+- [ ] Offline sales with automatic sync — waits on the owner asking for it
