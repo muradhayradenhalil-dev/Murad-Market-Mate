@@ -76,3 +76,7 @@
 - [x] Payment promises with reminders and missed list on dashboard
 - [x] Recorder stamp on payments and change history for edits/deletes
 - [x] Cross off paid items: pay against total or chosen items
+
+## Prompt 4 (owner dashboard and profit)
+- [x] Owner-only overview: day's sales, gross profit, payment split, total outstanding credit, customers by highest balance
+- [x] Owner-only profit from each customer, in total and per item, on the customer page

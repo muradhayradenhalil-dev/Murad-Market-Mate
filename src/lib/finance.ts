@@ -983,3 +983,25 @@ export function weeklyCreditSummary(
 function isoAddDays(iso: string, days: number) {
   return new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
 }
+
+/** Customers who still owe money, highest balance first; ties keep name order. */
+export function highestBalances(
+  customers: { id: string; name: string; archived?: boolean | null }[],
+  balances: Record<string, { balance: number } | undefined>,
+) {
+  return customers
+    .map((c) => ({ id: c.id, name: c.name, balance: balances[c.id]?.balance ?? 0 }))
+    .filter((c) => c.balance > 0)
+    .sort((a, z) => z.balance - a.balance || a.name.localeCompare(z.name));
+}
+
+/** Owner-only: what one customer's sales earned, in total and per item (most profitable first). */
+export function customerProfit(lines: OwnerSalesLineLike[], customerId: string) {
+  const totals = ownerSalesTotals(lines.filter((l) => l.customer_id === customerId));
+  return {
+    revenue: totals.revenue,
+    cost: totals.cost,
+    profit: totals.profit,
+    items: [...totals.byItem].sort((a, z) => z.profit - a.profit || a.name.localeCompare(z.name)),
+  };
+}

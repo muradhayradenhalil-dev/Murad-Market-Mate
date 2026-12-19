@@ -15,7 +15,8 @@ import { NewSaleDialog } from "@/components/shop/NewSaleDialog";
 import { SaleCard } from "@/components/shop/SaleCard";
 import { StatCard } from "@/components/shop/StatCard";
 import { Button } from "@/components/ui/button";
-import { customerBalances, PAYMENT_METHODS, shopOverview, summarize } from "@/lib/finance";
+import { customerBalances, highestBalances, PAYMENT_METHODS, shopOverview, summarize } from "@/lib/finance";
+import { OwnerOverview } from "@/components/shop/OwnerOverview";
 import { addDays, formatDate, formatMoney, todayISO } from "@/lib/format";
 import { RecurringPayments } from "@/components/shop/RecurringPayments";
 import { PushAlertsButton } from "@/components/shop/PushAlertsButton";
@@ -78,11 +79,12 @@ function Dashboard() {
     [daySales, expenses.data, payments.data, day],
   );
 
-  const outstanding = useMemo(() => {
+  const debtors = useMemo(() => {
     const ids = (customers.data ?? []).map((c) => c.id);
     const b = customerBalances(ids, creditSales.data ?? [], allPayments.data ?? [], customers.data ?? []);
-    return Object.values(b).reduce((s, r) => s + Math.max(0, r.balance), 0);
+    return highestBalances(customers.data ?? [], b);
   }, [customers.data, creditSales.data, allPayments.data]);
+  const outstanding = useMemo(() => debtors.reduce((s, c) => s + c.balance, 0), [debtors]);
 
   const chart = useMemo(() => {
     return Array.from({ length: 7 }, (_, i) => {
@@ -116,6 +118,17 @@ function Dashboard() {
         <DateNav value={day} onChange={setDay} />
       </div>
 
+      {role === "owner" ? (
+        <OwnerOverview
+          loading={loading}
+          revenue={summary.revenue}
+          grossProfit={summary.grossProfit}
+          salesCount={summary.salesCount}
+          byMethod={summary.byMethod}
+          outstanding={outstanding}
+          debtors={debtors}
+        />
+      ) : null}
       {role === "owner" ? <DashboardCustomize /> : null}
       <PushAlertsButton />
       <RecurringPayments />

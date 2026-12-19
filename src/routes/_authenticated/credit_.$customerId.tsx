@@ -7,6 +7,7 @@ import { InstallmentPlan } from "@/components/shop/InstallmentPlan";
 import { AgingBadge } from "@/components/shop/CreditAging";
 import { agingBucket } from "@/lib/finance";
 import { todayISO } from "@/lib/format";
+import { CustomerProfit } from "@/components/shop/CustomerProfit";
 import { SendStatementButton } from "@/components/shop/SendStatementButton";
 import { CustomerPromises } from "@/components/shop/CustomerPromises";
 import { RecordHistory } from "@/components/shop/RecordHistory";
@@ -189,6 +190,7 @@ function CustomerPage() {
           <AgingBadge bucket={agingBucket(oldest, today)} />
         </p>
       ) : null}
+      <CustomerProfit customerId={customerId} />
       <details
         className="rounded-lg border border-ledger-line bg-ledger-paper"
         onToggle={(e) => setManaging(e.currentTarget.open)}
