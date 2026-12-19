@@ -240,7 +240,7 @@ function AccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (name.trim()) save.mutate(); }}>
           <div className="space-y-1.5">
             <Label htmlFor="a-name">{t("accountName")}</Label>
-            <Input id="a-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="CBE, Awash, Telebirr…" required />
+            <Input id="a-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("accountNameHint")} required />
           </div>
           <div className="space-y-2">
             <Label>{t("accountKind")}</Label>

@@ -1,3 +1,4 @@
+import { claimMicrophone, releaseMicrophone } from "@/lib/microphone-session";
 import { mediaProblem } from "@/lib/device-permissions";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -21,6 +22,7 @@ type LiveState = {
 const initialState: LiveState = { status: "idle", error: null, hasConnected: false, finalized: null, muted: false, playbackBlocked: false };
 
 export function useLiveVoice(options: { url?: string; startPayload?: Record<string, string>; onEvent?: (event: LiveEvent) => void | Promise<void> } = {}) {
+  const microphoneOwner = useRef(Symbol("live"));
   const audioRef = useRef<HTMLAudioElement>(null);
   const controller = useRef<ReturnType<typeof createLiveVoice> | null>(null);
   const mounted = useRef(false);
@@ -29,7 +31,7 @@ export function useLiveVoice(options: { url?: string; startPayload?: Record<stri
   useEffect(() => { latest.current = options; });
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; const voice = controller.current; controller.current = null; voice?.stop(); };
+    return () => { mounted.current = false; const voice = controller.current; controller.current = null; voice?.stop(); releaseMicrophone(microphoneOwner.current); };
   }, []);
 
   const start = useCallback(() => {
@@ -40,6 +42,7 @@ export function useLiveVoice(options: { url?: string; startPayload?: Record<stri
       if (endpoint.protocol === "https:") endpoint.protocol = "wss:";
       if (endpoint.protocol === "http:") endpoint.protocol = "ws:";
     } catch { setCall((p) => ({ ...p, error: "Invalid voice connection URL." })); return; }
+    if (!claimMicrophone(microphoneOwner.current)) { setCall((p) => ({ ...p, error: "mic:busy" })); return; }
     const voice = createLiveVoice({
       url: endpoint.href,
       startPayload: latest.current.startPayload ?? {},
@@ -47,7 +50,7 @@ export function useLiveVoice(options: { url?: string; startPayload?: Record<stri
         if (!mounted.current || controller.current !== voice) return;
         if (event.type === "app.connected") setCall((p) => ({ ...p, status: "connected", hasConnected: true }));
         else if (event.type === "app.stopping") setCall((p) => ({ ...p, status: "stopping", playbackBlocked: false }));
-        else if (event.type === "app.closed") { controller.current = null; setCall((p) => ({ ...p, status: "closed", muted: false, playbackBlocked: false })); }
+        else if (event.type === "app.closed") { releaseMicrophone(microphoneOwner.current); controller.current = null; setCall((p) => ({ ...p, status: "closed", muted: false, playbackBlocked: false })); }
         else if (event.type === "app.playback.blocked" || event.type === "app.playback.resumed") setCall((p) => ({ ...p, playbackBlocked: event.type === "app.playback.blocked" }));
         else if (["app.error", "error"].includes(event.type)) setCall((p) => ({ ...p, error: event.error?.message ?? "Voice request failed." }));
         try { void Promise.resolve(latest.current.onEvent?.(event)).catch(() => console.error("Live UI event handler failed")); }

@@ -723,3 +723,12 @@ export function installmentPlan(
   const overdue = round2(rows.filter((r) => r.status === "overdue").reduce((s, r) => s + r.amount, 0));
   return { amount, frequency, rows, overdue, unscheduled: left };
 }
+
+/** Receipt money comes from the printed line total; pack sizes are never guessed. */
+export function receiptBreakdown(input: { packs: number | null; unitsPerPack: number | null; quantity: number; lineTotal: number | null; unitCost: number | null }) {
+  const valid = (n: number | null): n is number => n != null && Number.isFinite(n) && n > 0;
+  const quantity = valid(input.packs) && valid(input.unitsPerPack) ? input.packs * input.unitsPerPack : input.quantity;
+  const total = input.lineTotal != null && Number.isFinite(input.lineTotal) && input.lineTotal >= 0 ? input.lineTotal : null;
+  const unitCost = quantity > 0 && total != null ? total / quantity : input.unitCost;
+  return { quantity, unitCost, packCost: total != null && valid(input.packs) ? total / input.packs : null, needsPackSize: valid(input.packs) && !valid(input.unitsPerPack) };
+}

@@ -25,3 +25,22 @@ export const askAdvisor = createServerFn({ method: "POST" })
       return { answer: "", error: e instanceof AdvisorQuotaError ? "quota" : "failed" };
     }
   });
+
+export const transcribeAdvisor = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({
+    audio: z.string().min(1400).max(2_800_000).regex(/^[A-Za-z0-9+/]+={0,2}$/),
+    mimeType: z.enum(["audio/webm", "audio/mp4", "audio/ogg"]),
+    lang: z.enum(["en", "am"]),
+  }).parse(d))
+  .handler(async ({ data, context }): Promise<AdvisorReply> => {
+    if (!(await canUseAdvisor(context.supabase))) return { answer: "", error: "not_allowed" };
+    try {
+      const { transcribeAdvisorAudio } = await import("./advisor.server");
+      const answer = await transcribeAdvisorAudio(data.audio, data.mimeType, data.lang);
+      return answer ? { answer } : { answer: "", error: "failed" };
+    } catch (e) {
+      const status = e && typeof e === "object" && "status" in e ? e.status : null;
+      return { answer: "", error: status === 429 ? "quota" : "failed" };
+    }
+  });

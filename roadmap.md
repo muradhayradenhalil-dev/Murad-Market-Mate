@@ -59,3 +59,7 @@
 - [x] Scan page: one-tap switching between quick sale, restock, receipt scan and expense; single/continuous barcode scan or typed entry; lists kept across switches and reloads
 - [x] Camera and microphone guidance when blocked, missing or busy, with Try again
 - [x] Unknown barcode or name offers to create the product; scanned sales deduct stock and restocks add stock with purchase cost
+
+- [ ] Voice input beside the advisor prompt, isolated from live sales voice
+- [ ] Bilingual receipt breakdown and remaining untranslated screens
+- [ ] Verified carton-to-unit quantity/cost breakdown with editable pack fields
