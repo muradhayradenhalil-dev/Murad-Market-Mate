@@ -1,8 +1,9 @@
 import { BusinessTypeSection } from "@/components/shop/BusinessTypeSection";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, RefreshCw, Save, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Download, ImageUp, RefreshCw, Save, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { buildBackupZip, restorePhotosFromBackup } from "@/lib/shop-backup";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
 import { MessageTemplatesSection } from "@/components/shop/MessageTemplatesSection";
@@ -15,7 +16,6 @@ import { useI18n } from "@/lib/i18n";
 import {
   customersQuery,
   deleteRow,
-  exportAllData,
   updateCustomer,
   type Customer,
 } from "@/lib/shop-data";
@@ -41,16 +41,32 @@ function SettingsPage() {
   const { data: customers = [], isLoading } = useQuery(customersQuery());
 
   const backup = useMutation({
-    mutationFn: exportAllData,
-    onSuccess: (data) => {
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    mutationFn: buildBackupZip,
+    onSuccess: ({ blob, photos, missing }) => {
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `murad-shop-backup-${todayISO()}.json`;
+      a.href = url;
+      a.download = `murad-shop-backup-${todayISO()}.zip`;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(a.href);
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      toast.success(t("backupDone").replace("{n}", String(photos)));
+      if (missing > 0) toast.warning(t("backupPhotosMissing").replace("{n}", String(missing)));
     },
     onError: () => toast.error(t("somethingWrong")),
+  });
+  const restoreInput = useRef<HTMLInputElement>(null);
+  const restore = useMutation({
+    mutationFn: restorePhotosFromBackup,
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ["debt_payments"] });
+      if (r.found === 0) toast.info(t("restoreNone"));
+      else toast.success(t("restoreDone").replace("{n}", String(r.restored)).replace("{m}", String(r.alreadyThere)));
+      if (r.noPayment + r.keptCurrent > 0) toast.info(t("restoreSkipped").replace("{n}", String(r.noPayment + r.keptCurrent)));
+      if (r.failed > 0) toast.error(t("restoreFailed").replace("{n}", String(r.failed)));
+    },
+    onError: (e) => toast.error(t(e instanceof Error && e.message === "not_a_backup" ? "notABackup" : "somethingWrong")),
   });
 
   return (
@@ -78,6 +94,25 @@ function SettingsPage() {
             >
               <RefreshCw /> {t("refreshData")}
             </Button>
+          </div>
+          <div className="mt-4 border-t pt-3">
+            <input
+              ref={restoreInput}
+              type="file"
+              accept=".zip,application/zip"
+              className="sr-only"
+              tabIndex={-1}
+              aria-label={t("restorePhotos")}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) restore.mutate(file);
+              }}
+            />
+            <Button variant="outline" disabled={restore.isPending} onClick={() => restoreInput.current?.click()}>
+              <ImageUp /> {restore.isPending ? t("loading") : t("restorePhotos")}
+            </Button>
+            <p className="mt-1 text-xs text-muted-foreground">{t("restorePhotosHint")}</p>
           </div>
         </div>
       </section>

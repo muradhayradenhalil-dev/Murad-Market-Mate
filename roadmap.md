@@ -86,3 +86,4 @@
 - [x] Automatic daily backup: provided by Lovable Cloud (daily, database only); manual download stays in Settings
 - [x] Receipt photo on bank and Telebirr customer payments (private, viewable from the ledger)
 - [ ] Offline sales with automatic sync — waits on the owner asking for it
+- [x] Receipt photos included in the backup file, with photo restore from that file in Settings
