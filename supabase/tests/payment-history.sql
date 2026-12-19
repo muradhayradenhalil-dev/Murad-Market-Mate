@@ -29,6 +29,14 @@ BEGIN
   IF NOT ok THEN RAISE EXCEPTION 'FAIL: chosen items exceed payment'; END IF;
   IF (SELECT count(*) FROM debt_payments WHERE customer_id = cust) <> 1 THEN RAISE EXCEPTION 'FAIL: rejected payment was kept'; END IF;
 
+  -- Writing straight to the table is held to the same rules.
+  ok := false;
+  BEGIN INSERT INTO payment_allocations (payment_id, sale_item_id, amount) VALUES (pid, i1, 600); EXCEPTION WHEN OTHERS THEN ok := true; END;
+  IF NOT ok THEN RAISE EXCEPTION 'FAIL: direct allocation beyond the payment'; END IF;
+  ok := false;
+  BEGIN UPDATE payment_allocations SET amount = 2400 WHERE payment_id = pid; EXCEPTION WHEN OTHERS THEN ok := true; END;
+  IF NOT ok THEN RAISE EXCEPTION 'FAIL: allocation raised beyond the item price'; END IF;
+
   PERFORM update_credit_debt_item(i1, 'ስኳር', 450);
   SELECT old_row INTO j FROM record_history WHERE record_id = i1 AND action = 'edited';
   IF j IS NULL OR (j->>'unit_price')::numeric <> 500 OR j ? 'unit_cost' THEN RAISE EXCEPTION 'FAIL: item edit history %', j; END IF;

@@ -21,15 +21,16 @@ export async function canUseAdvisor(db: Db) {
 /** Loads complete (paged) records as the signed-in caller, so shop access rules apply. */
 export async function loadAdvisorSnapshot(db: Db, today = advisorToday()): Promise<AdvisorSnapshot> {
   const from = addDays(today, -59);
-  const [sales, expenses, products, customers, creditSales, payments] = await Promise.all([
+  const [sales, expenses, products, customers, creditSales, payments, allocations] = await Promise.all([
     fetchAll<AdvisorInput["sales"][number]>((a, b) => db.from("sales").select(SALE).gte("sale_date", from).lte("sale_date", today).order("sale_date").order("id").range(a, b)),
     fetchAll<AdvisorInput["expenses"][number]>((a, b) => db.from("expenses").select("amount, expense_date, category").gte("expense_date", from).lte("expense_date", today).order("expense_date").order("id").range(a, b)),
     fetchAll<AdvisorInput["products"][number]>((a, b) => db.from("products").select("id, name, unit, unit_price, unit_cost, stock, low_stock_alert").order("name").order("id").range(a, b)),
     fetchAll<AdvisorInput["customers"][number]>((a, b) => db.from("customers").select("id, name, archived, balance_adjustment, balance_adjusted_on").order("name").order("id").range(a, b)),
     fetchAll<AdvisorInput["creditSales"][number]>((a, b) => db.from("sales").select(SALE).eq("payment_method", "credit").order("sale_date").order("id").range(a, b)),
     fetchAll<AdvisorInput["payments"][number]>((a, b) => db.from("debt_payments").select("id, created_at, customer_id, amount, paid_on").order("paid_on").order("id").range(a, b)),
+    fetchAll<{ payment_id: string; sale_item_id: string; amount: number }>((a, b) => db.from("payment_allocations").select("payment_id, sale_item_id, amount").order("id").range(a, b)),
   ]);
-  return buildAdvisorSnapshot({ sales, expenses, products, customers, creditSales, payments }, today);
+  return buildAdvisorSnapshot({ sales, expenses, products, customers, creditSales, payments, allocations }, today);
 }
 
 const ADVISOR_MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"] as const;

@@ -267,6 +267,13 @@
       "when": 1797712944545,
       "tag": "0037_lock_record_history_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797713214339,
+      "tag": "0038_guard_payment_allocations",
+      "breakpoints": true
     }
   ]
 }

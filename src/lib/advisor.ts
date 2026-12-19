@@ -15,6 +15,8 @@ export type AdvisorInput = {
   customers: Parameters<typeof creditAgingReport>[0];
   creditSales: DebtSaleLike[];
   payments: DebtPaymentLike[];
+  /** Payments applied to chosen items, so debt age matches the dashboard. */
+  allocations?: Parameters<typeof creditAgingReport>[4];
 };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -58,7 +60,7 @@ export function buildAdvisorSnapshot(input: AdvisorInput, today: string) {
     .sort((a, b) => (a.status === b.status ? a.name.localeCompare(b.name) : a.status === "out" ? -1 : 1));
   const unsold = input.products.filter((p) => Number(p.stock) > 0 && !sold.has(p.id));
 
-  const aging = creditAgingReport(input.customers, input.creditSales, input.payments, today);
+  const aging = creditAgingReport(input.customers, input.creditSales, input.payments, today, input.allocations ?? []);
 
   return {
     today,

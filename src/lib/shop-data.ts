@@ -230,6 +230,8 @@ const BACKUP_TABLES = [
   "sales",
   "sale_items",
   "debt_payments",
+  "payment_allocations",
+  "payment_promises",
   "expenses",
   "products",
   "stock_movements",
