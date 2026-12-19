@@ -1,5 +1,6 @@
 import { CreditDeadlines } from "@/components/shop/CreditDeadlines";
 import { CreditAging } from "@/components/shop/CreditAging";
+import { CreditFollowUp } from "@/components/shop/CreditFollowUp";
 import { DashboardCustomize, useHiddenSections } from "@/components/shop/DashboardCustomize";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -119,6 +120,7 @@ function Dashboard() {
       <PushAlertsButton />
       <RecurringPayments />
       {show("creditDeadlines") && <CreditDeadlines />}
+      {role === "owner" ? <CreditFollowUp /> : null}
       {show("creditAging") && <CreditAging />}
       {show("cashFlow") && <><h2 className="mb-3 mt-4 text-lg font-bold">{t("cashFlowSummary")}</h2>
       <section className="grid gap-4 lg:grid-cols-3">

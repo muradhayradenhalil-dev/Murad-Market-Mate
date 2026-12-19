@@ -16,7 +16,7 @@ import { PaymentDialog } from "@/components/shop/PaymentDialog";
 import { StatCard } from "@/components/shop/StatCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { creditLimitCheck, customerBalances, customerDebtItems, itemsRevenue, type CustomerBalance } from "@/lib/finance";
+import { creditLimitCheck, customerBalances, customerDebtItems, itemsRevenue, reliabilityByCustomer, type CustomerBalance, type ReliabilityTag } from "@/lib/finance";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -27,8 +27,8 @@ import {
   paymentsQuery,
   type Customer,
   type DebtPayment,
-  type SaleWithItems,
-} from "@/lib/shop-data";
+  type SaleWithItems, allocationsQuery, type PaymentAllocation } from "@/lib/shop-data";
+import { ReliabilityBadge } from "@/components/shop/ReliabilityBadge";
 import { cn } from "@/lib/utils";
 import { reminderMessage, smsLink, telegramLink, whatsappLink } from "@/lib/reminders";
 import { AgingBadge, CreditAging } from "@/components/shop/CreditAging";
@@ -55,6 +55,8 @@ function CreditPage() {
   const customers = useQuery(customersQuery());
   const sales = useQuery(creditSalesQuery());
   const payments = useQuery(paymentsQuery());
+  const allocations = useQuery(allocationsQuery());
+  const tags = useMemo(() => reliabilityByCustomer(customers.data ?? [], sales.data ?? [], payments.data ?? [], todayISO()), [customers.data, sales.data, payments.data]);
   const [addOpen, setAddOpen] = useState(false);
   const [paying, setPaying] = useState<{ customer: Customer; balance: number } | null>(null);
 
@@ -134,6 +136,8 @@ function CreditPage() {
               key={customer.id}
               customer={customer}
               balance={b}
+              tag={tags[customer.id]?.tag ?? "regular"}
+              allocations={allocations.data ?? []}
               sales={(sales.data ?? []).filter((s) => s.customer_id === customer.id)}
               payments={(payments.data ?? []).filter((p) => p.customer_id === customer.id)}
               onPay={() => setPaying({ customer, balance: b.balance })}
@@ -147,6 +151,7 @@ function CreditPage() {
         customer={paying?.customer ?? null}
         balance={paying?.balance ?? 0}
         onOpenChange={(o) => !o && setPaying(null)}
+        items={paying ? customerDebtItems(paying.customer.id, sales.data ?? [], payments.data ?? [], paying.customer, allocations.data ?? []) : []}
       />
     </div>
   );
@@ -155,10 +160,14 @@ function CreditPage() {
 function CustomerRow({
   customer,
   balance,
+  tag,
+  allocations,
   sales,
   payments,
   onPay,
 }: {
+  tag: ReliabilityTag;
+  allocations: PaymentAllocation[];
   customer: Customer;
   balance: CustomerBalance;
   sales: SaleWithItems[];
@@ -170,7 +179,7 @@ function CustomerRow({
   const [open, setOpen] = useState(false);
   const owes = balance.balance > 0;
   const limitInfo = creditLimitCheck(balance.balance, customer.credit_limit);
-  const debtItems = customerDebtItems(customer.id, sales, payments, customer);
+  const debtItems = customerDebtItems(customer.id, sales, payments, customer, allocations);
   const today = todayISO();
   const oldest = debtItems.filter((i) => i.remaining > 0).map((i) => (i.date > today ? today : i.date)).sort()[0];
   const limitMut = useMutation({
@@ -219,6 +228,7 @@ function CustomerRow({
           </span>
           <span className="min-w-0">
             <span className="block truncate font-semibold">{customer.name}</span>
+            <ReliabilityBadge tag={tag} />
             <span className="block text-[10px] text-muted-foreground">#{customer.id.slice(0, 8)}{customer.archived ? ` · ${t("archivedCustomer")}` : ""}</span>
             {customer.phone ? (
               <span className="flex items-center gap-1 text-xs text-muted-foreground">

@@ -3,7 +3,7 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 import { recurringReminders } from "@/lib/recurring-reminders";
 import { fetchAll } from "@/lib/pagination";
 import { creditDeadlineReminders } from "@/lib/customer-statements";
-import { customerBalances, type SaleLike } from "@/lib/finance";
+import { customerBalances, promisesToFollow, type SaleLike } from "@/lib/finance";
 import type { Database } from "@/integrations/supabase/types";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/firebase_messaging";
@@ -43,7 +43,16 @@ export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
               .filter((r) => r.kind === "installment")
               .map((r) => ({ name: r.name, amount: r.amount, next: r.due, status: r.status }));
           }
-          const items = [...recurringReminders(rules.filter((r) => r.user_id === owner), today), ...(credit ?? []).map((c) => ({ name: c.customer_name, amount: Number(c.balance), next: c.due_on, status: c.due_on < today ? "overdue" : "due" })), ...installments];
+          // Promises to pay that fall due today and are not yet covered by payments.
+          const { data: duePromises, error: promiseError } = await supabaseAdmin.from("payment_promises").select("id, customer_id, amount, promised_on, made_on, customers(name)").eq("user_id", owner).eq("promised_on", today);
+          if (promiseError) throw promiseError;
+          let promised: { name: string; amount: number; next: string; status: string }[] = [];
+          if (duePromises?.length) {
+            const { data: promisePays, error: payError } = await supabaseAdmin.from("debt_payments").select("customer_id, amount, paid_on").in("customer_id", [...new Set(duePromises.map((p) => p.customer_id))]).gte("paid_on", duePromises.map((p) => p.made_on).sort()[0] ?? today);
+            if (payError) throw payError;
+            promised = promisesToFollow(duePromises, promisePays ?? [], today).dueToday.map((r) => ({ name: `${r.promise.customers?.name ?? ""} (ቃል)`, amount: Number(r.promise.amount), next: today, status: "due" }));
+          }
+          const items = [...promised, ...recurringReminders(rules.filter((r) => r.user_id === owner), today), ...(credit ?? []).map((c) => ({ name: c.customer_name, amount: Number(c.balance), next: c.due_on, status: c.due_on < today ? "overdue" : "due" })), ...installments];
           if (!items.length) continue;
           const overdue = items.filter((i) => i.status === "overdue").length;
           for (const d of devices.filter((x) => x.owner_id === owner)) {

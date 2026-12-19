@@ -10,7 +10,8 @@ import { Label } from "@/components/ui/label";
 import { itemsCost, itemsRevenue, lineTotal, saleFromAmount, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { createCustomer, createSale, creditSalesQuery, customersQuery, paymentsQuery, type Product } from "@/lib/shop-data";
-import { creditLimitCheck, customerBalances } from "@/lib/finance";
+import { creditLimitCheck, customerBalances, customerReliability } from "@/lib/finance";
+import { todayISO as shopToday } from "@/lib/format";
 import { formatMoney } from "@/lib/format";
 import { AccountPicker } from "./AccountPicker";
 import { MethodPicker } from "./MethodBadge";
@@ -205,6 +206,19 @@ export function NewSaleDialog({
                   </div>
                 </div>;
               })() : null}
+              {(() => {
+                const c = customers.find((x) => x.id === customerId);
+                if (!c || customerReliability(c.id, creditSales, allPayments, shopToday(), c.reliability_override).tag !== "slow") return null;
+                const bal = customerBalances([c.id], creditSales, allPayments, customers)[c.id]?.balance ?? 0;
+                return (
+                  <p role="alert" data-testid="slow-warning" className="rounded-lg border-2 border-destructive bg-destructive/10 p-2.5 text-sm font-semibold text-destructive">
+                    {t("slowCustomerWarning")}
+                    <span className="mt-1 block font-normal text-foreground">
+                      {t("balance")}: <Money value={bal} /> · {t("limitLabel")}: {Number(c.credit_limit) > 0 ? <Money value={Number(c.credit_limit)} /> : t("noLimitSet")}
+                    </span>
+                  </p>
+                );
+              })()}
               <Input
                 placeholder={t("orNewCustomer")}
                 value={newCustomer}

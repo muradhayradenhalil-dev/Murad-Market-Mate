@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
-import { RECEIVE_METHODS, type ReceiveMethod } from "@/lib/finance";
+import { RECEIVE_METHODS, type CustomerDebtItem, type ReceiveMethod } from "@/lib/finance";
+import { recordDebtPayment } from "@/lib/shop-data";
+import { Money } from "./Money";
 import { formatMoney, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { AccountPicker } from "./AccountPicker";
@@ -15,10 +16,13 @@ import { MethodPicker } from "./MethodBadge";
 export function PaymentDialog({
   customer,
   balance,
+  items = [],
   onOpenChange,
 }: {
   customer: { id: string; name: string } | null;
   balance: number;
+  /** The customer's debt items; unpaid ones can be ticked to cross them off. */
+  items?: CustomerDebtItem[];
   onOpenChange: (o: boolean) => void;
 }) {
   const { t, lang } = useI18n();
@@ -28,6 +32,29 @@ export function PaymentDialog({
   const [date, setDate] = useState(todayISO());
   const [note, setNote] = useState("");
   const [accountId, setAccountId] = useState("");
+  const [mode, setMode] = useState<"total" | "items">("total");
+  const [picked, setPicked] = useState<string[]>([]);
+  const open = items.filter((i) => i.remaining > 0 && i.saleId !== "balance-correction");
+  const pickedSum = Math.round(open.filter((i) => picked.includes(i.itemId)).reduce((s, i) => s + i.remaining, 0) * 100) / 100;
+  function toggle(id: string) {
+    const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
+    setPicked(next);
+    const sum = Math.round(open.filter((i) => next.includes(i.itemId)).reduce((s, i) => s + i.remaining, 0) * 100) / 100;
+    setAmount(sum > 0 ? String(sum) : "");
+  }
+  /** Ticked items, oldest first, each paid as far as the amount reaches. */
+  function allocationsFor(value: number) {
+    if (mode !== "items") return [];
+    let left = value;
+    const out: { item_id: string; amount: number }[] = [];
+    for (const i of open) {
+      if (!picked.includes(i.itemId) || left <= 0.004) continue;
+      const part = Math.round(Math.min(left, i.remaining) * 100) / 100;
+      out.push({ item_id: i.itemId, amount: part });
+      left = Math.round((left - part) * 100) / 100;
+    }
+    return out;
+  }
 
   useEffect(() => {
     if (customer) {
@@ -36,6 +63,8 @@ export function PaymentDialog({
       setDate(todayISO());
       setNote("");
       setAccountId("");
+      setMode("total");
+      setPicked([]);
     }
   }, [customer, balance]);
 
@@ -43,15 +72,16 @@ export function PaymentDialog({
     mutationFn: async () => {
       const value = Number(amount);
       if (!customer || !(value > 0)) throw new Error(t("amountRequired"));
-      const { error } = await supabase.from("debt_payments").insert({
+      if (mode === "items" && picked.length === 0) throw new Error(t("payChooseHint"));
+      await recordDebtPayment({
         customer_id: customer.id,
         amount: value,
         method,
         paid_on: date,
         note: note.trim() || null,
         account_id: method === "telebirr" || method === "bank" ? accountId || null : null,
+        allocations: allocationsFor(value),
       });
-      if (error) throw error;
     },
     onSuccess: () => {
       toast.success(t("paymentSaved"));
@@ -77,6 +107,50 @@ export function PaymentDialog({
             save.mutate();
           }}
         >
+          {open.length > 0 ? (
+            <div className="space-y-2">
+              <div role="radiogroup" aria-label={t("recordPayment")} className="grid grid-cols-2 gap-2">
+                {(["total", "items"] as const).map((m) => (
+                  <Button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === m}
+                    variant={mode === m ? "default" : "outline"}
+                    onClick={() => {
+                      setMode(m);
+                      setPicked([]);
+                      setAmount(m === "total" && balance > 0 ? String(balance) : "");
+                    }}
+                  >
+                    {t(m === "total" ? "payAgainstTotal" : "payChooseItems")}
+                  </Button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">{t(mode === "total" ? "payOldestHint" : "payChooseHint")}</p>
+              {mode === "items" ? (
+                <ul className="max-h-56 space-y-1 overflow-y-auto rounded-lg border bg-card p-2">
+                  {open.map((i) => (
+                    <li key={i.itemId}>
+                      <label className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1 py-1.5 text-sm has-[:checked]:bg-secondary">
+                        <input type="checkbox" className="size-5" checked={picked.includes(i.itemId)} onChange={() => toggle(i.itemId)} />
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{i.itemName}</span>
+                          <span className="block text-xs text-muted-foreground">{i.date}</span>
+                        </span>
+                        <Money value={i.remaining} className="font-semibold" />
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {mode === "items" && picked.length > 0 ? (
+                <p className="text-sm font-semibold">
+                  {t("total")}: <Money value={pickedSum} />
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           <div className="space-y-1.5">
             <Label htmlFor="pay-amount">{t("amount")}</Label>
             <Input

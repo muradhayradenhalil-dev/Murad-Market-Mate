@@ -260,6 +260,13 @@
       "when": 1797712099708,
       "tag": "0036_reliability_promises_history_allocations",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797712944545,
+      "tag": "0037_lock_record_history_writes",
+      "breakpoints": true
     }
   ]
 }

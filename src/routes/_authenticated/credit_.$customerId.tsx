@@ -2,12 +2,17 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, BellRing, Phone, Trash2 } from "lucide-react";
 import { InstallmentPlan } from "@/components/shop/InstallmentPlan";
 import { AgingBadge } from "@/components/shop/CreditAging";
 import { agingBucket } from "@/lib/finance";
 import { todayISO } from "@/lib/format";
 import { SendStatementButton } from "@/components/shop/SendStatementButton";
+import { CustomerPromises } from "@/components/shop/CustomerPromises";
+import { RecordHistory } from "@/components/shop/RecordHistory";
+import { ReliabilityBadge, ReliabilityPicker } from "@/components/shop/ReliabilityBadge";
+import { smsMessage } from "@/lib/customer-messages";
+import { smsLink } from "@/lib/reminders";
 import { Button } from "@/components/ui/button";
 import { PaymentDialog } from "@/components/shop/PaymentDialog";
 import { CustomerLedger, LedgerHeader, type LedgerView } from "@/components/shop/CustomerLedger";
@@ -20,11 +25,12 @@ import {
   customerBalances,
   customerDebtItems,
   customerLedger,
+  customerReliability,
   itemsRevenue,
 } from "@/lib/finance";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { creditSalesQuery, customersQuery, paymentsQuery, deleteRow } from "@/lib/shop-data";
+import { creditSalesQuery, customersQuery, paymentsQuery, deleteRow, allocationsQuery, shopProfileQuery } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/credit_/$customerId")({
@@ -80,6 +86,9 @@ function CustomerPage() {
   const customers = useQuery(customersQuery());
   const sales = useQuery(creditSalesQuery());
   const payments = useQuery(paymentsQuery());
+  const allocations = useQuery(allocationsQuery());
+  const shop = useQuery(shopProfileQuery());
+  const [showHistory, setShowHistory] = useState(false);
   const customer = customers.data?.find((c) => c.id === customerId);
   const ledger = useMemo(
     () => customerLedger(customerId, sales.data ?? [], payments.data ?? [], customer ?? {}),
@@ -92,7 +101,10 @@ function CustomerPage() {
   const myPays = (payments.data ?? []).filter((p) => p.customer_id === customerId);
   const b = customerBalances([customerId], mySales, myPays, [customer])[customerId]!;
   const limit = creditLimitCheck(b.balance, customer.credit_limit);
-  const debtItems = customerDebtItems(customerId, mySales, myPays, customer);
+  const debtItems = customerDebtItems(customerId, mySales, myPays, customer, allocations.data ?? []);
+  const paidState = new Map(debtItems.map((i) => [i.itemId, { status: i.status, paid: i.paid }]));
+  const reliability = customerReliability(customerId, mySales, myPays, todayISO(), customer.reliability_override);
+  const reminder = smsMessage(shop.data?.profile?.sms_template, { name: customer.name, title: customer.title, balance: b.balance, shop: shop.data?.profile?.message_shop_name ?? null }).text;
   const today = todayISO();
   const oldest = debtItems
     .filter((i) => i.remaining > 0)
@@ -130,6 +142,9 @@ function CustomerPage() {
         paid={ledger.paid}
         balance={ledger.balance}
       />
+      <p className="mt-3">
+        <ReliabilityBadge tag={reliability.tag} className="text-sm" />
+      </p>
       {b.balance > 0 && !customer.archived ? (
         <div className="mt-3">
           <SendStatementButton customer={customer} ledger={ledger} />
@@ -145,6 +160,20 @@ function CustomerPage() {
         <Button size="sm" onClick={() => setPaying(true)}>
           {t("recordPayment")}
         </Button>
+        {customer.phone ? (
+          <Button asChild variant="outline" size="sm">
+            <a href={`tel:${customer.phone.replace(/[^\d+]/g, "")}`}>
+              <Phone /> {t("callCustomer")}
+            </a>
+          </Button>
+        ) : null}
+        {customer.phone && b.balance > 0 && !customer.archived ? (
+          <Button asChild variant="outline" size="sm">
+            <a href={smsLink(customer.phone, reminder)}>
+              <BellRing /> {t("sendReminder")}
+            </a>
+          </Button>
+        ) : null}
       </div>
       <p className="mb-3 text-xs text-muted-foreground">
         #{customer.id.slice(0, 8)}
@@ -205,6 +234,8 @@ function CustomerPage() {
               </Stat>
             </div>
 
+            <ReliabilityPicker customerId={customerId} reliability={reliability} />
+            <CustomerPromises customerId={customerId} payments={myPays} canAdd={!customer.archived} />
             <InstallmentPlan customer={customer} balance={b.balance} payments={myPays} />
 
             <div className="mt-5">
@@ -247,6 +278,9 @@ function CustomerPage() {
                               className="font-semibold"
                             />
                           </div>
+                          <p className="mb-2 text-xs text-muted-foreground">
+                            {t("recordedBy")}: {h.sale.recorded_by_name || t("ownerLabel")} · {recordedAt(h.sale.created_at, lang)}
+                          </p>
                           <DebtItemsList items={debtItems.filter((i) => i.saleId === h.sale.id)} />
                           <DeleteCreditSale saleId={h.sale.id} />
                         </div>
@@ -257,6 +291,9 @@ function CustomerPage() {
                               {t("payment")} · {formatDate(h.date, lang)}
                             </p>
                             <p className="text-muted-foreground">{h.payment.method}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {t("recordedBy")}: {h.payment.recorded_by_name || t("ownerLabel")} · {recordedAt(h.payment.created_at, lang)}
+                            </p>
                           </div>
                           <Money
                             value={-Number(h.payment.amount)}
@@ -282,11 +319,19 @@ function CustomerPage() {
                 </ul>
               )}
             </details>
+            <details className="mt-3" onToggle={(e) => setShowHistory(e.currentTarget.open)}>
+              <summary className="cursor-pointer py-2 text-base font-semibold text-ledger-ink">
+                {t("changeHistory")}
+              </summary>
+              <p className="text-xs text-muted-foreground">{t("changeHistoryHint")}</p>
+              {showHistory ? <RecordHistory customerId={customerId} /> : null}
+            </details>
           </div>
         ) : null}
       </details>
 
       <CustomerLedger
+        paid={paidState}
         rows={ledger.rows}
         view={view}
         onView={(next) => setView({ to: ".", search: next, replace: true })}
@@ -295,10 +340,18 @@ function CustomerPage() {
         customer={paying ? customer : null}
         balance={b.balance}
         onOpenChange={setPaying}
+        items={debtItems}
       />
     </div>
   );
 }
+
+const recordedAt = (iso: string, lang: string) =>
+  new Date(iso).toLocaleString(lang === "am" ? "am-ET" : "en-GB", {
+    timeZone: "Africa/Addis_Ababa",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (

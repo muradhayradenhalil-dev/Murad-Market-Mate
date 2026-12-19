@@ -81,11 +81,16 @@ export function LedgerHeader({
   );
 }
 
+export type PaidState = { status: "unpaid" | "partial" | "paid"; paid: number };
+
 export function CustomerLedger({
   rows,
   view,
   onView,
+  paid,
 }: {
+  /** Per item id: how much of it has been paid, so paid lines can be crossed off. */
+  paid?: Map<string, PaidState>;
   rows: LedgerRow[];
   view: LedgerView;
   onView: (next: LedgerView) => void;
@@ -255,7 +260,7 @@ export function CustomerLedger({
           <p className="px-3 py-6 text-center text-base">{t("ledgerNoRows")}</p>
         ) : null}
         {shown.slice(0, limit).map((r) => (
-          <Row key={r.id} row={r} />
+          <Row key={r.id} row={r} state={r.kind === "item" ? paid?.get(r.id) : undefined} />
         ))}
       </div>
       {shown.length > limit ? (
@@ -274,10 +279,13 @@ export function CustomerLedger({
 const GRID =
   "grid grid-cols-[3.9rem_minmax(0,1fr)_auto] gap-x-2.5 px-3 md:grid-cols-[5rem_minmax(0,1fr)_5rem_7rem_8rem_8.5rem] md:gap-x-4";
 
-function Row({ row }: { row: LedgerRow }) {
+const STRUCK = "text-muted-foreground line-through decoration-2 opacity-70";
+
+function Row({ row, state }: { row: LedgerRow; state: PaidState | undefined }) {
   const { t } = useI18n();
   const payment = row.kind === "payment";
   const item = row.kind === "item";
+  const crossed = state?.status === "paid";
   const name = item
     ? row.name
     : payment
@@ -287,6 +295,7 @@ function Row({ row }: { row: LedgerRow }) {
     <div
       role="row"
       data-kind={row.kind}
+      data-paid={state?.status}
       className={cn(
         GRID,
         "items-baseline border-b border-ledger-line py-2 last:border-b-0 [contain-intrinsic-size:auto_3.75rem] [content-visibility:auto]",
@@ -302,21 +311,23 @@ function Row({ row }: { row: LedgerRow }) {
       </span>
       <span
         role="cell"
-        className="min-w-0 text-lg font-semibold leading-snug [overflow-wrap:anywhere]"
+        className={cn("min-w-0 text-lg font-semibold leading-snug [overflow-wrap:anywhere]", crossed && STRUCK)}
       >
         {name}
       </span>
       <span role="cell" className="num hidden text-right text-base md:block">
         {item ? qty(row.quantity) : ""}
       </span>
-      <span role="cell" className="num hidden text-right text-base md:block">
+      <span role="cell" className={cn("num hidden text-right text-base md:block", crossed && STRUCK)}>
         {item ? amount(row.unitPrice) : ""}
+        {state?.status === "partial" ? <span className="block text-xs font-semibold text-ledger-payment-ink">{amount(state.paid)} {t("itemPaidPart")}</span> : null}
       </span>
-      <span role="cell" className="num text-right text-lg font-bold">
+      <span role="cell" className={cn("num text-right text-lg font-bold", crossed && STRUCK)}>
         {amount(row.amount)}
       </span>
-      <span className="num col-start-2 text-sm text-ledger-ink md:hidden">
+      <span className={cn("num col-start-2 text-sm text-ledger-ink md:hidden", crossed && STRUCK)}>
         {item ? `${qty(row.quantity)} × ${amount(row.unitPrice)}` : ""}
+        {state?.status === "partial" ? <span className="ml-2 font-semibold text-ledger-payment-ink">{amount(state.paid)} {t("itemPaidPart")}</span> : null}
       </span>
       <span role="cell" className="num text-right text-sm font-semibold md:text-base">
         <span className="mr-1 font-normal md:hidden">{t("balanceAfter")}</span>
