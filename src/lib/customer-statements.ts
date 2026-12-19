@@ -1,4 +1,10 @@
-import { installmentPlan, itemsRevenue, type DebtSaleLike, type CustomerBalance } from "./finance";
+import {
+  installmentPlan,
+  itemsRevenue,
+  type DebtSaleLike,
+  type CustomerBalance,
+  type LedgerRow,
+} from "./finance";
 import { addDays } from "./format";
 
 /** Customer-facing statement data intentionally has no purchase costs or profit fields. */
@@ -92,4 +98,62 @@ export function creditDeadlineReminders(
 /** Customer exports require an actual Amharic name, not an invented translation. */
 export function isAmharicItemName(name: string) {
   return /[\u1200-\u137f]/.test(name) && !/[A-Za-z]/.test(name);
+}
+
+export type StatementDoc = {
+  shopName: string;
+  date: string;
+  customerName: string;
+  phone: string | null;
+  items: { date: string | null; name: string; quantity: number; price: number; total: number }[];
+  payments: { date: string | null; method: string | null; amount: number }[];
+  correction: number;
+  purchases: number;
+  paid: number;
+  balance: number;
+  paymentDetails: string[];
+};
+
+/**
+ * Everything a customer's PDF statement may contain. Built field by field from the ledger,
+ * which carries selling prices only, so no cost or profit can reach the document.
+ */
+export function customerStatementDoc(input: {
+  shopName: string;
+  date: string;
+  customerName: string;
+  phone?: string | null;
+  ledger: { rows: LedgerRow[]; purchases: number; paid: number; balance: number };
+  paymentDetails?: string | null;
+}): StatementDoc {
+  const items = input.ledger.rows
+    .filter((r) => r.kind === "item")
+    .map((r) => ({
+      date: r.date,
+      name: r.name,
+      quantity: r.quantity,
+      price: r.unitPrice,
+      total: r.amount,
+    }));
+  if (items.some((i) => !isAmharicItemName(i.name))) throw new Error("amharic_name_required");
+  return {
+    shopName: input.shopName,
+    date: input.date,
+    customerName: input.customerName,
+    phone: input.phone ?? null,
+    items,
+    payments: input.ledger.rows
+      .filter((r) => r.kind === "payment")
+      .map((r) => ({ date: r.date, method: r.method, amount: -r.amount })),
+    correction: input.ledger.rows
+      .filter((r) => r.kind === "correction")
+      .reduce((s, r) => s + r.amount, 0),
+    purchases: input.ledger.purchases,
+    paid: input.ledger.paid,
+    balance: input.ledger.balance,
+    paymentDetails: (input.paymentDetails ?? "")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean),
+  };
 }

@@ -2,12 +2,12 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, MessageCircle, MessageSquare, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { InstallmentPlan } from "@/components/shop/InstallmentPlan";
 import { AgingBadge } from "@/components/shop/CreditAging";
 import { agingBucket } from "@/lib/finance";
 import { todayISO } from "@/lib/format";
-import { reminderMessage, smsLink, whatsappLink } from "@/lib/reminders";
+import { SendStatementButton } from "@/components/shop/SendStatementButton";
 import { Button } from "@/components/ui/button";
 import { PaymentDialog } from "@/components/shop/PaymentDialog";
 import { CustomerLedger, LedgerHeader, type LedgerView } from "@/components/shop/CustomerLedger";
@@ -98,13 +98,6 @@ function CustomerPage() {
     .filter((i) => i.remaining > 0)
     .map((i) => (i.date > today ? today : i.date))
     .sort()[0];
-  const reminder = reminderMessage(
-    customer.name,
-    b.balance,
-    undefined,
-    undefined,
-    customer.credit_due_on,
-  );
   const history = [
     ...mySales.map((s) => ({
       id: s.id,
@@ -137,6 +130,11 @@ function CustomerPage() {
         paid={ledger.paid}
         balance={ledger.balance}
       />
+      {b.balance > 0 && !customer.archived ? (
+        <div className="mt-3">
+          <SendStatementButton customer={customer} ledger={ledger} />
+        </div>
+      ) : null}
       <div className="mb-3 mt-3 flex flex-wrap gap-2">
         <CustomerStatementButton
           customer={customer}
@@ -147,20 +145,6 @@ function CustomerPage() {
         <Button size="sm" onClick={() => setPaying(true)}>
           {t("recordPayment")}
         </Button>
-        {b.balance > 0 && customer.phone && !customer.archived ? (
-          <>
-            <Button asChild variant="outline" size="sm">
-              <a href={whatsappLink(customer.phone, reminder)} target="_blank" rel="noreferrer">
-                <MessageCircle /> {t("remindWhatsapp")}
-              </a>
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <a href={smsLink(customer.phone, reminder)}>
-                <MessageSquare /> {t("remindSms")}
-              </a>
-            </Button>
-          </>
-        ) : null}
       </div>
       <p className="mb-3 text-xs text-muted-foreground">
         #{customer.id.slice(0, 8)}

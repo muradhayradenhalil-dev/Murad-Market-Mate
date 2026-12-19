@@ -156,6 +156,7 @@ export type Database = {
           name: string
           note: string | null
           phone: string | null
+          title: string | null
           user_id: string
         }
         ComputedFields: never
@@ -173,6 +174,7 @@ export type Database = {
           name: string
           note?: string | null
           phone?: string | null
+          title?: string | null
           user_id?: string
         }
         Update: {
@@ -189,6 +191,7 @@ export type Database = {
           name?: string
           note?: string | null
           phone?: string | null
+          title?: string | null
           user_id?: string
         }
         Relationships: []
@@ -983,11 +986,16 @@ export type Database = {
         Row: {
           address: string | null
           business_type: string
+          chat_template: string | null
           dashboard_hidden: string[]
+          large_balance_threshold: number
           logo_path: string | null
+          message_shop_name: string | null
           owner_id: string
           phone: string | null
           receipt_footer: string | null
+          sms_template: string | null
+          statement_payment_details: string | null
           store_name: string | null
           tin: string | null
           updated_at: string
@@ -996,11 +1004,16 @@ export type Database = {
         Insert: {
           address?: string | null
           business_type?: string
+          chat_template?: string | null
           dashboard_hidden?: string[]
+          large_balance_threshold?: number
           logo_path?: string | null
+          message_shop_name?: string | null
           owner_id?: string
           phone?: string | null
           receipt_footer?: string | null
+          sms_template?: string | null
+          statement_payment_details?: string | null
           store_name?: string | null
           tin?: string | null
           updated_at?: string
@@ -1008,11 +1021,16 @@ export type Database = {
         Update: {
           address?: string | null
           business_type?: string
+          chat_template?: string | null
           dashboard_hidden?: string[]
+          large_balance_threshold?: number
           logo_path?: string | null
+          message_shop_name?: string | null
           owner_id?: string
           phone?: string | null
           receipt_footer?: string | null
+          sms_template?: string | null
+          statement_payment_details?: string | null
           store_name?: string | null
           tin?: string | null
           updated_at?: string

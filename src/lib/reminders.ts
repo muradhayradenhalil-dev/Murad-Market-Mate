@@ -1,4 +1,4 @@
-/** Amharic customer payment reminder with the amount to pay and, when known, its due date. */
+/** Polite Amharic customer payment reminder with the amount to pay and, when known, its due date. */
 export function reminderMessage(
   name: string,
   balance: number,
@@ -11,8 +11,8 @@ export function reminderMessage(
     n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const amt = fmt(balance);
   if (installment != null)
-    return `ሰላም ${name}፣ በ${shopAm} የክፍል ክፍያዎ ብር ${fmt(installment)}${due ? ` በ${due}` : ""} መከፈል አለበት። ጠቅላላ ቀሪ ዕዳዎ ብር ${amt} ነው። እናመሰግናለን!`;
-  return `ሰላም ${name}፣ በ${shopAm} ያለብዎ ቀሪ ዕዳ ብር ${amt} ነው።${due ? ` የመክፈያ ቀን፦ ${due}።` : ""} እባክዎ በቅርቡ ይክፈሉ። እናመሰግናለን!`;
+    return `ሰላም ${name}፣ እንዴት ነዎት? በ${shopAm} የክፍል ክፍያዎ ብር ${fmt(installment)}${due ? ` በ${due}` : ""} ይጠበቃል። ጠቅላላ ቀሪ ሂሳብዎ ብር ${amt} ነው። በተመቸዎት ጊዜ ቢያስተካክሉልን ደስ ይለናል። እናመሰግናለን!`;
+  return `ሰላም ${name}፣ እንዴት ነዎት? በ${shopAm} ያለዎት ቀሪ ሂሳብ ብር ${amt} ነው።${due ? ` የመክፈያ ቀን፦ ${due}።` : ""} በተመቸዎት ጊዜ ቢያስተካክሉልን ደስ ይለናል። እናመሰግናለን!`;
 }
 export function smsLink(phone: string, text: string) {
   return `sms:${phone.replace(/[^\d+]/g, "")}?body=${encodeURIComponent(text)}`;

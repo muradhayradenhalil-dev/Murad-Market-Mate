@@ -246,6 +246,13 @@
       "when": 1797710285866,
       "tag": "0034_preserve_owner_sales_cost_precision",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797711105230,
+      "tag": "0035_customer_message_templates_and_titles",
+      "breakpoints": true
     }
   ]
 }

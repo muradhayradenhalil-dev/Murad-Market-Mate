@@ -1,0 +1,236 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Save } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  DEFAULT_CHAT_TEMPLATE,
+  DEFAULT_SHOP_NAME,
+  DEFAULT_SMS_TEMPLATE,
+  DEFAULT_THRESHOLD,
+  PLACEHOLDERS,
+  SMS_LIMIT,
+  chatMessage,
+  sampleVars,
+  smsMessage,
+  templateIssues,
+  type TemplateIssue,
+} from "@/lib/customer-messages";
+import { useI18n, type DictKey } from "@/lib/i18n";
+import { saveShopProfile, shopProfileQuery } from "@/lib/shop-data";
+
+const ISSUE: Record<TemplateIssue, DictKey> = {
+  latin: "issueLatin",
+  noBalance: "issueNoBalance",
+  tooLong: "issueTooLong",
+};
+const TOKENS: [keyof typeof PLACEHOLDERS, DictKey][] = [
+  ["name", "phName"],
+  ["balance", "phBalance"],
+  ["shop", "phShop"],
+];
+
+/** Settings: the owner's own wording for customer messages, with a live preview. */
+export function MessageTemplatesSection() {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const { data } = useQuery(shopProfileQuery());
+  const p = data?.profile;
+  const [f, setF] = useState({
+    threshold: String(DEFAULT_THRESHOLD),
+    shop: DEFAULT_SHOP_NAME,
+    sms: DEFAULT_SMS_TEMPLATE,
+    chat: DEFAULT_CHAT_TEMPLATE,
+    details: "",
+  });
+  useEffect(() => {
+    setF({
+      threshold: String(p?.large_balance_threshold ?? DEFAULT_THRESHOLD),
+      shop: p?.message_shop_name ?? DEFAULT_SHOP_NAME,
+      sms: p?.sms_template ?? DEFAULT_SMS_TEMPLATE,
+      chat: p?.chat_template ?? DEFAULT_CHAT_TEMPLATE,
+      details: p?.statement_payment_details ?? "",
+    });
+  }, [p]);
+  const smsIssues = templateIssues("sms", f.sms, f.shop);
+  const chatIssues = templateIssues("chat", f.chat, f.shop);
+  const threshold = Number(f.threshold);
+  const invalid =
+    smsIssues.includes("latin") ||
+    !f.threshold.trim() ||
+    !Number.isFinite(threshold) ||
+    threshold < 0;
+  const save = useMutation({
+    mutationFn: () =>
+      saveShopProfile({
+        large_balance_threshold: threshold,
+        message_shop_name: f.shop.trim() || null,
+        sms_template: f.sms.trim() && f.sms.trim() !== DEFAULT_SMS_TEMPLATE ? f.sms.trim() : null,
+        chat_template:
+          f.chat.trim() && f.chat.trim() !== DEFAULT_CHAT_TEMPLATE ? f.chat.trim() : null,
+        statement_payment_details: f.details.trim() || null,
+      }),
+    onSuccess: () => {
+      toast.success(t("saved"));
+      qc.invalidateQueries({ queryKey: ["shop_profile"] });
+    },
+    onError: () => toast.error(t("somethingWrong")),
+  });
+  const vars = sampleVars(f.shop);
+
+  return (
+    <section id="message-templates" className="rounded-2xl border bg-card p-4 shadow-soft">
+      <h2 className="text-lg font-bold">{t("messageTemplates")}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{t("messageTemplatesHint")}</p>
+      <form
+        className="mt-4 grid gap-4 md:grid-cols-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!invalid) save.mutate();
+        }}
+      >
+        <div className="space-y-1.5">
+          <Label htmlFor="mt-threshold">{t("largeBalanceThreshold")}</Label>
+          <Input
+            id="mt-threshold"
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="any"
+            className="num"
+            value={f.threshold}
+            onChange={(e) => setF({ ...f, threshold: e.target.value })}
+            required
+          />
+          <p className="text-xs text-muted-foreground">{t("largeBalanceHint")}</p>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="mt-shop">{t("messageShopName")}</Label>
+          <Input
+            id="mt-shop"
+            lang="am"
+            value={f.shop}
+            maxLength={60}
+            onChange={(e) => setF({ ...f, shop: e.target.value })}
+          />
+        </div>
+        <TemplateField
+          id="mt-sms"
+          label={t("smsTemplate")}
+          value={f.sms}
+          max={400}
+          onChange={(sms) => setF({ ...f, sms })}
+          onReset={() => setF({ ...f, sms: DEFAULT_SMS_TEMPLATE })}
+          preview={smsMessage(f.sms, vars).text}
+          count={`${smsMessage(f.sms, vars).text.length} / ${SMS_LIMIT - 1}`}
+          issues={smsIssues.map((i) => t(ISSUE[i]))}
+        />
+        <TemplateField
+          id="mt-chat"
+          label={t("chatTemplate")}
+          value={f.chat}
+          max={1500}
+          onChange={(chat) => setF({ ...f, chat })}
+          onReset={() => setF({ ...f, chat: DEFAULT_CHAT_TEMPLATE })}
+          preview={chatMessage(f.chat, vars)}
+          count={String(chatMessage(f.chat, vars).length)}
+          issues={chatIssues.map((i) => t(ISSUE[i]))}
+        />
+        <div className="space-y-1.5 md:col-span-2">
+          <Label htmlFor="mt-details">{t("paymentDetails")}</Label>
+          <Textarea
+            id="mt-details"
+            lang="am"
+            rows={3}
+            maxLength={600}
+            value={f.details}
+            onChange={(e) => setF({ ...f, details: e.target.value })}
+          />
+          <p className="text-xs text-muted-foreground">{t("paymentDetailsHint")}</p>
+        </div>
+        <div className="md:col-span-2">
+          <Button type="submit" variant="hero" disabled={save.isPending || invalid}>
+            <Save /> {t("save")}
+          </Button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function TemplateField(props: {
+  id: string;
+  label: string;
+  value: string;
+  max: number;
+  onChange: (v: string) => void;
+  onReset: () => void;
+  preview: string;
+  count: string;
+  issues: string[];
+}) {
+  const { t } = useI18n();
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const insert = (token: string) => {
+    const el = ref.current;
+    const at = el ? el.selectionStart : props.value.length;
+    const end = el ? el.selectionEnd : props.value.length;
+    props.onChange(props.value.slice(0, at) + token + props.value.slice(end));
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(at + token.length, at + token.length);
+    });
+  };
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={props.id}>{props.label}</Label>
+      <Textarea
+        ref={ref}
+        id={props.id}
+        lang="am"
+        rows={6}
+        maxLength={props.max}
+        className="text-base"
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+      />
+      <div className="flex flex-wrap gap-1.5">
+        {TOKENS.map(([key, label]) => (
+          <Button
+            key={key}
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => insert(PLACEHOLDERS[key])}
+          >
+            {t(label)} <span className="text-muted-foreground">{PLACEHOLDERS[key]}</span>
+          </Button>
+        ))}
+        <Button type="button" size="sm" variant="ghost" onClick={props.onReset}>
+          {t("resetDefault")}
+        </Button>
+      </div>
+      {props.issues.map((i) => (
+        <p key={i} role="alert" className="text-sm font-semibold text-loss">
+          {i}
+        </p>
+      ))}
+      <div className="flex items-baseline justify-between gap-2 pt-1 text-sm">
+        <p className="font-medium">{t("messagePreview")}</p>
+        <p className="num text-muted-foreground">
+          {props.count} {t("charactersLabel")}
+        </p>
+      </div>
+      <p
+        data-testid={`${props.id}-preview`}
+        lang="am"
+        className="whitespace-pre-wrap rounded-lg border bg-background p-3 text-base leading-relaxed"
+      >
+        {props.preview}
+      </p>
+    </div>
+  );
+}
