@@ -477,7 +477,7 @@ export const recordHistoryQuery = (customerId: string) => queryOptions({
 });
 /** Saves a payment together with the items it is applied to. */
 export async function recordDebtPayment(input: { customer_id: string; amount: number; method: string; paid_on: string; note: string | null; account_id: string | null; allocations: { item_id: string; amount: number }[] }) {
-  const { error } = await supabase.rpc("record_debt_payment", {
+  const { data, error } = await supabase.rpc("record_debt_payment", {
     p_customer_id: input.customer_id,
     p_amount: input.amount,
     p_method: input.method,
@@ -487,6 +487,7 @@ export async function recordDebtPayment(input: { customer_id: string; amount: nu
     p_allocations: input.allocations,
   });
   if (error) throw error;
+  return data as string;
 }
 export async function addPromise(input: { customer_id: string; amount: number; promised_on: string; made_on: string; note: string | null }) {
   const { error } = await supabase.from("payment_promises").insert(input);

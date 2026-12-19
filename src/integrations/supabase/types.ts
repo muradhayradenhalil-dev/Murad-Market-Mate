@@ -209,6 +209,7 @@ export type Database = {
           method: string
           note: string | null
           paid_on: string
+          proof_path: string | null
           recorded_by: string | null
           recorded_by_name: string | null
           user_id: string
@@ -223,6 +224,7 @@ export type Database = {
           method?: string
           note?: string | null
           paid_on?: string
+          proof_path?: string | null
           recorded_by?: string | null
           recorded_by_name?: string | null
           user_id?: string
@@ -236,6 +238,7 @@ export type Database = {
           method?: string
           note?: string | null
           paid_on?: string
+          proof_path?: string | null
           recorded_by?: string | null
           recorded_by_name?: string | null
           user_id?: string

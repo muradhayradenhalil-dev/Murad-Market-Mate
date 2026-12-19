@@ -84,5 +84,5 @@
 ## Prompt 5 extras
 - [x] Excel export of any customer ledger (selling prices, payments, running balance; no cost or profit)
 - [x] Automatic daily backup: provided by Lovable Cloud (daily, database only); manual download stays in Settings
-- [ ] Payment proof photo on a payment — waits on the owner asking for it
+- [x] Receipt photo on bank and Telebirr customer payments (private, viewable from the ledger)
 - [ ] Offline sales with automatic sync — waits on the owner asking for it

@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { ArrowDownUp, Search, X } from "lucide-react";
+import { ArrowDownUp, Paperclip, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -88,7 +88,12 @@ export function CustomerLedger({
   view,
   onView,
   paid,
+  proofs,
+  onProof,
 }: {
+  /** Payment ids that have a receipt photo, and what to do when its button is tapped. */
+  proofs?: Set<string>;
+  onProof?: (paymentId: string) => void;
   /** Per item id: how much of it has been paid, so paid lines can be crossed off. */
   paid?: Map<string, PaidState>;
   rows: LedgerRow[];
@@ -260,7 +265,7 @@ export function CustomerLedger({
           <p className="px-3 py-6 text-center text-base">{t("ledgerNoRows")}</p>
         ) : null}
         {shown.slice(0, limit).map((r) => (
-          <Row key={r.id} row={r} state={r.kind === "item" ? paid?.get(r.id) : undefined} />
+          <Row key={r.id} row={r} state={r.kind === "item" ? paid?.get(r.id) : undefined} onProof={r.kind === "payment" && proofs?.has(r.id) ? onProof : undefined} />
         ))}
       </div>
       {shown.length > limit ? (
@@ -281,7 +286,7 @@ const GRID =
 
 const STRUCK = "text-muted-foreground line-through decoration-2 opacity-70";
 
-function Row({ row, state }: { row: LedgerRow; state: PaidState | undefined }) {
+function Row({ row, state, onProof }: { row: LedgerRow; state: PaidState | undefined; onProof: ((id: string) => void) | undefined }) {
   const { t } = useI18n();
   const payment = row.kind === "payment";
   const item = row.kind === "item";
@@ -314,6 +319,11 @@ function Row({ row, state }: { row: LedgerRow; state: PaidState | undefined }) {
         className={cn("min-w-0 text-lg font-semibold leading-snug [overflow-wrap:anywhere]", crossed && STRUCK)}
       >
         {name}
+        {onProof ? (
+          <button type="button" className="ml-2 hidden items-center gap-1 text-sm font-semibold underline md:inline-flex" onClick={() => onProof(row.id)}>
+            <Paperclip className="size-3.5" aria-hidden /> {t("proofView")}
+          </button>
+        ) : null}
       </span>
       <span role="cell" className="num hidden text-right text-base md:block">
         {item ? qty(row.quantity) : ""}
@@ -327,6 +337,11 @@ function Row({ row, state }: { row: LedgerRow; state: PaidState | undefined }) {
       </span>
       <span className={cn("num col-start-2 text-sm text-ledger-ink md:hidden", crossed && STRUCK)}>
         {item ? `${qty(row.quantity)} × ${amount(row.unitPrice)}` : ""}
+        {onProof ? (
+          <button type="button" className="inline-flex items-center gap-1 font-semibold underline" onClick={() => onProof(row.id)}>
+            <Paperclip className="size-3.5" aria-hidden /> {t("proofView")}
+          </button>
+        ) : null}
         {state?.status === "partial" ? <span className="ml-2 font-semibold text-ledger-payment-ink">{amount(state.paid)} {t("itemPaidPart")}</span> : null}
       </span>
       <span role="cell" className="num text-right text-sm font-semibold md:text-base">

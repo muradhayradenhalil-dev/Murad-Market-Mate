@@ -11,6 +11,9 @@ import { Money } from "./Money";
 import { formatMoney, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { AccountPicker } from "./AccountPicker";
+import { ProofPicker } from "./PaymentProof";
+import { attachProof, canHaveProof } from "@/lib/payment-proof";
+import { supabase } from "@/integrations/supabase/client";
 import { MethodPicker } from "./MethodBadge";
 
 export function PaymentDialog({
@@ -34,6 +37,7 @@ export function PaymentDialog({
   const [accountId, setAccountId] = useState("");
   const [mode, setMode] = useState<"total" | "items">("total");
   const [picked, setPicked] = useState<string[]>([]);
+  const [photo, setPhoto] = useState<File | null>(null);
   const open = items.filter((i) => i.remaining > 0 && i.saleId !== "balance-correction");
   const pickedSum = Math.round(open.filter((i) => picked.includes(i.itemId)).reduce((s, i) => s + i.remaining, 0) * 100) / 100;
   function toggle(id: string) {
@@ -65,6 +69,7 @@ export function PaymentDialog({
       setAccountId("");
       setMode("total");
       setPicked([]);
+      setPhoto(null);
     }
   }, [customer, balance]);
 
@@ -73,7 +78,7 @@ export function PaymentDialog({
       const value = Number(amount);
       if (!customer || !(value > 0)) throw new Error(t("amountRequired"));
       if (mode === "items" && picked.length === 0) throw new Error(t("payChooseHint"));
-      await recordDebtPayment({
+      const id = await recordDebtPayment({
         customer_id: customer.id,
         amount: value,
         method,
@@ -82,9 +87,20 @@ export function PaymentDialog({
         account_id: method === "telebirr" || method === "bank" ? accountId || null : null,
         allocations: allocationsFor(value),
       });
+      if (!photo || !canHaveProof(method)) return true;
+      // The payment is already saved; a failed photo must not look like a failed payment.
+      try {
+        const { data, error } = await supabase.from("debt_payments").select("id, user_id").eq("id", id).single();
+        if (error) throw error;
+        await attachProof(data, photo);
+        return true;
+      } catch {
+        return false;
+      }
     },
-    onSuccess: () => {
-      toast.success(t("paymentSaved"));
+    onSuccess: (photoOk) => {
+      if (photoOk) toast.success(t("paymentSaved"));
+      else toast.warning(t("proofFailedAfterSave"));
       qc.invalidateQueries();
       onOpenChange(false);
     },
@@ -170,6 +186,19 @@ export function PaymentDialog({
             <MethodPicker value={method} onChange={setMethod} options={RECEIVE_METHODS} />
           </div>
           {(method === "telebirr" || method === "bank") && <AccountPicker id="pay-account" kind={method} label={t("saleAccount")} value={accountId} onChange={setAccountId} />}
+          {canHaveProof(method) ? (
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <ProofPicker label={t(photo ? "proofReplace" : "proofAdd")} onPick={setPhoto} />
+                {photo ? (
+                  <span className="text-sm font-semibold text-profit" data-testid="proof-chosen">
+                    {t("proofChosen")}
+                  </span>
+                ) : null}
+              </div>
+              <p className="text-xs text-muted-foreground">{t("proofHint")}</p>
+            </div>
+          ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="pay-date">{t("date")}</Label>

@@ -7,6 +7,8 @@ import { InstallmentPlan } from "@/components/shop/InstallmentPlan";
 import { AgingBadge } from "@/components/shop/CreditAging";
 import { agingBucket } from "@/lib/finance";
 import { todayISO } from "@/lib/format";
+import { PaymentProofDialog } from "@/components/shop/PaymentProof";
+import { canHaveProof } from "@/lib/payment-proof";
 import { CustomerProfit } from "@/components/shop/CustomerProfit";
 import { SendStatementButton } from "@/components/shop/SendStatementButton";
 import { CustomerPromises } from "@/components/shop/CustomerPromises";
@@ -91,6 +93,7 @@ function CustomerPage() {
   const allocations = useQuery(allocationsQuery());
   const shop = useQuery(shopProfileQuery());
   const [showHistory, setShowHistory] = useState(false);
+  const [proofId, setProofId] = useState<string | null>(null);
   const customer = customers.data?.find((c) => c.id === customerId);
   const ledger = useMemo(
     () => customerLedger(customerId, sales.data ?? [], payments.data ?? [], customer ?? {}),
@@ -101,6 +104,8 @@ function CustomerPage() {
   if (!customer) return <p>{t("customerNotFound")}</p>;
   const mySales = (sales.data ?? []).filter((s) => s.customer_id === customerId);
   const myPays = (payments.data ?? []).filter((p) => p.customer_id === customerId);
+  const proofs = new Set(myPays.filter((p) => p.proof_path).map((p) => p.id));
+  const proofPayment = myPays.find((p) => p.id === proofId) ?? null;
   const b = customerBalances([customerId], mySales, myPays, [customer])[customerId]!;
   const limit = creditLimitCheck(b.balance, customer.credit_limit);
   const debtItems = customerDebtItems(customerId, mySales, myPays, customer, allocations.data ?? []);
@@ -303,6 +308,11 @@ function CustomerPage() {
                             <p className="text-xs text-muted-foreground">
                               {t("recordedBy")}: {h.payment.recorded_by_name || t("ownerLabel")} · {recordedAt(h.payment.created_at, lang)}
                             </p>
+                            {canHaveProof(h.payment.method) || h.payment.proof_path ? (
+                              <Button variant="outline" size="sm" className="mt-2" onClick={() => setProofId(h.payment.id)}>
+                                {t(h.payment.proof_path ? "receiptPhoto" : "proofAdd")}
+                              </Button>
+                            ) : null}
                           </div>
                           <Money
                             value={-Number(h.payment.amount)}
@@ -341,10 +351,13 @@ function CustomerPage() {
 
       <CustomerLedger
         paid={paidState}
+        proofs={proofs}
+        onProof={setProofId}
         rows={ledger.rows}
         view={view}
         onView={(next) => setView({ to: ".", search: next, replace: true })}
       />
+      <PaymentProofDialog payment={proofPayment} onOpenChange={(o) => !o && setProofId(null)} />
       <PaymentDialog
         customer={paying ? customer : null}
         balance={b.balance}

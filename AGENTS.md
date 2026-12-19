@@ -59,3 +59,4 @@ use the editor.
 - Voice matches `aliases` via `matchAliases` for spoken names.
 - Customer search uses `searchCustomers` for consistent matching.
 - Telebirr/bank sales, repayments and supplier payments mirror into account_transactions; `cashFlowSummary` keeps supplier/Equb/loans out of net profit. Why: no double-counted cost.
+- Payment receipt photos live in the private `payment-proofs` bucket under `<owner_id>/<payment_id>/`, linked by `debt_payments.proof_path` (checked to match that folder) and shown via short-lived signed URLs; the first attach is not logged as an edit, replacing or removing is. Why: proof must stay shop-private and tied to its own payment.
