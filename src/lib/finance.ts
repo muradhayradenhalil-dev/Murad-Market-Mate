@@ -125,7 +125,7 @@ export function customerBalances(
   return out;
 }
 
-export type DebtSaleItemLike = ItemLike & { id: string; item_name: string; created_at: string };
+export type DebtSaleItemLike = ItemLike & { id: string; item_name: string; item_name_am?: string | null; created_at: string };
 export type DebtSaleLike = Omit<SaleLike, "sale_items"> & { id: string; created_at: string; sale_items: DebtSaleItemLike[] };
 export type DebtPaymentLike = PaymentLike & { id: string; created_at: string };
 export type CustomerDebtItem = {
@@ -731,4 +731,25 @@ export function receiptBreakdown(input: { packs: number | null; unitsPerPack: nu
   const total = input.lineTotal != null && Number.isFinite(input.lineTotal) && input.lineTotal >= 0 ? input.lineTotal : null;
   const unitCost = quantity > 0 && total != null ? total / quantity : input.unitCost;
   return { quantity, unitCost, packCost: total != null && valid(input.packs) ? total / input.packs : null, needsPackSize: valid(input.packs) && !valid(input.unitsPerPack) };
+}
+
+export type OwnerSalesLineLike = { sale_id: string | null; item_id: string | null; customer_id: string | null; customer_name: string | null; item_name: string | null; quantity: number | null; selling_total: number | null; cost_total: number | null; profit: number | null };
+/** Groups the same owner sales rows, not separate stored customer/item ledgers. */
+export function ownerSalesTotals(lines: OwnerSalesLineLike[]) {
+  const byItem = new Map<string, { name: string; quantity: number; revenue: number; cost: number; profit: number }>();
+  const byCustomer = new Map<string, { id: string | null; name: string | null; revenue: number; cost: number; profit: number }>();
+  let revenue = 0, cost = 0, profit = 0;
+  for (const line of lines) {
+    const r = Number(line.selling_total) || 0, c = Number(line.cost_total) || 0, p = Number(line.profit) || 0;
+    revenue += r; cost += c; profit += p;
+    const name = line.item_name ?? "";
+    const item = byItem.get(name) ?? { name, quantity: 0, revenue: 0, cost: 0, profit: 0 };
+    item.quantity += Number(line.quantity) || 0; item.revenue += r; item.cost += c; item.profit += p; byItem.set(name, item);
+    const id = line.customer_id ?? "walk-in";
+    const customer = byCustomer.get(id) ?? { id: line.customer_id, name: line.customer_name, revenue: 0, cost: 0, profit: 0 };
+    customer.revenue += r; customer.cost += c; customer.profit += p; byCustomer.set(id, customer);
+  }
+  return { revenue: round2(revenue), cost: round2(cost), profit: round2(profit), salesCount: new Set(lines.map((l) => l.sale_id)).size,
+    byItem: [...byItem.values()].map((x) => ({ ...x, revenue: round2(x.revenue), cost: round2(x.cost), profit: round2(x.profit) })),
+    byCustomer: [...byCustomer.values()].map((x) => ({ ...x, revenue: round2(x.revenue), cost: round2(x.cost), profit: round2(x.profit) })) };
 }

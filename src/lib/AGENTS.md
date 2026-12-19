@@ -9,3 +9,5 @@
 - Hidden dashboard sections live in `shop_profile.dashboard_hidden` (owner-edited, shop-wide); RecurringPayments is never hideable.
 - AI advisor (`/advisor`, voice `business_review`): figures come only from `buildAdvisorSnapshot` (advisor.ts, finance.ts math); Gemini via GEMINI_API_KEY explains them, read-only, owner/manager only, with model fallback and a 20 s cut-off per attempt. Why: advice must match Reports, never write, and survive busy or rate-limited models.
 - Scan page lists live in `scan-session.ts` (pure, sessionStorage-backed); saving reuses `createSale` and `addStock`, and saved restock lines leave the list so a retry cannot add them twice.
+
+- Owner sales costs use the security-invoker `owner_sales_lines` projection (owner only), not a second stored dataset; customer outputs use explicit selling-only DTOs and confirmed Amharic item names, never private notes or financial fields. Why: one ledger and no profit disclosure in customer exports.

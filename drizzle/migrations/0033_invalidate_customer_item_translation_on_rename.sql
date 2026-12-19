@@ -1,0 +1,2 @@
+CREATE OR REPLACE FUNCTION public.clear_stale_customer_item_name() RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$ BEGIN IF NEW.item_name IS DISTINCT FROM OLD.item_name THEN NEW.item_name_am := NULL; END IF; RETURN NEW; END; $$;
+CREATE TRIGGER clear_customer_item_translation BEFORE UPDATE OF item_name ON public.sale_items FOR EACH ROW EXECUTE FUNCTION public.clear_stale_customer_item_name();

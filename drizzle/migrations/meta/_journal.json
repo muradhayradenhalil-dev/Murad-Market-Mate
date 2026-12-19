@@ -225,6 +225,27 @@
       "when": 1797581326478,
       "tag": "0031_installment_plans_dashboard_layout_credit_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797709939911,
+      "tag": "0032_owner_sales_view_amharic_customer_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797710243040,
+      "tag": "0033_invalidate_customer_item_translation_on_rename",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797710285866,
+      "tag": "0034_preserve_owner_sales_cost_precision",
+      "breakpoints": true
     }
   ]
 }

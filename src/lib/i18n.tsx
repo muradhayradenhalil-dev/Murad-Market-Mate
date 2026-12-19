@@ -3,6 +3,22 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export type Lang = "en" | "am";
 
 const en = {
+  ownerSalesView: "Owner sales view",
+  customerSalesView: "Customer view",
+  ownerSalesHelp: "Same recorded sales: selling amounts, purchase costs and gross profit. Only the owner can open this view.",
+  customerSalesHelp: "Preview the Amharic customer receipt with item quantities, selling prices and totals.",
+  salesPerItem: "Per item",
+  salesPerCustomer: "Per customer",
+  salesEveryLine: "Every sale item",
+  sellingTotal: "Selling total",
+  purchaseTotal: "Purchase cost",
+  walkInCustomer: "Walk-in customer",
+  customerAmharicName: "Amharic name for customer outputs",
+  customerNameNeeded: "An item needs its Amharic name before generating a customer receipt. Set it in Owner sales view.",
+  reportFrom: "From date",
+  reportTo: "To date",
+  customerPrint: "Print customer receipt",
+
   promptVoiceStart: "Speak your question",
   promptVoiceStop: "Stop recording",
   promptVoiceListening: "Listening… Speak in Amharic or English, then tap Stop. Maximum 60 seconds.",
@@ -608,6 +624,22 @@ const en = {
 export type DictKey = keyof typeof en;
 
 const am: Record<DictKey, string> = {
+  ownerSalesView: "የባለቤት ሽያጭ እይታ",
+  customerSalesView: "የደንበኛ እይታ",
+  ownerSalesHelp: "ተመሳሳይ የተመዘገቡ ሽያጮች፦ መሸጫ ዋጋ፣ የግዢ ወጪና ጠቅላላ ትርፍ። ይህን እይታ ባለቤቱ ብቻ ይከፍታል።",
+  customerSalesHelp: "የደንበኛ ደረሰኝ በአማርኛ፣ ከዕቃ ብዛት፣ መሸጫ ዋጋና ድምር ጋር ይመልከቱ።",
+  salesPerItem: "በዕቃ",
+  salesPerCustomer: "በደንበኛ",
+  salesEveryLine: "እያንዳንዱ የሽያጭ ዕቃ",
+  sellingTotal: "ጠቅላላ መሸጫ ዋጋ",
+  purchaseTotal: "የግዢ ወጪ",
+  walkInCustomer: "ተጓዥ ደንበኛ",
+  customerAmharicName: "ለደንበኛ መግለጫ የአማርኛ ስም",
+  customerNameNeeded: "የደንበኛ ደረሰኝ ከማዘጋጀትዎ በፊት የዕቃው የአማርኛ ስም ያስፈልጋል። በባለቤት ሽያጭ እይታ ያስገቡ።",
+  reportFrom: "ከቀን",
+  reportTo: "እስከ ቀን",
+  customerPrint: "የደንበኛ ደረሰኝ አትም",
+
   promptVoiceStart: "ጥያቄዎን ይናገሩ",
   promptVoiceStop: "ቀረጻ አቁም",
   promptVoiceListening: "በማዳመጥ ላይ… በአማርኛ ወይም በእንግሊዝኛ ይናገሩ፣ ከዚያ አቁም ይጫኑ። እስከ 60 ሰከንድ።",

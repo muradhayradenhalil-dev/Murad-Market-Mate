@@ -94,6 +94,13 @@ export type Database = {
             foreignKeyName: "account_transactions_sale_id_fkey"
             columns: ["sale_id"]
             isOneToOne: false
+            referencedRelation: "owner_sales_lines"
+            referencedColumns: ["sale_id"]
+          },
+          {
+            foreignKeyName: "account_transactions_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
           },
@@ -820,6 +827,7 @@ export type Database = {
           created_at: string
           id: string
           item_name: string
+          item_name_am: string | null
           line_total_birr: number | null
           product_id: string | null
           quantity: number
@@ -835,6 +843,7 @@ export type Database = {
           created_at?: string
           id?: string
           item_name: string
+          item_name_am?: string | null
           line_total_birr?: number | null
           product_id?: string | null
           quantity: number
@@ -849,6 +858,7 @@ export type Database = {
           created_at?: string
           id?: string
           item_name?: string
+          item_name_am?: string | null
           line_total_birr?: number | null
           product_id?: string | null
           quantity?: number
@@ -866,6 +876,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_items_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "owner_sales_lines"
+            referencedColumns: ["sale_id"]
           },
           {
             foreignKeyName: "sale_items_sale_id_fkey"
@@ -1061,6 +1078,13 @@ export type Database = {
             foreignKeyName: "stock_movements_sale_id_fkey"
             columns: ["sale_id"]
             isOneToOne: false
+            referencedRelation: "owner_sales_lines"
+            referencedColumns: ["sale_id"]
+          },
+          {
+            foreignKeyName: "stock_movements_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
           },
@@ -1199,7 +1223,39 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      owner_sales_lines: {
+        Row: {
+          cost_total: number | null
+          customer_id: string | null
+          customer_name: string | null
+          item_id: string | null
+          item_name: string | null
+          item_name_am: string | null
+          payment_method: string | null
+          profit: number | null
+          quantity: number | null
+          recorded_at: string | null
+          recorded_by: string | null
+          recorded_by_name: string | null
+          sale_date: string | null
+          sale_id: string | null
+          selling_total: number | null
+          unit: string | null
+          unit_cost: number | null
+          unit_price: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "sales_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       auto_record_equb: {

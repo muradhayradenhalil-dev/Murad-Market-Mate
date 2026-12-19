@@ -60,6 +60,9 @@
 - [x] Camera and microphone guidance when blocked, missing or busy, with Try again
 - [x] Unknown barcode or name offers to create the product; scanned sales deduct stock and restocks add stock with purchase cost
 
-- [ ] Voice input beside the advisor prompt, isolated from live sales voice
-- [ ] Bilingual receipt breakdown and remaining untranslated screens
-- [ ] Verified carton-to-unit quantity/cost breakdown with editable pack fields
+- [x] Voice input beside the advisor prompt, isolated from live sales voice
+- [x] Bilingual receipt breakdown and remaining untranslated screens
+- [x] Verified carton-to-unit quantity/cost breakdown with editable pack fields
+- [x] One sales dataset with owner-only cost/profit views per item, customer and totals
+- [x] Selling-price-only customer outputs in Amharic, including statements and receipts
+- [x] Save the confirmed Amharic name “ካልሲይ” for the historical Kalsey sale

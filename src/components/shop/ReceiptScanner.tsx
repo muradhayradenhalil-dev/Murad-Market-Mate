@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { receiptBreakdown } from "@/lib/finance";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type DictKey } from "@/lib/i18n";
 import { scanReceipt, type ScannedLine } from "@/lib/receipt-scan.functions";
 import { addStock } from "@/lib/shop-data";
 import { Money } from "./Money";
@@ -140,7 +140,7 @@ function ReceiptRow({ row, onChange }: { row: Row; onChange: (p: Partial<Row>) =
         <label className="text-xs text-muted-foreground">{t("receiptPackSize")}<Input type="number" min="0" step="any" inputMode="decimal" value={row.units_per_pack ?? ""} onChange={(e) => reprice({ units_per_pack: numberOrNull(e.target.value) })} /></label>
       </div>
       <label className="block text-xs text-muted-foreground">{t("receiptLineTotal")}<Input type="number" min="0" step="any" inputMode="decimal" value={row.line_total ?? ""} onChange={(e) => reprice({ line_total: numberOrNull(e.target.value) })} /></label>
-      {row.packs && row.units_per_pack ? <p className="text-sm font-semibold">{row.packs} × {row.units_per_pack} = {row.qty} {row.unit}</p> : null}
+      {row.packs && row.units_per_pack ? <p className="text-sm font-semibold">{row.packs} × {row.units_per_pack} = {row.qty} {(["kg", "g", "piece", "liter"].includes(row.unit) ? t(`unit_${row.unit}` as DictKey) : row.unit)}</p> : null}
       {breakdown.packCost != null && <p className="text-xs">{t("receiptPackCost")}: <Money value={breakdown.packCost} /></p>}
       {breakdown.needsPackSize && <p role="alert" className="text-sm text-destructive">{t("receiptPackCheck")}</p>}
     </fieldset>
