@@ -138,11 +138,8 @@ export function SendStatementButton({ customer, ledger }: { customer: Customer; 
     const file = pdf.data;
     if (!file) return;
     if (canShareFiles && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.clipboard?.writeText(text);
-      } catch {
-        // Copying is only a convenience; sharing still carries the text.
-      }
+      // Not awaited: waiting here could use up the tap that allows sharing.
+      navigator.clipboard?.writeText(text).catch(() => undefined);
       try {
         await navigator.share({ files: [file], text });
         setOpen(false);

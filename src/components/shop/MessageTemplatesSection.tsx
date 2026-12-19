@@ -14,6 +14,7 @@ import {
   PLACEHOLDERS,
   SMS_LIMIT,
   chatMessage,
+  hasLatin,
   sampleVars,
   smsMessage,
   templateIssues,
@@ -46,7 +47,9 @@ export function MessageTemplatesSection() {
     chat: DEFAULT_CHAT_TEMPLATE,
     details: "",
   });
+  const [dirty, setDirty] = useState(false);
   useEffect(() => {
+    if (dirty) return;
     setF({
       threshold: String(p?.large_balance_threshold ?? DEFAULT_THRESHOLD),
       shop: p?.message_shop_name ?? DEFAULT_SHOP_NAME,
@@ -54,12 +57,19 @@ export function MessageTemplatesSection() {
       chat: p?.chat_template ?? DEFAULT_CHAT_TEMPLATE,
       details: p?.statement_payment_details ?? "",
     });
+    // Unsaved edits are kept when the shop details reload (e.g. after saving another card).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p]);
+  const edit = (next: typeof f) => {
+    setDirty(true);
+    setF(next);
+  };
   const smsIssues = templateIssues("sms", f.sms, f.shop);
   const chatIssues = templateIssues("chat", f.chat, f.shop);
   const threshold = Number(f.threshold);
   const invalid =
     smsIssues.includes("latin") ||
+    hasLatin(f.shop) ||
     !f.threshold.trim() ||
     !Number.isFinite(threshold) ||
     threshold < 0;
@@ -74,6 +84,7 @@ export function MessageTemplatesSection() {
         statement_payment_details: f.details.trim() || null,
       }),
     onSuccess: () => {
+      setDirty(false);
       toast.success(t("saved"));
       qc.invalidateQueries({ queryKey: ["shop_profile"] });
     },
@@ -102,7 +113,7 @@ export function MessageTemplatesSection() {
             step="any"
             className="num"
             value={f.threshold}
-            onChange={(e) => setF({ ...f, threshold: e.target.value })}
+            onChange={(e) => edit({ ...f, threshold: e.target.value })}
             required
           />
           <p className="text-xs text-muted-foreground">{t("largeBalanceHint")}</p>
@@ -114,16 +125,21 @@ export function MessageTemplatesSection() {
             lang="am"
             value={f.shop}
             maxLength={60}
-            onChange={(e) => setF({ ...f, shop: e.target.value })}
+            onChange={(e) => edit({ ...f, shop: e.target.value })}
           />
+          {hasLatin(f.shop) ? (
+            <p role="alert" className="text-sm font-semibold text-loss">
+              {t("shopNameLatin")}
+            </p>
+          ) : null}
         </div>
         <TemplateField
           id="mt-sms"
           label={t("smsTemplate")}
           value={f.sms}
           max={400}
-          onChange={(sms) => setF({ ...f, sms })}
-          onReset={() => setF({ ...f, sms: DEFAULT_SMS_TEMPLATE })}
+          onChange={(sms) => edit({ ...f, sms })}
+          onReset={() => edit({ ...f, sms: DEFAULT_SMS_TEMPLATE })}
           preview={smsMessage(f.sms, vars).text}
           count={`${smsMessage(f.sms, vars).text.length} / ${SMS_LIMIT - 1}`}
           issues={smsIssues.map((i) => t(ISSUE[i]))}
@@ -133,8 +149,8 @@ export function MessageTemplatesSection() {
           label={t("chatTemplate")}
           value={f.chat}
           max={1500}
-          onChange={(chat) => setF({ ...f, chat })}
-          onReset={() => setF({ ...f, chat: DEFAULT_CHAT_TEMPLATE })}
+          onChange={(chat) => edit({ ...f, chat })}
+          onReset={() => edit({ ...f, chat: DEFAULT_CHAT_TEMPLATE })}
           preview={chatMessage(f.chat, vars)}
           count={String(chatMessage(f.chat, vars).length)}
           issues={chatIssues.map((i) => t(ISSUE[i]))}
@@ -147,7 +163,7 @@ export function MessageTemplatesSection() {
             rows={3}
             maxLength={600}
             value={f.details}
-            onChange={(e) => setF({ ...f, details: e.target.value })}
+            onChange={(e) => edit({ ...f, details: e.target.value })}
           />
           <p className="text-xs text-muted-foreground">{t("paymentDetailsHint")}</p>
         </div>

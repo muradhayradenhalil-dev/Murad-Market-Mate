@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export type Lang = "en" | "am";
 
 const en = {
+  shopNameLatin: "Write the shop name in Amharic letters; messages to customers are Amharic only.",
   sendStatement: "Send",
   sendToCustomer: "Send to customer",
   chTelegram: "Telegram",
@@ -674,6 +675,7 @@ const en = {
 export type DictKey = keyof typeof en;
 
 const am: Record<DictKey, string> = {
+  shopNameLatin: "የሱቁን ስም በአማርኛ ፊደል ይጻፉ፤ ለደንበኞች የሚላኩ መልእክቶች በአማርኛ ብቻ ናቸው።",
   sendStatement: "ላክ",
   sendToCustomer: "ለደንበኛ ላክ",
   chTelegram: "ቴሌግራም",
