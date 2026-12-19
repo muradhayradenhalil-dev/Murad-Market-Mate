@@ -53,6 +53,13 @@
   --color-bank: var(--bank);
   --color-credit: var(--credit);
   --color-on-method: var(--on-method);
+  --color-ledger-paper: var(--ledger-paper);
+  --color-ledger-ink: var(--ledger-ink);
+  --color-ledger-line: var(--ledger-line);
+  --color-ledger-head: var(--ledger-head);
+  --color-ledger-payment: var(--ledger-payment);
+  --color-ledger-payment-ink: var(--ledger-payment-ink);
+  --color-ledger-text: var(--ledger-text);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -98,6 +105,13 @@
   --bank: oklch(0.52 0.11 45);
   --credit: oklch(0.7 0.15 72);
   --on-method: oklch(0.99 0.007 85);
+  --ledger-paper: oklch(1 0 0);
+  --ledger-text: oklch(0.22 0.03 260);
+  --ledger-ink: oklch(0.45 0.16 258);
+  --ledger-line: oklch(0.87 0.05 250);
+  --ledger-head: oklch(0.955 0.028 250);
+  --ledger-payment: oklch(0.955 0.05 155);
+  --ledger-payment-ink: oklch(0.4 0.11 155);
 
   --gradient-hero: linear-gradient(140deg, oklch(0.38 0.085 158), oklch(0.27 0.06 165));
   --gradient-paper: radial-gradient(120% 80% at 100% 0%, oklch(0.95 0.035 82), transparent 60%);

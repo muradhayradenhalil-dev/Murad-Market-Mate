@@ -753,3 +753,88 @@ export function ownerSalesTotals(lines: OwnerSalesLineLike[]) {
     byItem: [...byItem.values()].map((x) => ({ ...x, revenue: round2(x.revenue), cost: round2(x.cost), profit: round2(x.profit) })),
     byCustomer: [...byCustomer.values()].map((x) => ({ ...x, revenue: round2(x.revenue), cost: round2(x.cost), profit: round2(x.profit) })) };
 }
+
+export type LedgerRow = {
+  id: string;
+  kind: "item" | "payment" | "correction";
+  date: string | null;
+  name: string;
+  method: string | null;
+  quantity: number;
+  unitPrice: number;
+  /** Signed: purchases and upward corrections add to the debt, payments reduce it. */
+  amount: number;
+  /** What the customer owes after this row. */
+  balance: number;
+};
+
+/**
+ * A customer's account in date order, like a paper ledger: one row per credit item,
+ * one per payment, each carrying the running balance. Selling prices only — no cost or profit.
+ */
+export function customerLedger(
+  customerId: string,
+  sales: DebtSaleLike[],
+  payments: (DebtPaymentLike & { method?: string | null })[],
+  correction: { balance_adjustment?: number | string | null; balance_adjusted_on?: string | null } = {},
+) {
+  const drafts: (Omit<LedgerRow, "balance"> & { key: string })[] = [];
+  for (const s of sales) {
+    if (s.payment_method !== "credit" || s.customer_id !== customerId) continue;
+    for (const i of s.sale_items) {
+      const quantity = Number(i.quantity_precise ?? i.quantity);
+      drafts.push({
+        id: i.id,
+        kind: "item",
+        date: s.sale_date,
+        name: i.item_name_am || i.item_name,
+        method: null,
+        quantity,
+        unitPrice: num(i.unit_price),
+        amount: i.line_total_birr == null ? lineTotal(quantity, i.unit_price) : Number(i.line_total_birr),
+        key: `${s.sale_date}|${s.created_at}|0|${s.id}|${i.created_at}|${i.id}`,
+      });
+    }
+  }
+  for (const p of payments) {
+    if (p.customer_id !== customerId) continue;
+    drafts.push({
+      id: p.id,
+      kind: "payment",
+      date: p.paid_on,
+      name: "",
+      method: p.method ?? null,
+      quantity: 0,
+      unitPrice: 0,
+      amount: -num(p.amount),
+      key: `${p.paid_on}|${p.created_at}|1|${p.id}`,
+    });
+  }
+  const adjustment = round2(Number(correction.balance_adjustment ?? 0) || 0);
+  if (adjustment !== 0) {
+    const date = correction.balance_adjusted_on ?? null;
+    drafts.push({
+      id: "balance-correction",
+      kind: "correction",
+      date,
+      name: "",
+      method: null,
+      quantity: 0,
+      unitPrice: 0,
+      amount: adjustment,
+      // An undated correction goes last; a dated one closes its day.
+      key: `${date ?? "9999-12-31"}|~`,
+    });
+  }
+  drafts.sort((a, z) => (a.key < z.key ? -1 : a.key > z.key ? 1 : 0));
+  let balance = 0;
+  let purchases = 0;
+  let paid = 0;
+  const rows: LedgerRow[] = drafts.map(({ key: _key, ...row }) => {
+    balance = round2(balance + row.amount);
+    if (row.kind === "item") purchases = round2(purchases + row.amount);
+    if (row.kind === "payment") paid = round2(paid - row.amount);
+    return { ...row, balance };
+  });
+  return { rows, purchases, paid, balance };
+}

@@ -3,6 +3,21 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export type Lang = "en" | "am";
 
 const en = {
+  totalPurchases: "Total purchases",
+  totalPaid: "Total paid",
+  remainingBalance: "Remaining balance",
+  lineTotal: "Line total",
+  balanceAfter: "Balance",
+  searchLedgerItem: "Search by item",
+  clearFilters: "Clear filters",
+  newestFirst: "Newest first",
+  oldestFirst: "Oldest first",
+  showMoreRows: "Show more rows",
+  ledgerRowsShown: "rows shown",
+  ledgerNoRows: "No rows match.",
+  manageAccount: "Manage account",
+  editRecords: "Edit or delete records",
+  accountLedger: "Account ledger",
   ownerSalesView: "Owner sales view",
   customerSalesView: "Customer view",
   ownerSalesHelp: "Same recorded sales: selling amounts, purchase costs and gross profit. Only the owner can open this view.",
@@ -624,6 +639,21 @@ const en = {
 export type DictKey = keyof typeof en;
 
 const am: Record<DictKey, string> = {
+  totalPurchases: "ጠቅላላ ግዢ",
+  totalPaid: "ጠቅላላ የተከፈለ",
+  remainingBalance: "ቀሪ ዕዳ",
+  lineTotal: "ድምር",
+  balanceAfter: "ቀሪ",
+  searchLedgerItem: "በዕቃ ስም ፈልግ",
+  clearFilters: "ማጣሪያውን አጽዳ",
+  newestFirst: "አዲሱ መጀመሪያ",
+  oldestFirst: "የቆየው መጀመሪያ",
+  showMoreRows: "ተጨማሪ መስመሮች አሳይ",
+  ledgerRowsShown: "መስመሮች",
+  ledgerNoRows: "የሚዛመድ መስመር የለም።",
+  manageAccount: "ሂሳቡን አስተዳድር",
+  editRecords: "መዝገቦችን አስተካክል ወይም ሰርዝ",
+  accountLedger: "የሂሳብ ደብተር",
   ownerSalesView: "የባለቤት ሽያጭ እይታ",
   customerSalesView: "የደንበኛ እይታ",
   ownerSalesHelp: "ተመሳሳይ የተመዘገቡ ሽያጮች፦ መሸጫ ዋጋ፣ የግዢ ወጪና ጠቅላላ ትርፍ። ይህን እይታ ባለቤቱ ብቻ ይከፍታል።",
