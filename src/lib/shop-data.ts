@@ -96,7 +96,7 @@ export async function createCustomer(input: { name: string; phone?: string | nul
   return data;
 }
 
-export async function deleteRow(table: "sales" | "expenses" | "debt_payments" | "customers" | "products" | "suppliers" | "supplier_entries" | "shop_members" | "equb_groups" | "equb_entries" | "personal_loans" | "loan_repayments" | "ventures" | "profit_box_entries", id: string) {
+export async function deleteRow(table: "payment_promises" | "sales" | "expenses" | "debt_payments" | "customers" | "products" | "suppliers" | "supplier_entries" | "shop_members" | "equb_groups" | "equb_entries" | "personal_loans" | "loan_repayments" | "ventures" | "profit_box_entries", id: string) {
   const { error } = await supabase.from(table).delete().eq("id", id);
   if (error) throw error;
 }
@@ -452,3 +452,45 @@ export const profitBoxQuery = () => queryOptions({
   queryKey: ["profit_box_entries"],
   queryFn: () => fetchAll<ProfitBoxEntry>((a, b) => supabase.from("profit_box_entries").select("*").order("entry_date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(a, b)),
 });
+
+export type PaymentAllocation = Tables["payment_allocations"]["Row"];
+/** Which debt items each payment was applied to (crossed-off items). */
+export const allocationsQuery = () => queryOptions({
+  queryKey: ["payment_allocations"],
+  queryFn: () => fetchAll<PaymentAllocation>((a, b) => supabase.from("payment_allocations").select("*").order("id").range(a, b)),
+});
+export type PaymentPromise = Tables["payment_promises"]["Row"];
+export const promisesQuery = () => queryOptions({
+  queryKey: ["payment_promises"],
+  queryFn: () => fetchAll<PaymentPromise>((a, b) => supabase.from("payment_promises").select("*").order("promised_on").order("id").range(a, b)),
+});
+export type RecordHistoryRow = Tables["record_history"]["Row"];
+export const recordHistoryQuery = (customerId: string) => queryOptions({
+  queryKey: ["record_history", customerId],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("record_history").select("*").eq("customer_id", customerId).order("changed_at", { ascending: false }).order("id").limit(200);
+    if (error) throw error;
+    return data;
+  },
+});
+/** Saves a payment together with the items it is applied to. */
+export async function recordDebtPayment(input: { customer_id: string; amount: number; method: string; paid_on: string; note: string | null; account_id: string | null; allocations: { item_id: string; amount: number }[] }) {
+  const { error } = await supabase.rpc("record_debt_payment", {
+    p_customer_id: input.customer_id,
+    p_amount: input.amount,
+    p_method: input.method,
+    p_paid_on: input.paid_on,
+    p_note: input.note ?? "",
+    p_account_id: input.account_id as string,
+    p_allocations: input.allocations,
+  });
+  if (error) throw error;
+}
+export async function addPromise(input: { customer_id: string; amount: number; promised_on: string; made_on: string; note: string | null }) {
+  const { error } = await supabase.from("payment_promises").insert(input);
+  if (error) throw error;
+}
+export async function setReliabilityOverride(id: string, tag: string | null) {
+  const { error } = await supabase.from("customers").update({ reliability_override: tag }).eq("id", id);
+  if (error) throw error;
+}

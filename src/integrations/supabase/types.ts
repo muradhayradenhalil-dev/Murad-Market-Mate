@@ -156,6 +156,7 @@ export type Database = {
           name: string
           note: string | null
           phone: string | null
+          reliability_override: string | null
           title: string | null
           user_id: string
         }
@@ -174,6 +175,7 @@ export type Database = {
           name: string
           note?: string | null
           phone?: string | null
+          reliability_override?: string | null
           title?: string | null
           user_id?: string
         }
@@ -191,6 +193,7 @@ export type Database = {
           name?: string
           note?: string | null
           phone?: string | null
+          reliability_override?: string | null
           title?: string | null
           user_id?: string
         }
@@ -206,6 +209,8 @@ export type Database = {
           method: string
           note: string | null
           paid_on: string
+          recorded_by: string | null
+          recorded_by_name: string | null
           user_id: string
         }
         ComputedFields: never
@@ -218,6 +223,8 @@ export type Database = {
           method?: string
           note?: string | null
           paid_on?: string
+          recorded_by?: string | null
+          recorded_by_name?: string | null
           user_id?: string
         }
         Update: {
@@ -229,6 +236,8 @@ export type Database = {
           method?: string
           note?: string | null
           paid_on?: string
+          recorded_by?: string | null
+          recorded_by_name?: string | null
           user_id?: string
         }
         Relationships: [
@@ -520,6 +529,104 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_allocations: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          payment_id: string
+          sale_item_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          payment_id: string
+          sale_item_id: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          payment_id?: string
+          sale_item_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_allocations_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "debt_payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_allocations_sale_item_id_fkey"
+            columns: ["sale_item_id"]
+            isOneToOne: false
+            referencedRelation: "owner_sales_lines"
+            referencedColumns: ["item_id"]
+          },
+          {
+            foreignKeyName: "payment_allocations_sale_item_id_fkey"
+            columns: ["sale_item_id"]
+            isOneToOne: false
+            referencedRelation: "sale_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_promises: {
+        Row: {
+          amount: number
+          created_at: string
+          customer_id: string
+          id: string
+          made_on: string
+          note: string | null
+          promised_on: string
+          recorded_by: string | null
+          recorded_by_name: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          customer_id: string
+          id?: string
+          made_on?: string
+          note?: string | null
+          promised_on: string
+          recorded_by?: string | null
+          recorded_by_name?: string | null
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          customer_id?: string
+          id?: string
+          made_on?: string
+          note?: string | null
+          promised_on?: string
+          recorded_by?: string | null
+          recorded_by_name?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_promises_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       personal_loans: {
         Row: {
           amount: number
@@ -678,6 +785,46 @@ export type Database = {
           lang?: string
           owner_id?: string
           token?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      record_history: {
+        Row: {
+          action: string
+          changed_at: string
+          changed_by: string | null
+          changed_by_name: string | null
+          customer_id: string | null
+          id: string
+          old_row: NonNullable<Json>
+          record_id: string
+          record_type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_name?: string | null
+          customer_id?: string | null
+          id?: string
+          old_row: NonNullable<Json>
+          record_id: string
+          record_type: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_name?: string | null
+          customer_id?: string | null
+          id?: string
+          old_row?: NonNullable<Json>
+          record_id?: string
+          record_type?: string
           user_id?: string
         }
         Relationships: []
@@ -1332,6 +1479,18 @@ export type Database = {
       process_recurring_payments: {
         Args: { p_kind?: string; p_owner?: string; p_today: string }
         Returns: number
+      }
+      record_debt_payment: {
+        Args: {
+          p_account_id: string
+          p_allocations?: Json
+          p_amount: number
+          p_customer_id: string
+          p_method: string
+          p_note: string
+          p_paid_on: string
+        }
+        Returns: string
       }
       recurring_date: {
         Args: {

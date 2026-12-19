@@ -44,7 +44,7 @@ describe("AI advisor figures", () => {
   it("includes only customers who still owe, with the age of their debt", () => {
     expect(s.customer_credit.total_owed).toBe(300);
     expect(s.customer_credit.largest).toEqual([{ name: "Abebe", balance: 300, oldest_unpaid_since: "2026-08-01" }]);
-    expect(s.customer_credit.by_age_days["90+"]).toBe(300);
+    expect(s.customer_credit.by_age_days["over 60"]).toBe(300);
   });
 
   it("gives the model the computed figures and forbids inventing or saving", () => {

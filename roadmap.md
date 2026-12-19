@@ -66,3 +66,13 @@
 - [x] One sales dataset with owner-only cost/profit views per item, customer and totals
 - [x] Selling-price-only customer outputs in Amharic, including statements and receipts
 - [x] Save the confirmed Amharic name “ካልሲይ” for the historical Kalsey sale
+
+## Prompt 4b / 4c (customer reliability, promises, history)
+- [ ] Reliability tags (auto + manual) with badges on list and customer page
+- [ ] Debt age groups: under 30, 30–60, over 60 on dashboard, oldest first
+- [ ] Slow-customer warning on new credit sale
+- [ ] Sunday weekly credit summary
+- [ ] Call and one-tap polite reminder buttons on customer page
+- [ ] Payment promises with reminders and missed list on dashboard
+- [ ] Recorder stamp on payments and change history for edits/deletes
+- [ ] Cross off paid items: pay against total or chosen items

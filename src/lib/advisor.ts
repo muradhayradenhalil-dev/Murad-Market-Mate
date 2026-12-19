@@ -85,7 +85,7 @@ export function buildAdvisorSnapshot(input: AdvisorInput, today: string) {
     customer_credit: {
       total_owed: aging.total,
       customers_owing: aging.customers.length,
-      by_age_days: { "0-30": aging.totals.d0_30, "31-60": aging.totals.d31_60, "61-90": aging.totals.d61_90, "90+": aging.totals.d90_plus },
+      by_age_days: { "under 30": aging.totals.under30, "30-60": aging.totals.d30_60, "over 60": aging.totals.over60 },
       largest: [...aging.customers].sort((a, b) => b.balance - a.balance || a.id.localeCompare(b.id)).slice(0, 5).map((c) => ({ name: c.name, balance: c.balance, oldest_unpaid_since: c.oldest })),
     },
   };

@@ -142,15 +142,19 @@ export type CustomerDebtItem = {
   status: "unpaid" | "partial" | "paid";
 };
 
+export type PaymentAllocationLike = { payment_id: string; sale_item_id: string; amount: number | string };
+
 /**
- * Itemized credit ledger. Customer payments settle the oldest items first, so
- * partial and full payments leave a concrete remaining amount on every item.
+ * Itemized credit ledger. Money the owner applied to chosen items is counted on those items
+ * first; every other payment settles the oldest open items, so partial and full payments
+ * leave a concrete remaining amount on every item.
  */
 export function customerDebtItems(
   customerId: string,
   sales: DebtSaleLike[],
   payments: DebtPaymentLike[],
   correction: { balance_adjustment?: number | string | null; balance_adjusted_on?: string | null } = {},
+  allocations: PaymentAllocationLike[] = [],
 ): CustomerDebtItem[] {
   const relevantSales = sales
     .filter((s) => s.payment_method === "credit" && s.customer_id === customerId)
@@ -161,36 +165,42 @@ export function customerDebtItems(
     relevantSales.push({ id: "balance-correction", sale_date: date, created_at: date, payment_method: "credit", customer_id: customerId, sale_items: [{ id: "balance-correction", item_name: "", created_at: date, quantity: 1, unit_price: adjustment, unit_cost: 0 }] });
     relevantSales.sort((a, z) => (a.sale_date + a.created_at + a.id).localeCompare(z.sale_date + z.created_at + z.id));
   }
-  let paymentLeft = round2(
-    payments
-      .filter((p) => p.customer_id === customerId)
-      .reduce((sum, p) => sum + num(p.amount), Math.max(0, -adjustment)),
-  );
-  const out: CustomerDebtItem[] = [];
-
-  for (const sale of relevantSales) {
-    const items = [...sale.sale_items].sort((a, z) => (a.created_at + a.id).localeCompare(z.created_at + z.id));
-    for (const item of items) {
-      const total = item.line_total_birr == null ? lineTotal(item.quantity_precise ?? item.quantity, item.unit_price) : Number(item.line_total_birr);
-      const paid = round2(Math.min(total, Math.max(0, paymentLeft)));
-      paymentLeft = round2(paymentLeft - paid);
-      const remaining = round2(total - paid);
-      out.push({
-        itemId: item.id,
-        saleId: sale.id,
-        date: sale.sale_date,
-        createdAt: sale.created_at,
-        itemName: item.item_name,
-        quantity: Number(item.quantity_precise ?? item.quantity),
-        unitPrice: Number(item.unit_price),
-        total,
-        paid,
-        remaining,
-        status: remaining <= 0 ? "paid" : paid > 0 ? "partial" : "unpaid",
-      });
-    }
+  const myPayments = payments.filter((p) => p.customer_id === customerId);
+  const paymentIds = new Set(myPayments.map((p) => p.id));
+  const chosen = new Map<string, number>();
+  for (const a of allocations) {
+    if (paymentIds.has(a.payment_id)) chosen.set(a.sale_item_id, round2((chosen.get(a.sale_item_id) ?? 0) + num(a.amount)));
   }
-  return out;
+  const rows = relevantSales.flatMap((sale) =>
+    [...sale.sale_items]
+      .sort((a, z) => (a.created_at + a.id).localeCompare(z.created_at + z.id))
+      .map((item) => {
+        const total = item.line_total_birr == null ? lineTotal(item.quantity_precise ?? item.quantity, item.unit_price) : Number(item.line_total_birr);
+        return { sale, item, total, crossed: round2(Math.min(total, Math.max(0, chosen.get(item.id) ?? 0))) };
+      }),
+  );
+  let paymentLeft = round2(
+    Math.max(0, myPayments.reduce((sum, p) => sum + num(p.amount), Math.max(0, -adjustment)) - rows.reduce((sum, r) => sum + r.crossed, 0)),
+  );
+  return rows.map(({ sale, item, total, crossed }) => {
+    const fifo = round2(Math.min(total - crossed, Math.max(0, paymentLeft)));
+    paymentLeft = round2(paymentLeft - fifo);
+    const paid = round2(crossed + fifo);
+    const remaining = round2(total - paid);
+    return {
+      itemId: item.id,
+      saleId: sale.id,
+      date: sale.sale_date,
+      createdAt: sale.created_at,
+      itemName: item.item_name,
+      quantity: Number(item.quantity_precise ?? item.quantity),
+      unitPrice: Number(item.unit_price),
+      total,
+      paid,
+      remaining,
+      status: remaining <= 0 ? "paid" : paid > 0 ? "partial" : "unpaid",
+    };
+  });
 }
 
 export function totalsByCategory(expenses: ExpenseLike[]) {
@@ -617,13 +627,13 @@ export function cashFlowSummary(input: {
 
 // ---------- Credit aging, limit thresholds and installment plans ----------
 
-export const AGING_BUCKETS = ["d0_30", "d31_60", "d61_90", "d90_plus"] as const;
+export const AGING_BUCKETS = ["under30", "d30_60", "over60"] as const;
 export type AgingBucket = (typeof AGING_BUCKETS)[number];
 
-/** Age bracket of a debt dated `date` as seen on `today`. */
+/** Age group of a debt dated `date` as seen on `today`: under 30 days, 30 to 60 days, over 60 days. */
 export function agingBucket(date: string, today: string): AgingBucket {
   const d = daysBetween(date, today);
-  return d <= 30 ? "d0_30" : d <= 60 ? "d31_60" : d <= 90 ? "d61_90" : "d90_plus";
+  return d < 30 ? "under30" : d <= 60 ? "d30_60" : "over60";
 }
 
 export type AgingCustomer = { id: string; name: string; balance: number; worst: AgingBucket; oldest: string; buckets: Record<AgingBucket, number> };
@@ -637,18 +647,19 @@ export function creditAgingReport(
   sales: DebtSaleLike[],
   payments: DebtPaymentLike[],
   today: string,
+  allocations: PaymentAllocationLike[] = [],
 ) {
   const salesBy = new Map<string, DebtSaleLike[]>();
   for (const s of sales) if (s.customer_id) salesBy.set(s.customer_id, [...(salesBy.get(s.customer_id) ?? []), s]);
   const paysBy = new Map<string, DebtPaymentLike[]>();
   for (const p of payments) paysBy.set(p.customer_id, [...(paysBy.get(p.customer_id) ?? []), p]);
-  const totals: Record<AgingBucket, number> = { d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0 };
+  const totals: Record<AgingBucket, number> = { under30: 0, d30_60: 0, over60: 0 };
   const rows: AgingCustomer[] = [];
   for (const c of customers) {
     if (c.archived) continue;
-    const buckets: Record<AgingBucket, number> = { d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0 };
+    const buckets: Record<AgingBucket, number> = { under30: 0, d30_60: 0, over60: 0 };
     let oldest = "";
-    for (const item of customerDebtItems(c.id, salesBy.get(c.id) ?? [], paysBy.get(c.id) ?? [], c)) {
+    for (const item of customerDebtItems(c.id, salesBy.get(c.id) ?? [], paysBy.get(c.id) ?? [], c, allocations)) {
       if (item.remaining <= 0) continue;
       // A correction without a date counts as today's debt.
       const date = item.date > today ? today : item.date;
@@ -659,7 +670,7 @@ export function creditAgingReport(
     const balance = round2(AGING_BUCKETS.reduce((s, b) => s + buckets[b], 0));
     if (balance <= 0) continue;
     for (const b of AGING_BUCKETS) totals[b] = round2(totals[b] + buckets[b]);
-    const worst = [...AGING_BUCKETS].reverse().find((b) => buckets[b] > 0) ?? "d0_30";
+    const worst = [...AGING_BUCKETS].reverse().find((b) => buckets[b] > 0) ?? "under30";
     rows.push({ id: c.id, name: c.name, balance, worst, oldest, buckets });
   }
   rows.sort((a, z) => (a.oldest + a.id).localeCompare(z.oldest + z.id));
@@ -837,4 +848,138 @@ export function customerLedger(
     return { ...row, balance };
   });
   return { rows, purchases, paid, balance };
+}
+
+// ---------- Customer reliability, payment promises and the weekly credit summary ----------
+
+export const RELIABILITY_TAGS = ["reliable", "regular", "slow"] as const;
+export type ReliabilityTag = (typeof RELIABILITY_TAGS)[number];
+export type Reliability = { tag: ReliabilityTag; auto: ReliabilityTag; manual: boolean; paid: number; onTimeShare: number | null; oldestOpenDays: number };
+
+/**
+ * Payment behaviour from history. Each payment settles the customer's oldest debt; money that
+ * arrives within 30 days of the purchase counts as on time.
+ *  - Slow: something has been unpaid for over 60 days, or under 60% of what they paid was on time.
+ *  - Reliable: nothing unpaid for 30 days or more and at least 90% of what they paid was on time.
+ *  - Regular: everyone else, including customers with no payments yet.
+ * A tag the owner sets by hand always wins.
+ */
+export function customerReliability(
+  customerId: string,
+  sales: DebtSaleLike[],
+  payments: DebtPaymentLike[],
+  today: string,
+  override?: string | null,
+): Reliability {
+  const debts = customerDebtItems(customerId, sales, []).map((i) => ({ date: i.date, left: i.total }));
+  const pays = payments
+    .filter((p) => p.customer_id === customerId)
+    .sort((a, z) => (a.paid_on + a.created_at + a.id).localeCompare(z.paid_on + z.created_at + z.id));
+  let paid = 0;
+  let onTime = 0;
+  let k = 0;
+  for (const p of pays) {
+    let left = num(p.amount);
+    while (left > 0.004 && k < debts.length) {
+      const d = debts[k];
+      if (!d) break;
+      const part = Math.min(left, d.left);
+      d.left = round2(d.left - part);
+      left = round2(left - part);
+      paid += part;
+      if (daysBetween(d.date, p.paid_on) <= 30) onTime += part;
+      if (d.left <= 0) k++;
+    }
+  }
+  const open = debts.filter((d) => d.left > 0)[0];
+  const oldestOpenDays = open ? Math.max(0, daysBetween(open.date, today)) : 0;
+  const onTimeShare = paid > 0 ? onTime / paid : null;
+  const auto: ReliabilityTag =
+    oldestOpenDays > 60 || (onTimeShare != null && onTimeShare < 0.6)
+      ? "slow"
+      : oldestOpenDays < 30 && onTimeShare != null && onTimeShare >= 0.9
+        ? "reliable"
+        : "regular";
+  const manual = override === "reliable" || override === "regular" || override === "slow";
+  return { tag: manual ? override : auto, auto, manual, paid: round2(paid), onTimeShare, oldestOpenDays };
+}
+
+/** Tags for a whole customer list, grouping the records once. */
+export function reliabilityByCustomer(
+  customers: { id: string; reliability_override?: string | null }[],
+  sales: DebtSaleLike[],
+  payments: DebtPaymentLike[],
+  today: string,
+): Record<string, Reliability> {
+  const salesBy = new Map<string, DebtSaleLike[]>();
+  for (const s of sales) if (s.customer_id) salesBy.set(s.customer_id, [...(salesBy.get(s.customer_id) ?? []), s]);
+  const paysBy = new Map<string, DebtPaymentLike[]>();
+  for (const p of payments) paysBy.set(p.customer_id, [...(paysBy.get(p.customer_id) ?? []), p]);
+  const out: Record<string, Reliability> = {};
+  for (const c of customers) out[c.id] = customerReliability(c.id, salesBy.get(c.id) ?? [], paysBy.get(c.id) ?? [], today, c.reliability_override);
+  return out;
+}
+
+export type PromiseLike_ = { id: string; customer_id: string; amount: number | string; promised_on: string; made_on: string };
+export type PromiseStatus = "upcoming" | "dueToday" | "kept" | "keptLate" | "missed";
+
+/**
+ * A promise is kept when the customer's payments from the day it was made up to the promised
+ * date reach the promised amount. After that date it is missed, until enough has been paid.
+ */
+export function promiseStatus(promise: PromiseLike_, payments: PaymentLike[], today: string) {
+  const need = num(promise.amount) - 0.005;
+  let byDate = 0;
+  let byNow = 0;
+  for (const p of payments) {
+    if (p.customer_id !== promise.customer_id || p.paid_on < promise.made_on) continue;
+    byNow += num(p.amount);
+    if (p.paid_on <= promise.promised_on) byDate += num(p.amount);
+  }
+  const status: PromiseStatus =
+    byDate >= need ? "kept" : today < promise.promised_on ? "upcoming" : today === promise.promised_on ? "dueToday" : byNow >= need ? "keptLate" : "missed";
+  return { status, paid: round2(Math.min(num(promise.amount), status === "kept" ? byDate : byNow)) };
+}
+
+/** Promises that need the owner's attention: due today, and missed ones, oldest first. */
+export function promisesToFollow<T extends PromiseLike_>(promises: T[], payments: PaymentLike[], today: string) {
+  const rows = promises
+    .map((p) => ({ promise: p, ...promiseStatus(p, payments, today) }))
+    .sort((a, z) => (a.promise.promised_on + a.promise.id).localeCompare(z.promise.promised_on + z.promise.id));
+  return { dueToday: rows.filter((r) => r.status === "dueToday"), missed: rows.filter((r) => r.status === "missed") };
+}
+
+/** Sunday in the shop's calendar week (Monday to Sunday). */
+export const isSunday = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay() === 0;
+
+/**
+ * The week ending on `today` (7 days): credit collected, who paid, and who is overdue —
+ * a credit deadline that has passed, or debt that has been unpaid for 30 days or more.
+ */
+export function weeklyCreditSummary(
+  customers: { id: string; name: string; archived?: boolean; credit_due_on?: string | null; balance_adjustment?: number | string | null; balance_adjusted_on?: string | null }[],
+  sales: DebtSaleLike[],
+  payments: DebtPaymentLike[],
+  today: string,
+  allocations: PaymentAllocationLike[] = [],
+) {
+  const from = isoAddDays(today, -6);
+  const names = new Map(customers.map((c) => [c.id, c.name]));
+  const paidBy = new Map<string, number>();
+  for (const p of payments) {
+    if (p.paid_on < from || p.paid_on > today) continue;
+    paidBy.set(p.customer_id, round2((paidBy.get(p.customer_id) ?? 0) + num(p.amount)));
+  }
+  const payers = [...paidBy.entries()]
+    .map(([id, amount]) => ({ id, name: names.get(id) ?? "", amount }))
+    .sort((a, z) => z.amount - a.amount || a.id.localeCompare(z.id));
+  const due = new Map(customers.map((c) => [c.id, c.credit_due_on ?? null]));
+  const overdue = creditAgingReport(customers, sales, payments, today, allocations)
+    .customers.filter((c) => c.worst !== "under30" || ((due.get(c.id) ?? today) < today))
+    .map((c) => ({ id: c.id, name: c.name, balance: c.balance, oldest: c.oldest, days: daysBetween(c.oldest, today) }));
+  return { from, to: today, collected: round2(payers.reduce((s, p) => s + p.amount, 0)), payers, overdue };
+}
+
+function isoAddDays(iso: string, days: number) {
+  return new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
 }

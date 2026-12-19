@@ -10,10 +10,9 @@ import { Money } from "./Money";
 
 /** Older debt gets a stronger colour so the most urgent brackets stand out. */
 export const agingTone: Record<AgingBucket, string> = {
-  d0_30: "border-border bg-secondary",
-  d31_60: "border-credit/50 bg-credit/15",
-  d61_90: "border-credit bg-credit/35",
-  d90_plus: "border-destructive bg-destructive/15",
+  under30: "border-border bg-secondary",
+  d30_60: "border-credit bg-credit/25",
+  over60: "border-destructive bg-destructive/15",
 };
 
 export function AgingBadge({ bucket }: { bucket: AgingBucket }) {
@@ -28,7 +27,7 @@ export function CreditAging() {
   const { data: sales = [] } = useQuery(creditSalesQuery());
   const { data: payments = [] } = useQuery(paymentsQuery());
   const report = useMemo(() => creditAgingReport(customers, sales, payments, todayISO()), [customers, sales, payments]);
-  const urgent = report.customers.filter((c) => c.worst !== "d0_30").slice(0, 5);
+  const urgent = report.customers.filter((c) => c.worst !== "d0_30");
   const near = report.customers.filter((c) => creditLimitLevel(c.balance, customers.find((x) => x.id === c.id)?.credit_limit) === "near");
   if (report.total <= 0) return null;
   return (

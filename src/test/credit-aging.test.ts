@@ -8,20 +8,19 @@ const pay = (id: string, date: string, amount: number, customer = "c") => ({ id,
 const today = "2026-12-18";
 
 describe("credit aging brackets", () => {
-  it("puts debts into 0-30, 31-60, 61-90 and 90+ day brackets", () => {
-    expect(agingBucket("2026-11-18", today)).toBe("d0_30");
-    expect(agingBucket("2026-11-17", today)).toBe("d31_60");
-    expect(agingBucket("2026-10-19", today)).toBe("d31_60");
-    expect(agingBucket("2026-10-18", today)).toBe("d61_90");
-    expect(agingBucket("2026-09-19", today)).toBe("d61_90");
-    expect(agingBucket("2026-09-18", today)).toBe("d90_plus");
+  it("groups debts into under 30 days, 30 to 60 days and over 60 days", () => {
+    expect(agingBucket("2026-11-19", today)).toBe("under30");
+    expect(agingBucket("2026-11-18", today)).toBe("d30_60");
+    expect(agingBucket("2026-10-19", today)).toBe("d30_60");
+    expect(agingBucket("2026-10-18", today)).toBe("over60");
+    expect(agingBucket("2026-01-01", today)).toBe("over60");
   });
   it("payments clear the oldest bracket first and paid-up customers disappear", () => {
     const sales = [sale("old", "2026-08-01", 300), sale("mid", "2026-11-01", 200), sale("new", "2026-12-10", 100), sale("x", "2026-12-01", 50, "d")];
     const r = creditAgingReport([{ id: "c", name: "A" }, { id: "d", name: "B" }], sales, [pay("p", "2026-12-12", 350), pay("q", "2026-12-12", 50, "d")], today);
-    expect(r.totals).toEqual({ d0_30: 100, d31_60: 150, d61_90: 0, d90_plus: 0 });
+    expect(r.totals).toEqual({ under30: 100, d30_60: 150, over60: 0 });
     expect(r.customers).toHaveLength(1);
-    expect(r.customers[0]).toMatchObject({ id: "c", balance: 250, worst: "d31_60", oldest: "2026-11-01" });
+    expect(r.customers[0]).toMatchObject({ id: "c", balance: 250, worst: "d30_60", oldest: "2026-11-01" });
   });
 });
 
