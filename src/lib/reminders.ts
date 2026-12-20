@@ -3,7 +3,7 @@ export function reminderMessage(
   name: string,
   balance: number,
   _shopEn = "Murad Shop",
-  shopAm = "ሙራድ ሱቅ",
+  shopAm = "ሙራድ ሾፕ",
   due?: string | null,
   installment?: number,
 ) {

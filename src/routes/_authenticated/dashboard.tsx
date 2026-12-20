@@ -1,5 +1,5 @@
 import { CreditDeadlines } from "@/components/shop/CreditDeadlines";
-import { CreditAging } from "@/components/shop/CreditAging";
+import { CreditAgeAlerts, CreditAging } from "@/components/shop/CreditAging";
 import { CreditFollowUp } from "@/components/shop/CreditFollowUp";
 import { DashboardCustomize, useHiddenSections } from "@/components/shop/DashboardCustomize";
 import { createFileRoute } from "@tanstack/react-router";
@@ -117,6 +117,7 @@ function Dashboard() {
           </Button>
         }
       />
+      {role === "owner" ? <CreditAgeAlerts /> : null}
       <div className="mb-5 max-w-md">
         <DateNav value={day} onChange={setDay} />
       </div>

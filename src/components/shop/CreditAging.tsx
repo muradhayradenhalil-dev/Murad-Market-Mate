@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AGING_BUCKETS, creditAgingReport, creditLimitLevel, type AgingBucket } from "@/lib/finance";
+import { AGING_BUCKETS, creditAgeWarnings, creditAgingReport, creditLimitLevel, type AgingBucket } from "@/lib/finance";
 import { todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { allocationsQuery, creditSalesQuery, customersQuery, paymentsQuery } from "@/lib/shop-data";
@@ -20,7 +20,38 @@ export function AgingBadge({ bucket }: { bucket: AgingBucket }) {
   return <span className={cn("inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold", agingTone[bucket])}>{t(`aging_${bucket}`)}</span>;
 }
 
-/** Outstanding credit by age, the oldest debtors, and customers close to their limit. */
+/** Owner's five-day warning before unpaid credit enters the 30–60 day group. */
+export function CreditAgeAlerts() {
+  const { t } = useI18n();
+  const { data: customers = [] } = useQuery(customersQuery());
+  const { data: sales = [] } = useQuery(creditSalesQuery());
+  const { data: payments = [] } = useQuery(paymentsQuery());
+  const { data: allocations = [] } = useQuery(allocationsQuery());
+  const today = todayISO();
+  const report = useMemo(() => creditAgingReport(customers, sales, payments, today, allocations), [customers, sales, payments, today, allocations]);
+  const warnings = creditAgeWarnings(report);
+  if (!warnings.length) return null;
+  return (
+    <section role="alert" aria-label={t("creditAgeWarning")} className="mb-4 rounded-xl border-l-4 border-credit bg-credit/10 p-4">
+      <h2 className="font-semibold">{t("creditAgeWarning")}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{t("creditAgeWarningHint")}</p>
+      <ul className="mt-3 space-y-2">
+        {warnings.map((c) => (
+          <li key={c.id} className="grid gap-1 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <Link to="/credit/$customerId" params={{ customerId: c.id }} className="min-w-0 truncate font-medium underline">{c.name}</Link>
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="num text-xs">{c.days} {t("daysOld")} · {30 - c.days} {t(30 - c.days === 1 ? "dayTo30" : "daysTo30")}</span>
+              <AgingBadge bucket={c.worst} />
+              <Money value={c.balance} className="font-semibold text-loss" />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Outstanding credit by age, contact priority by age group and balance, and customers close to their limit. */
 export function CreditAging() {
   const { t } = useI18n();
   const { data: customers = [] } = useQuery(customersQuery());
@@ -49,9 +80,13 @@ export function CreditAging() {
           <h3 className="text-sm font-semibold">{t("contactFirst")}</h3>
           <ul className="mt-2 space-y-2">
             {urgent.map((c) => (
-              <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm">
+              <li key={c.id} className="grid gap-1 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-2">
                 <Link to="/credit/$customerId" params={{ customerId: c.id }} className="min-w-0 truncate font-medium underline">{c.name}</Link>
-                <span className="flex shrink-0 items-center gap-2"><span className="num text-xs text-muted-foreground">{Math.max(0, Math.round((Date.parse(today) - Date.parse(c.oldest)) / 86400000))} {t("daysOld")}</span><AgingBadge bucket={c.worst} /><Money value={c.balance} className="font-semibold" /></span>
+                <span className="flex flex-wrap items-center gap-2 sm:justify-end">
+                  <span className="num text-xs text-muted-foreground">{c.days} {t("daysOld")}</span>
+                  <AgingBadge bucket={c.worst} />
+                  <Money value={c.balance} className="font-semibold" />
+                </span>
               </li>
             ))}
           </ul>

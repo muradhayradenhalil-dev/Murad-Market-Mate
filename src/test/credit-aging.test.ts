@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { agingBucket, creditAgingReport, creditLimitLevel, customerBalances, installmentDate, installmentPlan } from "@/lib/finance";
+import { agingBucket, creditAgePushAlerts, creditAgeWarnings, creditAgingReport, creditLimitLevel, customerBalances, installmentDate, installmentPlan } from "@/lib/finance";
 import { creditDeadlineReminders } from "@/lib/customer-statements";
-import { whatsappLink } from "@/lib/reminders";
+import { reminderMessage, whatsappLink } from "@/lib/reminders";
 
 const sale = (id: string, date: string, total: number, customer = "c") => ({ id, customer_id: customer, sale_date: date, created_at: date, payment_method: "credit", sale_items: [{ id: `${id}-i`, created_at: date, item_name: "Item", quantity: 1, unit_price: total, unit_cost: 0 }] });
 const pay = (id: string, date: string, amount: number, customer = "c") => ({ id, customer_id: customer, amount, paid_on: date, created_at: date });
@@ -21,6 +21,36 @@ describe("credit aging brackets", () => {
     expect(r.totals).toEqual({ under30: 100, d30_60: 150, over60: 0 });
     expect(r.customers).toHaveLength(1);
     expect(r.customers[0]).toMatchObject({ id: "c", balance: 250, worst: "d30_60", oldest: "2026-11-01" });
+  });
+  it("ranks by aging group, then amount owed, so Br 11,000 comes before Br 80 at the same age", () => {
+    const customers = [{ id: "small", name: "Small" }, { id: "large", name: "Large" }, { id: "older", name: "Older" }];
+    const sales = [
+      sale("small-sale", "2026-11-10", 80, "small"),
+      sale("large-sale", "2026-11-10", 11000, "large"),
+      sale("older-sale", "2026-09-01", 1, "older"),
+    ];
+    const r = creditAgingReport(customers, sales, [], today);
+    expect(r.customers.map((c) => c.id)).toEqual(["older", "large", "small"]);
+    expect(r.customers[1]).toMatchObject({ balance: 11000, days: 38, worst: "d30_60" });
+  });
+  it("ages every customer from their own credit date", () => {
+    const r = creditAgingReport(
+      [{ id: "a", name: "A" }, { id: "b", name: "B" }],
+      [sale("a-sale", "2026-11-19", 100, "a"), sale("b-sale", "2026-11-18", 100, "b")],
+      [], today,
+    );
+    expect(r.customers.find((c) => c.id === "a")).toMatchObject({ days: 29, worst: "under30" });
+    expect(r.customers.find((c) => c.id === "b")).toMatchObject({ days: 30, worst: "d30_60" });
+  });
+  it("shows dashboard warnings from day 25 through 29 but pushes only on day 25", () => {
+    const customers = [{ id: "24", name: "Day 24" }, { id: "25", name: "Day 25" }, { id: "29", name: "Day 29" }, { id: "30", name: "Day 30" }];
+    const sales = [
+      sale("24-sale", "2026-11-24", 24, "24"), sale("25-sale", "2026-11-23", 11000, "25"),
+      sale("29-sale", "2026-11-19", 29, "29"), sale("30-sale", "2026-11-18", 30, "30"),
+    ];
+    const report = creditAgingReport(customers, sales, [], today);
+    expect(creditAgeWarnings(report).map((c) => c.id)).toEqual(["25", "29"]);
+    expect(creditAgePushAlerts(report).map((c) => ({ id: c.id, balance: c.balance }))).toEqual([{ id: "25", balance: 11000 }]);
   });
 });
 
@@ -66,6 +96,11 @@ describe("installment repayment plans", () => {
     const pays = [pay("p", "2026-12-17", 250)];
     expect(creditDeadlineReminders(c, customerBalances(["c"], [sale("s", "2026-12-01", 250)], pays), today, pays)).toEqual([]);
   });
+});
+
+it("quick reminders use the chosen Amharic shop name", () => {
+  expect(reminderMessage("አበበ", 100)).toContain("በሙራድ ሾፕ");
+  expect(reminderMessage("አበበ", 100)).not.toContain("ሙራድ ሱቅ");
 });
 
 it("WhatsApp link uses the Ethiopian country code for local numbers", () => {

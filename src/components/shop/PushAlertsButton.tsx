@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { enablePush } from "@/lib/push";
 
-/** Turns on daily phone/browser alerts for fixed expenses and Equb due soon or overdue. */
+/** Turns on daily phone/browser alerts for payments and credit reaching 25 days old. */
 export function PushAlertsButton() {
   const { t, lang } = useI18n();
   const [busy, setBusy] = useState(false);

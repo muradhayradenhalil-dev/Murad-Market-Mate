@@ -636,11 +636,12 @@ export function agingBucket(date: string, today: string): AgingBucket {
   return d < 30 ? "under30" : d <= 60 ? "d30_60" : "over60";
 }
 
-export type AgingCustomer = { id: string; name: string; balance: number; worst: AgingBucket; oldest: string; buckets: Record<AgingBucket, number> };
+export type AgingCustomer = { id: string; name: string; balance: number; worst: AgingBucket; oldest: string; days: number; buckets: Record<AgingBucket, number> };
 
 /**
  * Outstanding credit by age. Payments settle the oldest items first (customerDebtItems),
  * so what is left in each bracket is exactly what is still unpaid from that period.
+ * Priority uses the oldest unpaid item's aging group, then the largest balance within it.
  */
 export function creditAgingReport(
   customers: { id: string; name: string; archived?: boolean; balance_adjustment?: number | string | null; balance_adjusted_on?: string | null }[],
@@ -671,10 +672,21 @@ export function creditAgingReport(
     if (balance <= 0) continue;
     for (const b of AGING_BUCKETS) totals[b] = round2(totals[b] + buckets[b]);
     const worst = [...AGING_BUCKETS].reverse().find((b) => buckets[b] > 0) ?? "under30";
-    rows.push({ id: c.id, name: c.name, balance, worst, oldest, buckets });
+    rows.push({ id: c.id, name: c.name, balance, worst, oldest, days: Math.max(0, daysBetween(oldest, today)), buckets });
   }
-  rows.sort((a, z) => (a.oldest + a.id).localeCompare(z.oldest + z.id));
+  const rank = (b: AgingBucket) => AGING_BUCKETS.indexOf(b);
+  rows.sort((a, z) => rank(z.worst) - rank(a.worst) || z.balance - a.balance || z.days - a.days || a.name.localeCompare(z.name) || a.id.localeCompare(z.id));
   return { totals, total: round2(AGING_BUCKETS.reduce((s, b) => s + totals[b], 0)), customers: rows };
+}
+
+/** Dashboard warnings remain visible throughout the five days before a debt enters the 30-day group. */
+export function creditAgeWarnings(report: { customers: AgingCustomer[] }) {
+  return report.customers.filter((c) => c.days >= 25 && c.days < 30);
+}
+
+/** The daily notification job alerts once, on day 25, rather than repeating for all five dashboard days. */
+export function creditAgePushAlerts(report: { customers: AgingCustomer[] }) {
+  return creditAgeWarnings(report).filter((c) => c.days === 25);
 }
 
 export type CreditLimitLevel = "none" | "ok" | "near" | "reached" | "over";

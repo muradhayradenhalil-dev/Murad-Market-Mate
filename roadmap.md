@@ -76,6 +76,8 @@
 - [x] Payment promises with reminders and missed list on dashboard
 - [x] Recorder stamp on payments and change history for edits/deletes
 - [x] Cross off paid items: pay against total or chosen items
+- [x] Credit age 25-day dashboard and push alerts; contact priority by aging group and balance
+- [x] Use “ሙራድ ሾፕ” in quick payment reminders
 
 ## Prompt 4 (owner dashboard and profit)
 - [x] Owner-only overview: day's sales, gross profit, payment split, total outstanding credit, customers by highest balance

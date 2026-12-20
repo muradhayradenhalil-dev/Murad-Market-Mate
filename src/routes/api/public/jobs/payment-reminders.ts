@@ -3,12 +3,12 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 import { recurringReminders } from "@/lib/recurring-reminders";
 import { fetchAll } from "@/lib/pagination";
 import { creditDeadlineReminders } from "@/lib/customer-statements";
-import { customerBalances, promisesToFollow, type SaleLike } from "@/lib/finance";
+import { creditAgePushAlerts, creditAgingReport, customerBalances, promisesToFollow, type DebtPaymentLike, type DebtSaleLike, type PaymentAllocationLike } from "@/lib/finance";
 import type { Database } from "@/integrations/supabase/types";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/firebase_messaging";
 
-/** Daily job: push a reminder to each shop's devices for fixed expenses / Equb due within 3 days or overdue. */
+/** Daily job: fixed expenses, Equb, credit deadlines and one alert when unpaid credit reaches day 25. */
 export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
   server: {
     handlers: {
@@ -31,17 +31,26 @@ export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
         for (const owner of owners) {
           const { data: credit, error: creditError } = await supabaseAdmin.rpc("customer_credit_deadlines", { p_today: today, p_owner: owner });
           if (creditError) throw creditError;
-          // Repayment-plan installments due soon; customers with a zero balance drop out.
-          const { data: planned, error: planError } = await supabaseAdmin.from("customers").select("*").eq("user_id", owner).eq("archived", false).not("installment_amount", "is", null);
-          if (planError) throw planError;
+          // One complete set of debt records powers both installment reminders and per-customer credit age.
+          const { data: shopCustomers, error: customerError } = await supabaseAdmin.from("customers").select("*").eq("user_id", owner).eq("archived", false);
+          if (customerError) throw customerError;
+          const activeCustomers = shopCustomers ?? [];
           let installments: { name: string; amount: number; next: string; status: string }[] = [];
-          if (planned?.length) {
-            const ids = planned.map((c) => c.id);
-            const planSales = await fetchAll<SaleLike>((a, b) => supabaseAdmin.from("sales").select("id, customer_id, payment_method, sale_date, sale_items(quantity, unit_price, unit_cost, quantity_precise, line_total_birr)").eq("payment_method", "credit").in("customer_id", ids).order("id").range(a, b));
-            const planPays = await fetchAll<{ customer_id: string; amount: number; paid_on: string }>((a, b) => supabaseAdmin.from("debt_payments").select("id, customer_id, amount, paid_on").in("customer_id", ids).order("id").range(a, b));
-            installments = creditDeadlineReminders(planned, customerBalances(ids, planSales, planPays, planned), today, planPays)
-              .filter((r) => r.kind === "installment")
-              .map((r) => ({ name: r.name, amount: r.amount, next: r.due, status: r.status }));
+          let ageAlerts: ReturnType<typeof creditAgePushAlerts> = [];
+          if (activeCustomers.length) {
+            const ids = activeCustomers.map((c) => c.id);
+            const [creditSales, creditPayments, allocations] = await Promise.all([
+              fetchAll<DebtSaleLike>((a, b) => supabaseAdmin.from("sales").select("id, customer_id, payment_method, sale_date, created_at, sale_items(id, created_at, item_name, quantity, unit_price, unit_cost, quantity_precise, line_total_birr)").eq("payment_method", "credit").in("customer_id", ids).order("id").range(a, b)),
+              fetchAll<DebtPaymentLike>((a, b) => supabaseAdmin.from("debt_payments").select("id, customer_id, amount, paid_on, created_at").in("customer_id", ids).order("id").range(a, b)),
+              fetchAll<PaymentAllocationLike>((a, b) => supabaseAdmin.from("payment_allocations").select("payment_id, sale_item_id, amount").eq("user_id", owner).order("payment_id").order("sale_item_id").range(a, b)),
+            ]);
+            ageAlerts = creditAgePushAlerts(creditAgingReport(activeCustomers, creditSales, creditPayments, today, allocations));
+            const planned = activeCustomers.filter((c) => c.installment_amount != null);
+            if (planned.length) {
+              installments = creditDeadlineReminders(planned, customerBalances(ids, creditSales, creditPayments, activeCustomers), today, creditPayments)
+                .filter((r) => r.kind === "installment")
+                .map((r) => ({ name: r.name, amount: r.amount, next: r.due, status: r.status }));
+            }
           }
           // Promises to pay that fall due today and are not yet covered by payments.
           const { data: duePromises, error: promiseError } = await supabaseAdmin.from("payment_promises").select("id, customer_id, amount, promised_on, made_on, customers(name)").eq("user_id", owner).eq("promised_on", today);
@@ -52,15 +61,27 @@ export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
             if (payError) throw payError;
             promised = promisesToFollow(duePromises, promisePays ?? [], today).dueToday.map((r) => ({ name: `${r.promise.customers?.name ?? ""} (ቃል)`, amount: Number(r.promise.amount), next: today, status: "due" }));
           }
-          const items = [...promised, ...recurringReminders(rules.filter((r) => r.user_id === owner), today), ...(credit ?? []).map((c) => ({ name: c.customer_name, amount: Number(c.balance), next: c.due_on, status: c.due_on < today ? "overdue" : "due" })), ...installments];
+          const items = [
+            ...promised,
+            ...recurringReminders(rules.filter((r) => r.user_id === owner), today),
+            ...(credit ?? []).map((c) => ({ name: c.customer_name, amount: Number(c.balance), next: c.due_on, status: c.due_on < today ? "overdue" : "due" })),
+            ...installments,
+            ...ageAlerts.map((c) => ({ name: c.name, amount: c.balance, next: today, status: "credit25" })),
+          ];
           if (!items.length) continue;
           const overdue = items.filter((i) => i.status === "overdue").length;
+          const age25 = items.filter((i) => i.status === "credit25").length;
           for (const d of devices.filter((x) => x.owner_id === owner)) {
             const am = d.lang === "am";
             const title = overdue
               ? (am ? `${overdue} ያለፈበት ክፍያ` : `${overdue} overdue payment${overdue > 1 ? "s" : ""}`)
-              : (am ? "የሚመጡ ክፍያዎች" : "Payments due soon");
-            const body = items.slice(0, 4).map((i) => `${i.name} · ${i.amount.toFixed(2)} Br · ${i.next}`).join("\n");
+              : age25
+                ? (am ? `${age25} ዱቤ 25 ቀን ሆነ` : `${age25} credit${age25 > 1 ? "s" : ""} reached 25 days`)
+                : (am ? "የሚመጡ ክፍያዎች" : "Payments due soon");
+            const body = items.slice(0, 4).map((i) => {
+              const timing = i.status === "credit25" ? (am ? "25 ቀን · 5 ቀን ቀርቶ 30 ቀን" : "25 days old · 5 days to day 30") : i.next;
+              return `${i.name} · ${i.amount.toFixed(2)} Br · ${timing}`;
+            }).join("\n");
             const res = await fetch(`${GATEWAY_URL}/v1/projects/_/messages:send`, {
               method: "POST",
               headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": fcmKey, "Content-Type": "application/json" },
