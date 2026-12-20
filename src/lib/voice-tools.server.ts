@@ -187,7 +187,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
     const op: VoiceOperation = { id: crypto.randomUUID(), status: "awaiting_confirmation", proposal };
     operations.set(op.id, op);
     onUpdate({ operation: { ...op } });
-    return { operation_id: op.id, status: op.status, summary: proposal, next_step: "Read this summary to the owner exactly as given (per-item line_total and total, in Birr) and ask them to confirm. Do not recalculate, round or add tax." };
+    return { operation_id: op.id, status: op.status, summary: proposal, next_step: "Say ONE short Amharic sentence (English if the owner spoke English) with the items, their quantities and the total exactly as given here, then ask for a yes. Do not recalculate, round or add tax. Wait for the owner's yes." };
   }
 
   async function execute(op: VoiceOperation) {
@@ -395,7 +395,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
         op.error = e instanceof Error ? e.message : "Save failed";
       }
       onUpdate({ operation: { ...op } });
-      return { operation_id: op.id, status: op.status, record_id: op.record_id ?? null, error: op.error ?? null };
+      return { operation_id: op.id, status: op.status, record_id: op.record_id ?? null, error: op.error ?? null, next_step: op.status === "succeeded" ? "Say only that it is recorded (ተመዝግቧል). Do not repeat details or ask what else to do." : "Say in one short sentence that it was not saved." };
     }
     throw new Error("Unsupported backend tool");
   }

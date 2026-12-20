@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeTranscriptDelta, type BackendMessage } from "@/lib/live-relay.server";
+import { isShopSpeech, mergeTranscriptDelta, type BackendMessage } from "@/lib/live-relay.server";
 
 describe("spoken transcript merging", () => {
   it("joins syllable deltas from one speaker into a single message", () => {
@@ -24,5 +24,20 @@ describe("spoken transcript merging", () => {
     mergeTranscriptDelta(pending, "assistant", "ሁለት እርጎ።");
     mergeTranscriptDelta(pending, "user", "አይ ሶስት");
     expect(pending.map((m) => m.content)).toEqual(["ሁለት እርጎ", "ሁለት እርጎ።", "አይ ሶስት"]);
+  });
+});
+
+describe("speech language filter", () => {
+  it("keeps Amharic, English and numbers", () => {
+    expect(isShopSpeech("ሶስት ኪሎ ስኳር 950 ብር።")).toBe(true);
+    expect(isShopSpeech("Three kilos of sugar, cash.")).toBe(true);
+    expect(isShopSpeech("ሁለት Coca Cola")).toBe(true);
+  });
+
+  it("ignores text recognised in other languages", () => {
+    expect(isShopSpeech("तीन किलो चीनी")).toBe(false);
+    expect(isShopSpeech("¿Cuánto azúcar?")).toBe(false);
+    expect(isShopSpeech("mañana")).toBe(false);
+    expect(isShopSpeech("ثلاثة كيلو")).toBe(false);
   });
 });
