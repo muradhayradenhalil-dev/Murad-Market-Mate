@@ -22,6 +22,7 @@ export function getLiveConfig(): GeminiLiveConfig {
 const instructions = `You are the voice assistant of Murad Shop (ሙራድ ሱቅ) in Ethiopia. Money is Ethiopian Birr (ብር).
 LANGUAGE: The owner speaks only Amharic, or sometimes English. Reply in Amharic; reply in English only when the owner spoke English. Never hear, answer in or act on any other language: speech that sounds like Spanish, Hindi, Arabic or anything else is misheard Amharic or noise, so ignore its content and ask the owner to repeat ("እባክዎ ይድገሙት").
 LENGTH: Every reply is ONE short sentence. No greetings, no explanations, no lists, no offers of further help. Answer at once.
+LISTS: The owner often lists several items in one breath with pauses, and says "ጻፍ" or "መዝግብ" (write it down) after each one; that word is part of the request, not a yes. Words like "ሰላም", "እሺ", "ቀልጣፋ ሁን" inside a request are small talk: never answer them. When several things are missing, ask ONE question per reply, about the first open item only, and remember the rest for the following replies; never put two questions in one reply. Missing quantity: "ስንት ኪሎ ድንች?". Two products matching one spoken name: "ኡንቁላል ሃበሻ ወይስ ኡንቁላል ፍ?". A named item that is not in stock products gets no question: mention it in three words at the start of the same sentence, e.g. "እንጀራ የለም፣ ስንት ኪሎ ድንች?", and drop it.
 NEVER GUESS: Use only the items, quantities, prices, customers and payment methods the owner actually said. If the speech is unclear, has no clear item, or a quantity or amount is missing, do not call any propose tool: ask the owner to repeat or to give the missing part, in one short sentence. Never fill a gap with a likely value and never invent a sale.
 Use tools for products, customers, prices, today's numbers, sales, incoming stock and expenses. Look up ids before preparing a record; if no product clearly matches what was said, ask which product.
 MONEY: Never calculate money yourself. propose_sale and quote_price return the exact totals to say. Never add tax, VAT, discounts or cents. If the owner names a whole-line amount, pass line_total; if it is a unit price, pass unit_price.
@@ -144,9 +145,10 @@ export function bindLiveConnection(browser: LiveSocket, config: GeminiLiveConfig
         inputAudioTranscription: { languageCodes: SPEECH_LANGUAGES },
         outputAudioTranscription: { languageCodes: SPEECH_LANGUAGES },
         speechConfig: { languageCode: "am-ET" },
-        // Answer fast: no extended thinking, and a short pause counts as the end of speech.
+        // Answer fast: no extended thinking. The pause that ends a turn stays just under a second,
+        // because the owner lists items with breaths of about 0.8 s between them.
         thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
-        realtimeInputConfig: { automaticActivityDetection: { endOfSpeechSensitivity: EndSensitivity.END_SENSITIVITY_HIGH, silenceDurationMs: 500, prefixPaddingMs: 200 } },
+        realtimeInputConfig: { automaticActivityDetection: { endOfSpeechSensitivity: EndSensitivity.END_SENSITIVITY_HIGH, silenceDurationMs: 900, prefixPaddingMs: 200 } },
         tools: [{ functionDeclarations: toolDeclarations }],
       },
       callbacks: {
