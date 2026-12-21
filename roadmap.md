@@ -89,3 +89,9 @@
 - [x] Receipt photo on bank and Telebirr customer payments (private, viewable from the ledger)
 - [ ] Offline sales with automatic sync — waits on the owner asking for it
 - [x] Receipt photos included in the backup file, with photo restore from that file in Settings
+
+## Current profit request
+- [ ] Owner profit details from Dashboard and Sales, matching selected date and tapped totals
+- [ ] Verify credit balances and repayments never add to profit; require purchase costs for quick debt entries
+- [ ] Check historical zero-cost credit items — awaiting the owner’s real purchase costs
+- [ ] Apply confirmed costs: ፍስታል 50 Br and 2-litre water 40 Br

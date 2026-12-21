@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { itemsCost, itemsRevenue, lineTotal, saleFromAmount, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { createCustomer, createSale, creditSalesQuery, customersQuery, paymentsQuery, type Product } from "@/lib/shop-data";
-import { creditLimitCheck, customerBalances, customerReliability } from "@/lib/finance";
+import { creditLimitCheck, customerBalances, customerReliability, hasPurchaseCost } from "@/lib/finance";
 import { todayISO as shopToday } from "@/lib/format";
 import { formatMoney } from "@/lib/format";
 import { AccountPicker } from "./AccountPicker";
@@ -83,6 +83,7 @@ export function NewSaleDialog({
   const save = useMutation({
     mutationFn: async () => {
       if (valid.length !== rows.filter((r) => r.item_name.trim()).length || valid.length === 0) throw new Error(t("itemsRequired"));
+      if (rows.some((r) => r.item_name.trim() && !hasPurchaseCost(r.unit_cost))) throw new Error(t("purchaseCostRequired"));
       let cid: string | null = null;
       if (method === "credit") {
         if (newCustomer.trim()) {

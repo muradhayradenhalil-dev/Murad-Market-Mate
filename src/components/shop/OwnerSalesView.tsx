@@ -12,6 +12,7 @@ import { isAmharicItemName } from "@/lib/customer-statements";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Money } from "./Money";
+import { ProfitDetails } from "./ProfitDetails";
 type Line = Database["public"]["Views"]["owner_sales_lines"]["Row"];
 
 export function OwnerSalesView({ day }: { day: string }) {
@@ -23,6 +24,7 @@ function OwnerSalesContent({ day }: { day: string }) {
   const [from, setFrom] = useState(day);
   const [to, setTo] = useState(day);
   const [mode, setMode] = useState("lines");
+  const [profitOpen, setProfitOpen] = useState(false);
   const {
     data = [],
     isPending,
@@ -84,9 +86,9 @@ function OwnerSalesContent({ day }: { day: string }) {
         </div>
         <div className="min-w-0 text-xs">
           {t("grossProfit")}
-          <p className="mt-1 font-bold">
+          <button type="button" aria-label={t("grossProfitDetails")} disabled={isPending || !!error} onClick={() => setProfitOpen(true)} className="mt-1 cursor-pointer rounded-md font-bold underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
             <Money value={totals.profit} signed />
-          </p>
+          </button>
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2">
@@ -190,6 +192,7 @@ function OwnerSalesContent({ day }: { day: string }) {
           ))}
         </ul>
       )}
+      <ProfitDetails mode={profitOpen ? "gross" : null} onClose={() => setProfitOpen(false)} day={from} to={to} total={totals.profit} expenses={[]} sales={data.map((line) => ({ sale_date: line.sale_date ?? from, payment_method: line.payment_method ?? "cash", customer_id: line.customer_id, sale_items: [{ item_name: line.item_name ?? "", item_name_am: line.item_name_am, quantity: line.quantity ?? 0, unit_price: line.unit_price ?? 0, unit_cost: line.unit_cost ?? 0, line_total_birr: line.selling_total }] }))} />
     </section>
   );
 }

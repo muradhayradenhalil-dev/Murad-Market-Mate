@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatDate, todayISO } from "@/lib/format";
-import type { CustomerDebtItem } from "@/lib/finance";
+import { hasPurchaseCost, type CustomerDebtItem } from "@/lib/finance";
 import { useI18n } from "@/lib/i18n";
 import { createSale, updateCreditDebtItem } from "@/lib/shop-data";
 import { Money } from "./Money";
@@ -16,6 +16,7 @@ export function QuickDebtForm({ customerId }: { customerId: string }) {
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
+  const [cost, setCost] = useState("");
   const [date, setDate] = useState(todayISO());
 
   const save = useMutation({
@@ -23,12 +24,13 @@ export function QuickDebtForm({ customerId }: { customerId: string }) {
       const value = Number(amount);
       if (!name.trim()) throw new Error(t("nameRequired"));
       if (!(value > 0)) throw new Error(t("amountRequired"));
+      if (!hasPurchaseCost(cost)) throw new Error(t("purchaseCostRequired"));
       await createSale({
         sale_date: date,
         payment_method: "credit",
         customer_id: customerId,
         note: null,
-        items: [{ item_name: name.trim(), quantity: 1, unit_price: value, unit_cost: 0, product_id: null, unit: null }],
+        items: [{ item_name: name.trim(), quantity: 1, unit_price: value, unit_cost: Number(cost), product_id: null, unit: null }],
         account_id: null,
       });
     },
@@ -36,6 +38,7 @@ export function QuickDebtForm({ customerId }: { customerId: string }) {
       toast.success(t("debtItemSaved"));
       setName("");
       setAmount("");
+      setCost("");
       qc.invalidateQueries();
     },
     onError: (e) => toast.error(e.message || t("somethingWrong")),
@@ -63,6 +66,10 @@ export function QuickDebtForm({ customerId }: { customerId: string }) {
         <div className="space-y-1">
           <Label htmlFor={`debt-date-${customerId}`}>{t("date")}</Label>
           <Input id={`debt-date-${customerId}`} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor={`debt-cost-${customerId}`}>{t("debtPurchaseCost")}</Label>
+          <Input id={`debt-cost-${customerId}`} type="number" inputMode="decimal" min="0" step="any" className="num" value={cost} onChange={(e) => setCost(e.target.value)} required />
         </div>
         <Button type="submit" variant="hero" className="self-end" disabled={save.isPending}>
           <Plus /> {save.isPending ? t("loading") : t("addDebtItem")}

@@ -21,8 +21,10 @@ export function OwnerOverview({
   outstanding,
   debtors,
   creditLoading,
+  onProfitClick,
 }: {
   creditLoading: boolean;
+  onProfitClick: () => void;
   loading: boolean;
   revenue: number;
   grossProfit: number;
@@ -55,12 +57,12 @@ export function OwnerOverview({
         </div>
         <div className="min-w-0 rounded-2xl border bg-card p-4 shadow-soft">
           <p className="text-xs font-semibold text-muted-foreground">{t("grossProfit")}</p>
-          <p
-            className={cn("num mt-1 font-display text-2xl font-bold", grossProfit < 0 ? "text-loss" : "text-profit")}
+          <button type="button" disabled={loading} onClick={onProfitClick} aria-label={t("grossProfitDetails")}
+            className={cn("num mt-1 cursor-pointer rounded-md text-left font-display text-2xl font-bold underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring", grossProfit < 0 ? "text-loss" : "text-profit")}
             data-testid="owner-profit"
           >
             {loading ? "…" : formatMoney(grossProfit, lang)}
-          </p>
+          </button>
         </div>
       </div>
 

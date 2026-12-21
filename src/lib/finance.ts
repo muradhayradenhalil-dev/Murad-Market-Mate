@@ -40,6 +40,25 @@ export function saleProfit(sale: Pick<SaleLike, "sale_items">) {
   return round2(itemsRevenue(sale.sale_items) - itemsCost(sale.sale_items));
 }
 
+/** Details use the sale-time prices, never current product costs, debt balances or payments. */
+export function profitDetails(sales: SaleLike[], expenses: ExpenseLike[]) {
+  const lines = sales.flatMap((sale) => sale.sale_items.map((item) => {
+    const quantity = num(item.quantity_precise ?? item.quantity);
+    const revenue = item.line_total_birr == null ? quantity * num(item.unit_price) : num(item.line_total_birr);
+    const cost = quantity * num(item.unit_cost);
+    return { item, quantity, sellingPrice: num(item.unit_price), costPrice: num(item.unit_cost),
+      revenue: round2(revenue), cost: round2(cost), profit: round2(revenue - cost) };
+  }));
+  const summary = summarize(sales, expenses, []);
+  const lineProfit = round2(lines.reduce((sum, line) => sum + line.profit, 0));
+  return { lines, summary, rounding: round2(summary.grossProfit - lineProfit) };
+}
+
+/** An empty cost is not a free item. Explicit zero is allowed for genuinely free goods. */
+export function hasPurchaseCost(value: string) {
+  return value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
+}
+
 export type DaySummary = {
   revenue: number;
   cost: number;

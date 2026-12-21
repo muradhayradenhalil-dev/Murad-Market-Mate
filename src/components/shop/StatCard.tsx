@@ -8,12 +8,16 @@ export function StatCard({
   icon: Icon,
   signed,
   tone = "default",
+  onClick,
+  disabled,
 }: {
   label: string;
   value: number;
   icon: LucideIcon;
   signed?: boolean;
   tone?: "default" | "warn";
+  onClick?: () => void;
+  disabled?: boolean;
 }) {
   return (
     <div className={cn("rounded-xl border bg-card p-4 shadow-soft", tone === "warn" && "border-credit/50 bg-credit/10")}>
@@ -21,7 +25,7 @@ export function StatCard({
         <Icon className="size-4" aria-hidden />
         {label}
       </div>
-      <Money value={value} signed={signed} className="mt-2 block font-display text-xl font-bold" />
+      {onClick ? <button type="button" onClick={onClick} disabled={disabled} aria-label={label} className="mt-2 cursor-pointer rounded-md text-left underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"><Money value={value} signed={signed} className="font-display text-xl font-bold" /></button> : <Money value={value} signed={signed} className="mt-2 block font-display text-xl font-bold" />}
     </div>
   );
 }

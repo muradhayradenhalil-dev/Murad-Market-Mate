@@ -12,11 +12,12 @@ import { MethodBadge } from "@/components/shop/MethodBadge";
 import { Money } from "@/components/shop/Money";
 import { NewSaleDialog } from "@/components/shop/NewSaleDialog";
 import { SaleCard } from "@/components/shop/SaleCard";
+import { ProfitDetails } from "@/components/shop/ProfitDetails";
 import { Button } from "@/components/ui/button";
 import { PAYMENT_METHODS, summarize } from "@/lib/finance";
 import { todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { salesRangeQuery } from "@/lib/shop-data";
+import { expensesRangeQuery, salesRangeQuery } from "@/lib/shop-data";
 
 export const Route = createFileRoute("/_authenticated/sales")({
   head: () => ({
@@ -44,8 +45,10 @@ function SalesPage() {
   const [day, setDay] = useState(todayISO());
   const [open, setOpen] = useState(false);
   const [view, setView] = useState("sales");
+  const [profitMode, setProfitMode] = useState<"gross" | "net" | null>(null);
   const { data = [], isLoading } = useQuery(salesRangeQuery(day, day));
-  const summary = useMemo(() => summarize(data, [], []), [data]);
+  const expenses = useQuery({ ...expensesRangeQuery(day, day), enabled: canViewOwnerSales(role) });
+  const summary = useMemo(() => summarize(data, expenses.data ?? [], []), [data, expenses.data]);
 
   return (
     <div>
@@ -69,13 +72,23 @@ function SalesPage() {
               <Money value={summary.revenue} className="font-display text-3xl font-bold" />
             </div>
             {canViewOwnerSales(role) && (
-              <div className="text-right">
+              <div className="flex flex-wrap gap-4 text-right">
+                <div>
                 <p className="text-xs font-semibold text-muted-foreground">{t("grossProfit")}</p>
+                <button type="button" aria-label={t("grossProfitDetails")} disabled={isLoading} onClick={() => setProfitMode("gross")} className="cursor-pointer rounded-md underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
                 <Money
                   value={summary.grossProfit}
                   signed
                   className="font-display text-xl font-bold"
                 />
+                </button>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground">{t("netProfit")}</p>
+                  <button type="button" aria-label={t("netProfitDetails")} disabled={isLoading || expenses.isPending || !!expenses.error} onClick={() => setProfitMode("net")} className="cursor-pointer rounded-md underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
+                    {expenses.isPending || expenses.error ? "…" : <Money value={summary.netProfit} signed className="font-display text-xl font-bold" />}
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -131,6 +144,7 @@ function SalesPage() {
       </Tabs>
 
       <NewSaleDialog open={open} onOpenChange={setOpen} defaultDate={day} />
+      {canViewOwnerSales(role) && <ProfitDetails mode={profitMode} onClose={() => setProfitMode(null)} day={day} sales={data} expenses={expenses.data ?? []} total={profitMode === "net" ? summary.netProfit : summary.grossProfit} />}
     </div>
   );
 }

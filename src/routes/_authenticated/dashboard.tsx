@@ -14,6 +14,7 @@ import { Money } from "@/components/shop/Money";
 import { NewSaleDialog } from "@/components/shop/NewSaleDialog";
 import { SaleCard } from "@/components/shop/SaleCard";
 import { StatCard } from "@/components/shop/StatCard";
+import { ProfitDetails } from "@/components/shop/ProfitDetails";
 import { Button } from "@/components/ui/button";
 import { customerBalances, highestBalances, PAYMENT_METHODS, shopOverview, summarize } from "@/lib/finance";
 import { OwnerOverview } from "@/components/shop/OwnerOverview";
@@ -54,6 +55,7 @@ function Dashboard() {
   const show = (id: string) => !hidden.has(id);
   const [day, setDay] = useState(todayISO());
   const [saleOpen, setSaleOpen] = useState(false);
+  const [profitMode, setProfitMode] = useState<"gross" | "net" | null>(null);
   const from = addDays(day, -6);
 
   const sales = useQuery(salesRangeQuery(from, day));
@@ -132,6 +134,7 @@ function Dashboard() {
           outstanding={outstanding}
           debtors={debtors}
           creditLoading={creditLoading}
+          onProfitClick={() => setProfitMode("gross")}
         />
       ) : null}
       {role === "owner" ? <DashboardCustomize /> : null}
@@ -153,14 +156,15 @@ function Dashboard() {
             </div>
             <div>
               <p className="text-sm font-semibold opacity-80">{t("netProfit")}</p>
-              <p
+              <button type="button" disabled={loading} onClick={() => role === "owner" && setProfitMode("net")} aria-label={t("netProfitDetails")}
                 className={cn(
-                  "mt-1 font-display text-4xl font-bold num",
+                  "mt-1 rounded-md text-left font-display text-4xl font-bold num focus-visible:outline-2 focus-visible:outline-ring",
+                  role === "owner" && "cursor-pointer underline decoration-dotted underline-offset-4",
                   summary.netProfit < 0 && "text-accent",
                 )}
               >
                 {loading ? "…" : formatMoney(summary.netProfit, lang)}
-              </p>
+              </button>
               <p className="mt-1 text-xs opacity-75">{t("profitHint")}</p>
             </div>
           </div>
@@ -168,7 +172,7 @@ function Dashboard() {
         </div>
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-          <StatCard label={t("grossProfit")} value={summary.grossProfit} icon={TrendingUp} signed />
+          <StatCard label={t("grossProfit")} value={summary.grossProfit} icon={TrendingUp} signed disabled={loading} {...(role === "owner" ? { onClick: () => setProfitMode("gross") } : {})} />
           <StatCard label={t("expenses")} value={summary.expenses} icon={ReceiptText} />
         </div>
       </section></>}
@@ -267,6 +271,7 @@ function Dashboard() {
       </section>}
 
       <NewSaleDialog open={saleOpen} onOpenChange={setSaleOpen} defaultDate={day} />
+      {role === "owner" && <ProfitDetails mode={profitMode} onClose={() => setProfitMode(null)} day={day} sales={daySales} expenses={(expenses.data ?? []).filter((e) => e.expense_date === day)} total={profitMode === "net" ? summary.netProfit : summary.grossProfit} />}
     </div>
   );
 }
