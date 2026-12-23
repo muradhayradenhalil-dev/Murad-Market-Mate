@@ -245,6 +245,7 @@ const BACKUP_TABLES = [
   "equb_entries",
   "fixed_expenses",
   "recurring_rules",
+  "recurring_payment_events",
   "ventures",
   "profit_box_entries",
   "record_history",
