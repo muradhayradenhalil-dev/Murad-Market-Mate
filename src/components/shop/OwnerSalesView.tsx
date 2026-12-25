@@ -16,8 +16,8 @@ import { ProfitDetails } from "./ProfitDetails";
 type Line = Database["public"]["Views"]["owner_sales_lines"]["Row"];
 
 export function OwnerSalesView({ day }: { day: string }) {
-  const { role } = getRouteApi("/_authenticated").useRouteContext();
-  return canViewOwnerSales(role) ? <OwnerSalesContent day={day} /> : null;
+  const { role, permissions } = getRouteApi("/_authenticated").useRouteContext();
+  return canViewOwnerSales(role, permissions.see_profit) ? <OwnerSalesContent day={day} /> : null;
 }
 function OwnerSalesContent({ day }: { day: string }) {
   const { t, lang } = useI18n();

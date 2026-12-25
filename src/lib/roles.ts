@@ -1,5 +1,5 @@
-export type ShopRole = "owner" | "manager" | "cashier" | "stock";
-export const STAFF_ROLES = ["manager", "cashier", "stock"] as const;
+export type ShopRole = "owner" | "manager" | "cashier" | "stock" | "viewer";
+export const STAFF_ROLES = ["manager", "cashier", "stock", "viewer"] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export type AppPath =
@@ -17,6 +17,8 @@ export type AppPath =
   | "/advisor"
   | "/ventures"
   | "/settings";
+
+export type RolePermissions = { see_profit: boolean; see_credit: boolean; edit_stock: boolean; delete_records: boolean };
 
 const ACCESS: Record<ShopRole, AppPath[]> = {
   owner: [
@@ -51,15 +53,17 @@ const ACCESS: Record<ShopRole, AppPath[]> = {
     "/ventures",
   ],
   cashier: ["/sales", "/credit", "/scan"],
+  viewer: ["/sales", "/inventory", "/credit", "/accounts", "/loans"],
   stock: ["/inventory", "/suppliers", "/scan"],
 };
 
 export function asRole(v: unknown): ShopRole {
-  return v === "manager" || v === "cashier" || v === "stock" ? v : "owner";
+  return v === "manager" || v === "cashier" || v === "stock" || v === "viewer" ? v : "owner";
 }
 
 /** Whether a role may open a page. Database rules enforce the same split on the data itself. */
-export function canOpen(role: ShopRole, path: string) {
+export function canOpen(role: ShopRole, path: string, permissions?: RolePermissions) {
+  if (permissions && !permissions.see_credit && (path === "/credit" || path.startsWith("/credit/"))) return false;
   return ACCESS[role].some((p) => path === p || path.startsWith(`${p}/`));
 }
 
@@ -68,6 +72,6 @@ export function homeFor(role: ShopRole): AppPath {
 }
 
 /** Cost/profit sales views are for the actual shop owner, never staff. */
-export function canViewOwnerSales(role: unknown) {
-  return role === "owner";
+export function canViewOwnerSales(role: unknown, allowed = false) {
+  return role === "owner" || allowed;
 }

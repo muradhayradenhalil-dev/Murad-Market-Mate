@@ -635,6 +635,7 @@ export type Database = {
           amount: number
           borrower_name: string
           created_at: string
+          customer_id: string | null
           due_on: string | null
           id: string
           lent_on: string
@@ -647,6 +648,7 @@ export type Database = {
           amount: number
           borrower_name: string
           created_at?: string
+          customer_id?: string | null
           due_on?: string | null
           id?: string
           lent_on?: string
@@ -658,6 +660,7 @@ export type Database = {
           amount?: number
           borrower_name?: string
           created_at?: string
+          customer_id?: string | null
           due_on?: string | null
           id?: string
           lent_on?: string
@@ -665,7 +668,15 @@ export type Database = {
           phone?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "personal_loans_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       products: {
         Row: {
@@ -975,6 +986,28 @@ export type Database = {
           },
         ]
       }
+      reorder_items: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sale_items: {
         Row: {
           created_at: string
@@ -1049,6 +1082,7 @@ export type Database = {
       sales: {
         Row: {
           account_id: string | null
+          client_request_id: string | null
           created_at: string
           customer_id: string | null
           id: string
@@ -1062,6 +1096,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           account_id?: string | null
+          client_request_id?: string | null
           created_at?: string
           customer_id?: string | null
           id?: string
@@ -1074,6 +1109,7 @@ export type Database = {
         }
         Update: {
           account_id?: string | null
+          client_request_id?: string | null
           created_at?: string
           customer_id?: string | null
           id?: string
@@ -1135,10 +1171,13 @@ export type Database = {
       shop_profile: {
         Row: {
           address: string | null
+          backup_frequency: string
           business_type: string
           chat_template: string | null
           dashboard_hidden: string[]
+          default_credit_limit: number
           large_balance_threshold: number
+          last_backup_at: string | null
           logo_path: string | null
           message_shop_name: string | null
           owner_id: string
@@ -1153,10 +1192,13 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address?: string | null
+          backup_frequency?: string
           business_type?: string
           chat_template?: string | null
           dashboard_hidden?: string[]
+          default_credit_limit?: number
           large_balance_threshold?: number
+          last_backup_at?: string | null
           logo_path?: string | null
           message_shop_name?: string | null
           owner_id?: string
@@ -1170,10 +1212,13 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          backup_frequency?: string
           business_type?: string
           chat_template?: string | null
           dashboard_hidden?: string[]
+          default_credit_limit?: number
           large_balance_threshold?: number
+          last_backup_at?: string | null
           logo_path?: string | null
           message_shop_name?: string | null
           owner_id?: string
@@ -1184,6 +1229,34 @@ export type Database = {
           store_name?: string | null
           tin?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      shop_role_permissions: {
+        Row: {
+          delete_records: boolean
+          edit_stock: boolean
+          owner_id: string
+          role: string
+          see_credit: boolean
+          see_profit: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          delete_records?: boolean
+          edit_stock?: boolean
+          owner_id?: string
+          role: string
+          see_credit?: boolean
+          see_profit?: boolean
+        }
+        Update: {
+          delete_records?: boolean
+          edit_stock?: boolean
+          owner_id?: string
+          role?: string
+          see_credit?: boolean
+          see_profit?: boolean
         }
         Relationships: []
       }
@@ -1426,6 +1499,10 @@ export type Database = {
       }
     }
     Functions: {
+      adjust_product_stock: {
+        Args: { p_note: string; p_product_id: string; p_stock: number }
+        Returns: undefined
+      }
       auto_record_equb: {
         Args: { p_today?: string }
         Returns: {
@@ -1509,13 +1586,40 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      save_sale: {
+        Args: {
+          p_account_id?: string
+          p_customer_id: string
+          p_items: Json
+          p_note: string
+          p_payment_method: string
+          p_request_id: string
+          p_sale_date: string
+          p_sale_id: string
+        }
+        Returns: string
+      }
       set_customer_credit_balance: {
         Args: { p_balance: number; p_customer_id: string }
         Returns: undefined
       }
       shop_can: { Args: { area: string }; Returns: boolean }
+      shop_can_delete: { Args: Record<PropertyKey, never>; Returns: boolean }
+      shop_can_write: { Args: Record<PropertyKey, never>; Returns: boolean }
       shop_owner_id: { Args: Record<PropertyKey, never>; Returns: string }
       shop_role: { Args: Record<PropertyKey, never>; Returns: string }
+      stock_reconciliation: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          deducted_quantity: number
+          expected_stock: number
+          name: string
+          product_id: string
+          sold_quantity: number
+          stock: number
+          unlinked_lines: number
+        }[]
+      }
       update_credit_debt_item: {
         Args: { p_item_id: string; p_item_name: string; p_unit_price: number }
         Returns: undefined

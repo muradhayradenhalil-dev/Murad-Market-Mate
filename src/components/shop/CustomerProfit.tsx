@@ -13,8 +13,8 @@ type Line = Database["public"]["Views"]["owner_sales_lines"]["Row"];
 
 /** Owner-only: profit earned from one customer. Never part of any statement, receipt or message. */
 export function CustomerProfit({ customerId }: { customerId: string }) {
-  const { role } = getRouteApi("/_authenticated").useRouteContext();
-  return canViewOwnerSales(role) ? <Content customerId={customerId} /> : null;
+  const { role, permissions } = getRouteApi("/_authenticated").useRouteContext();
+  return canViewOwnerSales(role, permissions.see_profit) ? <Content customerId={customerId} /> : null;
 }
 
 function Content({ customerId }: { customerId: string }) {

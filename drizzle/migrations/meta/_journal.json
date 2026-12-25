@@ -281,6 +281,13 @@
       "when": 1797714177238,
       "tag": "0039_payment_proof_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798178986194,
+      "tag": "0040_atomic_sale_edits_stock_audit_and_shop_settings",
+      "breakpoints": true
     }
   ]
 }

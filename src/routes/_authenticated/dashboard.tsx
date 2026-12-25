@@ -50,7 +50,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 function Dashboard() {
   const { t, lang } = useI18n();
-  const { role } = Route.useRouteContext();
+  const { role, permissions } = Route.useRouteContext();
   const hidden = useHiddenSections();
   const show = (id: string) => !hidden.has(id);
   const [day, setDay] = useState(todayISO());
@@ -143,7 +143,7 @@ function Dashboard() {
       {show("creditDeadlines") && <CreditDeadlines />}
       {role === "owner" ? <CreditFollowUp /> : null}
       {show("creditAging") && <CreditAging />}
-      {show("cashFlow") && <><h2 className="mb-3 mt-4 text-lg font-bold">{t("cashFlowSummary")}</h2>
+      {permissions.see_profit && show("cashFlow") && <><h2 className="mb-3 mt-4 text-lg font-bold">{t("cashFlowSummary")}</h2>
       <section className="grid gap-4 lg:grid-cols-3">
         <div className="relative overflow-hidden rounded-2xl surface-hero p-5 lg:col-span-2">
           <div className="grid gap-6 sm:grid-cols-2">
@@ -156,10 +156,10 @@ function Dashboard() {
             </div>
             <div>
               <p className="text-sm font-semibold opacity-80">{t("netProfit")}</p>
-              <button type="button" disabled={loading} onClick={() => role === "owner" && setProfitMode("net")} aria-label={t("netProfitDetails")}
+              <button type="button" disabled={loading} onClick={() => permissions.see_profit && setProfitMode("net")} aria-label={t("netProfitDetails")}
                 className={cn(
                   "mt-1 rounded-md text-left font-display text-4xl font-bold num focus-visible:outline-2 focus-visible:outline-ring",
-                  role === "owner" && "cursor-pointer underline decoration-dotted underline-offset-4",
+                  permissions.see_profit && "cursor-pointer underline decoration-dotted underline-offset-4",
                   summary.netProfit < 0 && "text-accent",
                 )}
               >
@@ -172,7 +172,7 @@ function Dashboard() {
         </div>
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-          <StatCard label={t("grossProfit")} value={summary.grossProfit} icon={TrendingUp} signed disabled={loading} {...(role === "owner" ? { onClick: () => setProfitMode("gross") } : {})} />
+          <StatCard label={t("grossProfit")} value={summary.grossProfit} icon={TrendingUp} signed disabled={loading} {...(permissions.see_profit ? { onClick: () => setProfitMode("gross") } : {})} />
           <StatCard label={t("expenses")} value={summary.expenses} icon={ReceiptText} />
         </div>
       </section></>}
@@ -271,7 +271,7 @@ function Dashboard() {
       </section>}
 
       <NewSaleDialog open={saleOpen} onOpenChange={setSaleOpen} defaultDate={day} />
-      {role === "owner" && <ProfitDetails mode={profitMode} onClose={() => setProfitMode(null)} day={day} sales={daySales} expenses={(expenses.data ?? []).filter((e) => e.expense_date === day)} total={profitMode === "net" ? summary.netProfit : summary.grossProfit} />}
+      {permissions.see_profit && <ProfitDetails mode={profitMode} onClose={() => setProfitMode(null)} day={day} sales={daySales} expenses={(expenses.data ?? []).filter((e) => e.expense_date === day)} total={profitMode === "net" ? summary.netProfit : summary.grossProfit} />}
     </div>
   );
 }

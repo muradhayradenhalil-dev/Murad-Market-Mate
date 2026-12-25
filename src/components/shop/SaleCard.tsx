@@ -2,7 +2,9 @@ import { getRouteApi } from "@tanstack/react-router";
 import { customerSaleReceipt } from "@/lib/customer-sale-output";
 import { canViewOwnerSales } from "@/lib/roles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Printer, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { NewSaleDialog } from "./NewSaleDialog";
+import { Printer, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { itemsRevenue, saleProfit } from "@/lib/finance";
@@ -14,8 +16,9 @@ import { Money } from "./Money";
 
 export function SaleCard({ sale, allowDelete }: { sale: SaleWithItems; allowDelete?: boolean }) {
   const { t } = useI18n();
-  const { role } = getRouteApi("/_authenticated").useRouteContext();
+  const { role, permissions } = getRouteApi("/_authenticated").useRouteContext();
   const qc = useQueryClient();
+  const [editing, setEditing] = useState(false);
   const del = useMutation({
     mutationFn: () => deleteRow("sales", sale.id),
     onSuccess: () => {
@@ -42,9 +45,9 @@ export function SaleCard({ sale, allowDelete }: { sale: SaleWithItems; allowDele
     <article className="animate-rise rounded-xl border bg-card p-4 shadow-soft">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <MethodBadge method={sale.payment_method} />
+          <button type="button" disabled={role === "viewer"} aria-label={t("editPayment")} onClick={() => setEditing(true)} className="rounded-md underline decoration-dotted underline-offset-4"><MethodBadge method={sale.payment_method} /></button>
           {sale.customers?.name ? (
-            <span className="text-sm font-semibold">{sale.customers.name}</span>
+            <button type="button" disabled={role === "viewer"} aria-label={t("editCustomer")} onClick={() => setEditing(true)} className="text-sm font-semibold underline decoration-dotted underline-offset-4">{sale.customers.name}</button>
           ) : null}
           <span className="text-xs text-muted-foreground">{time}</span>
           {sale.recorded_by ? (
@@ -55,7 +58,7 @@ export function SaleCard({ sale, allowDelete }: { sale: SaleWithItems; allowDele
         </div>
         <div className="text-right">
           <Money value={itemsRevenue(sale.sale_items)} className="font-display text-lg font-bold" />
-          {canViewOwnerSales(role) && (
+          {canViewOwnerSales(role, permissions.see_profit) && (
             <div className="text-xs">
               {t("profit")} <Money value={saleProfit(sale)} signed className="font-semibold" />
             </div>
@@ -78,7 +81,8 @@ export function SaleCard({ sale, allowDelete }: { sale: SaleWithItems; allowDele
           <Button variant="ghost" size="sm" onClick={printReceipt}>
             <Printer /> {t("printReceipt")}
           </Button>
-          {allowDelete ? (
+          {role !== "viewer" && <Button variant="ghost" size="sm" onClick={() => setEditing(true)}><Pencil />{t("editSale")}</Button>}
+          {allowDelete && permissions.delete_records ? (
             <Button
               variant="ghost"
               size="sm"
@@ -93,6 +97,7 @@ export function SaleCard({ sale, allowDelete }: { sale: SaleWithItems; allowDele
           ) : null}
         </div>
       </div>
+      <NewSaleDialog open={editing} onOpenChange={setEditing} defaultDate={sale.sale_date} sale={sale} />
     </article>
   );
 }

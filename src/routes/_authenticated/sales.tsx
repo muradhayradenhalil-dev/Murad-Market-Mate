@@ -41,13 +41,13 @@ export const Route = createFileRoute("/_authenticated/sales")({
 
 function SalesPage() {
   const { t } = useI18n();
-  const { role } = getRouteApi("/_authenticated").useRouteContext();
+  const { role, permissions } = getRouteApi("/_authenticated").useRouteContext();
   const [day, setDay] = useState(todayISO());
   const [open, setOpen] = useState(false);
   const [view, setView] = useState("sales");
   const [profitMode, setProfitMode] = useState<"gross" | "net" | null>(null);
   const { data = [], isLoading } = useQuery(salesRangeQuery(day, day));
-  const expenses = useQuery({ ...expensesRangeQuery(day, day), enabled: canViewOwnerSales(role) });
+  const expenses = useQuery({ ...expensesRangeQuery(day, day), enabled: canViewOwnerSales(role, permissions.see_profit) });
   const summary = useMemo(() => summarize(data, expenses.data ?? [], []), [data, expenses.data]);
 
   return (
@@ -55,7 +55,7 @@ function SalesPage() {
       <PageHeader
         title={t("sales")}
         action={
-          <Button variant="hero" size="lg" onClick={() => setOpen(true)}>
+          <Button disabled={role === "viewer"} variant="hero" size="lg" onClick={() => setOpen(true)}>
             <Plus /> {t("newSale")}
           </Button>
         }
@@ -71,7 +71,7 @@ function SalesPage() {
               <p className="text-xs font-semibold text-muted-foreground">{t("total")}</p>
               <Money value={summary.revenue} className="font-display text-3xl font-bold" />
             </div>
-            {canViewOwnerSales(role) && (
+            {canViewOwnerSales(role, permissions.see_profit) && (
               <div className="flex flex-wrap gap-4 text-right">
                 <div>
                 <p className="text-xs font-semibold text-muted-foreground">{t("grossProfit")}</p>
@@ -111,7 +111,7 @@ function SalesPage() {
           <TabsTrigger value="sales" className="whitespace-normal">
             {t("sales")}
           </TabsTrigger>
-          {canViewOwnerSales(role) && (
+          {canViewOwnerSales(role, permissions.see_profit) && (
             <TabsTrigger value="owner" className="whitespace-normal">
               {t("ownerSalesView")}
             </TabsTrigger>
@@ -133,7 +133,7 @@ function SalesPage() {
             </div>
           )}
         </TabsContent>
-        {canViewOwnerSales(role) && (
+        {canViewOwnerSales(role, permissions.see_profit) && (
           <TabsContent value="owner">
             <OwnerSalesView day={day} />
           </TabsContent>
@@ -144,7 +144,7 @@ function SalesPage() {
       </Tabs>
 
       <NewSaleDialog open={open} onOpenChange={setOpen} defaultDate={day} />
-      {canViewOwnerSales(role) && <ProfitDetails mode={profitMode} onClose={() => setProfitMode(null)} day={day} sales={data} expenses={expenses.data ?? []} total={profitMode === "net" ? summary.netProfit : summary.grossProfit} />}
+      {canViewOwnerSales(role, permissions.see_profit) && <ProfitDetails mode={profitMode} onClose={() => setProfitMode(null)} day={day} sales={data} expenses={expenses.data ?? []} total={profitMode === "net" ? summary.netProfit : summary.grossProfit} />}
     </div>
   );
 }

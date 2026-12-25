@@ -12,17 +12,21 @@ export const Route = createFileRoute("/_authenticated")({
     }
     // Joins the owner's shop if the owner added this email as staff; returns the role.
     const { data: r } = await supabase.rpc("claim_staff_invite");
+    if (r == null) throw new Error("Could not check shop access");
     const role = asRole(r);
-    if (!canOpen(role, location.pathname)) throw redirect({ to: homeFor(role) });
-    return { user: data.user, role };
+    const [profit, credit, stock, deletion] = await Promise.all([supabase.rpc("shop_can", { area: "profit" }), supabase.rpc("shop_can", { area: "credit" }), supabase.rpc("shop_can", { area: "stock" }), supabase.rpc("shop_can_delete")]);
+    if (profit.error || credit.error || stock.error || deletion.error) throw new Error("Could not check shop permissions");
+    const permissions = { see_profit: !!profit.data, see_credit: !!credit.data, edit_stock: !!stock.data, delete_records: !!deletion.data };
+    if (!canOpen(role, location.pathname, permissions)) throw redirect({ to: homeFor(role) });
+    return { user: data.user, role, permissions };
   },
   component: AuthenticatedLayout,
 });
 
 function AuthenticatedLayout() {
-  const { role } = Route.useRouteContext();
+  const { role, permissions } = Route.useRouteContext();
   return (
-    <AppShell role={role}>
+    <AppShell role={role} permissions={permissions}>
       <Outlet />
     </AppShell>
   );

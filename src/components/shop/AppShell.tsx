@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type DictKey } from "@/lib/i18n";
-import { canOpen, type ShopRole } from "@/lib/roles";
+import { canOpen, type RolePermissions, type ShopRole } from "@/lib/roles";
 import { toast } from "sonner";
 import { useOnline } from "@/hooks/use-online";
 import { LanguageToggle } from "./LanguageToggle";
@@ -28,10 +28,10 @@ const NAV: { to: "/dashboard" | "/sales" | "/scan" | "/inventory" | "/credit" | 
   { to: "/ventures", key: "ventures", icon: Coffee },
 ];
 
-export function AppShell({ children, role }: { children: ReactNode; role: ShopRole }) {
+export function AppShell({ children, role, permissions }: { children: ReactNode; role: ShopRole; permissions: RolePermissions }) {
   const { t } = useI18n();
   const online = useOnline();
-  const nav = NAV.filter((n) => canOpen(role, n.to));
+  const nav = NAV.filter((n) => canOpen(role, n.to, permissions));
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { data: shop } = useQuery(shopProfileQuery());

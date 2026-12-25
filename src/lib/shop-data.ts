@@ -45,6 +45,7 @@ export const expensesRangeQuery = (from: string, to: string) => queryOptions({
 });
 
 export type NewSaleItem = {
+  id?: string;
   item_name: string;
   quantity: number;
   unit_price: number;
@@ -63,8 +64,12 @@ export async function createSale(input: {
   note: string | null;
   items: NewSaleItem[];
   account_id?: string | null;
+  sale_id?: string;
+  request_id?: string;
 }) {
-  const { data, error } = await supabase.rpc("create_sale", {
+  const { data, error } = await supabase.rpc("save_sale", {
+    p_sale_id: (input.sale_id || null) as string,
+    p_request_id: (input.request_id || null) as string,
     p_account_id: (input.account_id || null) as string,
     p_sale_date: input.sale_date,
     p_payment_method: input.payment_method,
@@ -249,6 +254,8 @@ const BACKUP_TABLES = [
   "ventures",
   "profit_box_entries",
   "record_history",
+  "reorder_items",
+  "shop_role_permissions",
 ] as const;
 
 /** Every record the owner has, as one JSON object keyed by table. */
@@ -258,7 +265,9 @@ export async function exportAllData() {
     // Paged in a fixed order so large tables are complete, not cut at the response limit.
     out[tbl] = await fetchAll<unknown>((a, b) => supabase.from(tbl).select("*").order("id").range(a, b));
   }
-  return { exported_at: new Date().toISOString(), ...out };
+  const profile = await supabase.from("shop_profile").select("*");
+  if (profile.error) throw profile.error;
+  return { exported_at: new Date().toISOString(), ...out, shop_profile: profile.data };
 }
 
 export const productBatchesQuery = (productId: string) =>

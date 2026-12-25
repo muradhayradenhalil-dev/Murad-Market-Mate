@@ -69,6 +69,7 @@ export function StoreProfileSection() {
         {field("address", t("address"))}
         {field("tin", t("tin"))}
         <div className="md:col-span-2">{field("receipt_footer", t("receiptFooter"))}</div>
+        {(!f.tin.trim() || !f.receipt_footer.trim()) && <p role="status" className="text-sm text-credit md:col-span-2">{t("receiptDetailsReminder")}</p>}
         <div className="md:col-span-2">
           <Button type="submit" variant="hero" disabled={save.isPending}>
             <Save /> {t("save")}

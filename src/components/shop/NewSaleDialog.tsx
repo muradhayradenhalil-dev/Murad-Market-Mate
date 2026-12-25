@@ -1,3 +1,5 @@
+import { getRouteApi } from "@tanstack/react-router";
+import { canViewOwnerSales } from "@/lib/roles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { useDeferredValue, useEffect, useState } from "react";
@@ -9,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { itemsCost, itemsRevenue, lineTotal, saleFromAmount, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
 import { useI18n, type DictKey } from "@/lib/i18n";
-import { createCustomer, createSale, creditSalesQuery, customersQuery, paymentsQuery, type Product } from "@/lib/shop-data";
+import { createCustomer, createSale, creditSalesQuery, customersQuery, paymentsQuery, type SaleWithItems, type Product } from "@/lib/shop-data";
 import { creditLimitCheck, customerBalances, customerReliability, hasPurchaseCost } from "@/lib/finance";
 import { todayISO as shopToday } from "@/lib/format";
 import { formatMoney } from "@/lib/format";
@@ -18,7 +20,7 @@ import { MethodPicker } from "./MethodBadge";
 import { Money } from "./Money";
 import { SaleProductPicker } from "./ProductCatalog";
 
-type Row = { item_name: string; quantity: string; unit_price: string; unit_cost: string; product_id: string; unit: string; byAmount: boolean; amount: string; bulk: boolean; pack: string };
+type Row = { id?: string; item_name: string; quantity: string; unit_price: string; unit_cost: string; product_id: string; unit: string; byAmount: boolean; amount: string; bulk: boolean; pack: string };
 const emptyRow = (): Row => ({ item_name: "", quantity: "1", unit_price: "", unit_cost: "", product_id: "", unit: "", byAmount: false, amount: "", bulk: false, pack: "12" });
 
 
@@ -26,13 +28,17 @@ export function NewSaleDialog({
   open,
   onOpenChange,
   defaultDate,
+  sale,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   defaultDate: string;
+  sale?: SaleWithItems;
 }) {
   const { t, lang } = useI18n();
   const qc = useQueryClient();
+  const { role, permissions } = getRouteApi("/_authenticated").useRouteContext();
+  const [requestId, setRequestId] = useState("");
   const { data: customers = [] } = useQuery(customersQuery());
   const { data: creditSales = [] } = useQuery(creditSalesQuery());
   const { data: allPayments = [] } = useQuery(paymentsQuery());
@@ -48,15 +54,16 @@ export function NewSaleDialog({
 
   useEffect(() => {
     if (open) {
-      setDate(defaultDate);
-      setRows([emptyRow()]);
-      setMethod("cash");
-      setAccountId("");
-      setCustomerId("");
+      setRequestId(crypto.randomUUID());
+      setDate(sale?.sale_date ?? defaultDate);
+      setRows(sale ? sale.sale_items.map((i) => ({ ...emptyRow(), id: i.id, item_name: i.item_name, quantity: String(i.quantity_precise ?? i.quantity), unit_price: String(i.unit_price), unit_cost: String(i.unit_cost), product_id: i.product_id ?? "", unit: i.unit ?? "" })) : [emptyRow()]);
+      setMethod((sale?.payment_method as PaymentMethod) ?? "cash");
+      setAccountId(sale?.account_id ?? "");
+      setCustomerId(sale?.customer_id ?? "");
       setNewCustomer("");
-      setNote("");
+      setNote(sale?.note ?? "");
     }
-  }, [open, defaultDate]);
+  }, [open, defaultDate, sale]);
 
   const parsed = rows.map((r) => {
     let quantity = Number(r.quantity) || 0;
@@ -71,7 +78,7 @@ export function NewSaleDialog({
       } catch { quantity = 0; }
     }
     return {
-      item_name: r.item_name.trim(), quantity,
+      ...(r.id ? { id: r.id } : {}), item_name: r.item_name.trim(), quantity,
       unit_price: Number(r.unit_price) || 0, unit_cost: Number(r.unit_cost) || 0,
       product_id: r.product_id || null, unit: r.unit || null, ...amountFields,
     };
@@ -93,13 +100,13 @@ export function NewSaleDialog({
           cid = customerId;
           const c = customers.find((x) => x.id === customerId);
           const bal = customerBalances([customerId], creditSales, allPayments, customers)[customerId]?.balance ?? 0;
-          const chk = creditLimitCheck(bal, c?.credit_limit, total);
+          const chk = creditLimitCheck(bal - (sale?.customer_id === cid && sale.payment_method === "credit" ? itemsRevenue(sale.sale_items) : 0), c?.credit_limit, total);
           if (!chk.allowed) throw new Error(`${t("limitExceeded")} ${formatMoney(Math.max(0, chk.remaining), lang)}`);
         } else {
           throw new Error(t("customerRequired"));
         }
       }
-      await createSale({ sale_date: date, payment_method: method, customer_id: cid, note: note.trim() || null, items: valid, account_id: method === "telebirr" || method === "bank" ? accountId : null });
+      await createSale({ ...(sale ? { sale_id: sale.id } : {}), request_id: requestId, sale_date: date, payment_method: method, customer_id: cid, note: note.trim() || null, items: valid, account_id: method === "telebirr" || method === "bank" ? accountId : null });
     },
     onSuccess: () => {
       toast.success(t("saleSaved"));
@@ -124,7 +131,7 @@ export function NewSaleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle className="font-display text-xl">{t("newSale")}</DialogTitle>
+          <DialogTitle className="font-display text-xl">{t(sale ? "editSale" : "newSale")}</DialogTitle>
         </DialogHeader>
 
         <form
@@ -184,6 +191,7 @@ export function NewSaleDialog({
             </Button>
           </div>
 
+          <p className="text-sm text-muted-foreground">{t("saleStockLinkHint")}</p>
           <div className="space-y-2">
             <Label>{t("paymentMethod")}</Label>
             <MethodPicker value={method} onChange={setMethod} options={PAYMENT_METHODS} />
@@ -207,6 +215,13 @@ export function NewSaleDialog({
                   </div>
                 </div>;
               })() : null}
+              {(() => {
+                const c = customers.find((x) => x.id === customerId);
+                if (!c || !Number(c.credit_limit)) return null;
+                const bal = customerBalances([c.id], creditSales, allPayments, customers)[c.id]?.balance ?? 0;
+                const after = bal + total - (sale?.customer_id === c.id && sale.payment_method === "credit" ? itemsRevenue(sale.sale_items) : 0);
+                return after >= Number(c.credit_limit) * 0.8 ? <p role="alert" className="rounded-lg border border-credit p-2 text-sm text-credit">{t("nearCreditLimit")}: <Money value={after} /> / <Money value={Number(c.credit_limit)} /></p> : null;
+              })()}
               {(() => {
                 const c = customers.find((x) => x.id === customerId);
                 if (!c || customerReliability(c.id, creditSales, allPayments, shopToday(), c.reliability_override).tag !== "slow") return null;
@@ -245,10 +260,10 @@ export function NewSaleDialog({
               <div className="text-xs opacity-80">{t("total")}</div>
               <Money value={total} className="font-display text-2xl font-bold" />
             </div>
-            <div className="text-right">
+            {canViewOwnerSales(role, permissions.see_profit) && <div className="text-right">
               <div className="text-xs opacity-80">{t("profit")}</div>
               <Money value={profit} className="text-lg font-bold" />
-            </div>
+            </div>}
           </div>
 
           <DialogFooter className="gap-2">

@@ -95,3 +95,14 @@
 - [x] Verify credit balances and repayments never add to profit; require purchase costs for quick debt entries
 - [ ] Correct remaining historical zero-cost items — awaiting the owner’s real purchase costs (ጃረ, ላይፍቦይ, ማስቲካ, ሻማ and other zero-cost items shown in profit details)
 - [x] Apply confirmed costs: ፍስታል 50 Br and 2-litre water 40 Br
+
+## Uploaded Settings and stock improvements
+- [ ] Atomic stock deductions for all sale paths, reconciliation and saved-sale editing
+- [ ] Voice sale correction/deletion and bank activity with confirmation
+- [ ] Stock quantity adjustment and tappable low-stock list
+- [ ] Receipt reminders, default customer limit and near-limit warnings
+- [ ] Manager/Viewer and owner-configured staff permissions
+- [ ] Private daily/weekly backups and last-backup reminder
+- [ ] Out-of-stock reorder register
+- [ ] Customer-linked cash loans without profit
+- [ ] Identify historical duplicate sales — awaiting customer identification
