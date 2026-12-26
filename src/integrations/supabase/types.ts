@@ -1060,6 +1060,13 @@ export type Database = {
             foreignKeyName: "sale_items_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
+            referencedRelation: "low_stock_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
@@ -1136,6 +1143,40 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      shop_backups: {
+        Row: {
+          backup_date: string
+          completed_at: string | null
+          created_at: string
+          folder: string
+          id: string
+          manifest_path: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          backup_date: string
+          completed_at?: string | null
+          created_at?: string
+          folder: string
+          id?: string
+          manifest_path?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          backup_date?: string
+          completed_at?: string | null
+          created_at?: string
+          folder?: string
+          id?: string
+          manifest_path?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       shop_members: {
         Row: {
@@ -1312,6 +1353,13 @@ export type Database = {
             foreignKeyName: "stock_movements_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
+            referencedRelation: "low_stock_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
@@ -1397,6 +1445,13 @@ export type Database = {
             foreignKeyName: "supplier_entries_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
+            referencedRelation: "low_stock_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_entries_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
@@ -1464,6 +1519,61 @@ export type Database = {
       }
     }
     Views: {
+      low_stock_products: {
+        Row: {
+          aliases: string[] | null
+          barcode: string | null
+          bulk_unit_name: string | null
+          category: string | null
+          created_at: string | null
+          expiry_date: string | null
+          id: string | null
+          low_stock_alert: number | null
+          name: string | null
+          stock: number | null
+          unit: string | null
+          unit_cost: number | null
+          unit_price: number | null
+          units_per_bulk: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aliases?: string[] | null
+          barcode?: string | null
+          bulk_unit_name?: string | null
+          category?: string | null
+          created_at?: string | null
+          expiry_date?: string | null
+          id?: string | null
+          low_stock_alert?: number | null
+          name?: string | null
+          stock?: number | null
+          unit?: string | null
+          unit_cost?: number | null
+          unit_price?: number | null
+          units_per_bulk?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          aliases?: string[] | null
+          barcode?: string | null
+          bulk_unit_name?: string | null
+          category?: string | null
+          created_at?: string | null
+          expiry_date?: string | null
+          id?: string | null
+          low_stock_alert?: number | null
+          name?: string | null
+          stock?: number | null
+          unit?: string | null
+          unit_cost?: number | null
+          unit_price?: number | null
+          units_per_bulk?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       owner_sales_lines: {
         Row: {
           cost_total: number | null

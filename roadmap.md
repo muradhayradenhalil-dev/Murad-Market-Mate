@@ -106,3 +106,5 @@
 - [ ] Out-of-stock reorder register
 - [ ] Customer-linked cash loans without profit
 - [ ] Identify historical duplicate sales — awaiting customer identification
+
+- [ ] Historical duplicate identification: owner answered “Murad”; no matching customer; awaiting confirmation of the December 22 480 Br record for አብዱልአዚዝ

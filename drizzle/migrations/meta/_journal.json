@@ -288,6 +288,13 @@
       "when": 1798178986194,
       "tag": "0040_atomic_sale_edits_stock_audit_and_shop_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798262567437,
+      "tag": "0041_stock_low_list_private_backups_and_access_guards",
+      "breakpoints": true
     }
   ]
 }

@@ -435,24 +435,24 @@ export const stockOverviewQuery = () => queryOptions({
   queryKey: ["products", "overview"], staleTime: 60_000,
   queryFn: () => fetchAll<StockOverview>((a, b) => supabase.from("products").select("id,category,stock,unit_cost,low_stock_alert").order("id").range(a, b)),
 });
-function filteredStock(search: string, category: string | null) {
-  let query = supabase.from("products").select("*", { count: "exact" });
+function filteredStock(search: string, category: string | null, low = false) {
+  let query = supabase.from((low ? "low_stock_products" : "products") as "products").select("*", { count: "exact" });
   const term = search.trim().replace(/[%_\\]/g, "\\$&");
   if (term) query = query.or(`name.ilike.${JSON.stringify(`%${term}%`)},barcode.eq.${JSON.stringify(search.trim())}`);
   if (category !== null) query = category === "" ? query.or('category.is.null,category.eq.""') : query.eq("category", category);
   return query.order("name").order("id");
 }
-export const stockPageQuery = (page: number, search: string, category: string | null) => queryOptions({
-  queryKey: ["products", "page", page, search, category], staleTime: 60_000,
+export const stockPageQuery = (page: number, search: string, category: string | null, low = false) => queryOptions({
+  queryKey: ["products", "page", page, search, category, low], staleTime: 60_000,
   queryFn: async () => {
     const range = stockPageRange(page);
-    const { data, error, count } = await filteredStock(search, category).range(range.from, range.to);
+    const { data, error, count } = await filteredStock(search, category, low).range(range.from, range.to);
     if (error) throw error;
     return { rows: data ?? [], total: count ?? 0 };
   },
 });
-export async function stockForPrint(search: string, category: string | null) {
-  return fetchAll<Product>((a, b) => filteredStock(search, category).range(a, b));
+export async function stockForPrint(search: string, category: string | null, low = false) {
+  return fetchAll<Product>((a, b) => filteredStock(search, category, low).range(a, b));
 }
 export async function findBarcode(code: string) {
   const { data, error } = await supabase.from("products").select("*").eq("barcode", code).limit(1).maybeSingle();

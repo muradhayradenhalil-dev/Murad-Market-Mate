@@ -12,10 +12,11 @@ import { useOnline } from "@/hooks/use-online";
 import { LanguageToggle } from "./LanguageToggle";
 import { VoiceAssistant } from "./VoiceAssistant";
 
-const NAV: { to: "/dashboard" | "/sales" | "/scan" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/equb" | "/loans" | "/reports" | "/advisor" | "/ventures" | "/settings"; key: DictKey; icon: typeof LayoutDashboard }[] = [
+const NAV: { to: "/dashboard" | "/sales" | "/scan" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/equb" | "/loans" | "/reports" | "/advisor" | "/ventures" | "/settings" | "/reorder"; key: DictKey; icon: typeof LayoutDashboard }[] = [
   { to: "/dashboard", key: "dashboard", icon: LayoutDashboard },
   { to: "/sales", key: "sales", icon: ShoppingBasket },
   { to: "/scan", key: "scanBarcode", icon: ScanLine },
+  { to: "/reorder", key: "reorderList", icon: Package },
   { to: "/inventory", key: "inventory", icon: Package },
   { to: "/credit", key: "credit", icon: CreditCard },
   { to: "/expenses", key: "expenses", icon: ReceiptText },

@@ -1,5 +1,6 @@
 import { categorySuggestions } from "@/lib/business-presets";
-import { createFileRoute } from "@tanstack/react-router";
+import { StockAdjustment, StockAudit } from "@/components/shop/StockIntegrity";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, BarChart3, Camera, Package, PackagePlus, Pencil, Plus, Printer, ScanLine, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -49,6 +50,10 @@ const unitKey = (u: string) => `unit_${u}` as DictKey;
 
 function InventoryPage() {
   const { t, lang } = useI18n();
+  const { permissions } = getRouteApi("/_authenticated").useRouteContext();
+  const [lowOnly, setLowOnly] = useState(false);
+  const [audit, setAudit] = useState(false);
+  const [adjusting, setAdjusting] = useState<Product | null>(null);
   const today = todayISO();
   const qc = useQueryClient();
   const [page, setPage] = useState(0);
@@ -79,7 +84,7 @@ function InventoryPage() {
     },
     [t],
   );
-  const { data: stockPage, isFetching: isLoading, isError, refetch } = useQuery({ ...stockPageQuery(page, search, cat), placeholderData: keepPreviousData });
+  const { data: stockPage, isFetching: isLoading, isError, refetch } = useQuery({ ...stockPageQuery(page, search, cat, lowOnly), placeholderData: keepPreviousData });
   const data = stockPage?.rows ?? [];
   const categories = [...new Set(overview.map((p) => p.category?.trim() || ""))].sort();
   const onSearch = useCallback((v: string) => { setSearch(v); setPage(0); }, []);
@@ -93,7 +98,7 @@ function InventoryPage() {
   const list = data;
   const value = overview.reduce((sum, p) => sum + Math.max(Number(p.stock), 0) * Number(p.unit_cost), 0);
   const lowCount = overview.filter((p) => stockStatus(p.stock, p.low_stock_alert) !== "ok").length;
-  const printing = useMutation({ mutationFn: async (w: Window) => ({ products: await stockForPrint(search, cat), w }), onSuccess: ({ products, w }) => {
+  const printing = useMutation({ mutationFn: async (w: Window) => ({ products: await stockForPrint(search, cat, lowOnly), w }), onSuccess: ({ products, w }) => {
     const printed = printBrowserReceipt({ title: t("inventory"), lang, storeName: t("shopName"), contact: [], lines: [today], rows: products.map((p) => ({ label: `${p.name} · ${p.stock} ${t(unitKey(p.unit))}`, value: formatMoney(Number(p.unit_price), lang) })), footer: "" }, w);
     if (!printed) toast.error(t("printBlocked"));
   }, onError: () => toast.error(t("somethingWrong")) });
@@ -122,7 +127,7 @@ function InventoryPage() {
             <Button variant="outline" onClick={() => setReceipt(true)}>
               <Camera /> {t("scanReceipt")}
             </Button>
-            <Button variant="hero" onClick={() => { setNewCode(""); setEditing("new"); }}>
+            <Button disabled={!permissions.edit_stock} variant="hero" onClick={() => { setNewCode(""); setEditing("new"); }}>
               <Plus /> {t("newProduct")}
             </Button>
           </div>
@@ -134,14 +139,15 @@ function InventoryPage() {
           <p className="text-xs font-semibold opacity-80">{t("stockValue")}</p>
           <Money value={value} className="mt-1 block font-display text-2xl font-bold" />
         </div>
-        <div className="rounded-2xl border bg-card p-4 shadow-soft">
+        <button type="button" aria-pressed={lowOnly} onClick={() => { setLowOnly((v) => !v); setSearch(""); setCat(null); setPage(0); }} className="rounded-2xl border bg-card p-4 text-left shadow-soft">
           <p className="text-xs font-semibold text-muted-foreground">{t("lowStock")}</p>
           <p className={`num mt-1 font-display text-2xl font-bold ${lowCount ? "text-loss" : ""}`}>{lowCount}</p>
-        </div>
+        </button>
       </section>
 
       <div className="sticky top-0 z-10 mt-4 space-y-3 bg-background py-3 print:hidden">
         <ProductFilters search={search} onSearch={onSearch} category={cat} onCategory={(v) => { setCat(v); setPage(0); }} categories={categories} />
+        <Button variant="outline" onClick={() => setAudit(true)}>{t("stockAudit")}</Button>
         <Button variant="outline" onClick={() => setShowReport((v) => !v)} aria-pressed={showReport}><BarChart3 />{t("categoryReport")}</Button>
       </div>
       {showReport && report.length > 0 ? (
@@ -185,7 +191,7 @@ function InventoryPage() {
               const st = stockStatus(p.stock, p.low_stock_alert);
               return (
                 <li key={p.id} className="flex min-w-0 flex-col rounded-lg border bg-card p-3 shadow-soft">
-                  <Button variant="ghost" disabled={isLoading && !stockPage} className="h-auto min-h-20 min-w-0 items-start justify-start gap-2 whitespace-normal p-0 text-left" onClick={() => setEditing(p)} aria-label={`${t("editProduct")}: ${p.name}`}>
+                  <Button variant="ghost" disabled={isLoading && !stockPage} className="h-auto min-h-20 min-w-0 items-start justify-start gap-2 whitespace-normal p-0 text-left" onClick={() => permissions.edit_stock && setEditing(p)} aria-label={`${t("editProduct")}: ${p.name}`}>
                     <Package className="mt-1 text-primary" />
                     <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 break-words font-semibold">{p.name}</span>
@@ -217,20 +223,22 @@ function InventoryPage() {
                   <Button variant="ghost" size="icon" aria-label={t("batchProfit")} title={t("batchProfit")} onClick={() => setBatchesOf(p)}>
                     <BarChart3 />
                   </Button>
-                  <Button variant="ghost" size="icon" aria-label={t("restock")} title={t("restock")} onClick={() => setRestocking(p)}>
+                  <Button variant="ghost" size="icon" aria-label={t("restock")} title={t("restock")} disabled={!permissions.edit_stock} onClick={() => setRestocking(p)}>
                     <PackagePlus />
                   </Button>
-                  <Button variant="ghost" size="icon" aria-label={t("edit")} onClick={() => setEditing(p)}>
+                  <Button variant="ghost" size="icon" aria-label={t("edit")} disabled={!permissions.edit_stock} onClick={() => setEditing(p)}>
                     <Pencil />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
                     aria-label={t("delete")}
+                    disabled={!permissions.delete_records}
                     onClick={() => window.confirm(t("confirmDelete")) && del.mutate(p.id)}
                   >
                     <Trash2 />
                   </Button>
+                  <Button size="sm" variant="outline" disabled={!permissions.edit_stock} onClick={() => setAdjusting(p)}>{t("adjustStock")}</Button>
                   </div>
                 </li>
               );
@@ -240,6 +248,8 @@ function InventoryPage() {
       </div>
 
       <div className="mt-4 flex items-center justify-between print:hidden"><span className="text-sm text-muted-foreground">{t("page")} {page + 1} / {Math.max(1, Math.ceil((stockPage?.total ?? 0) / STOCK_PAGE_SIZE))} · {stockPage?.total ?? 0} {t("products")}</span><div className="flex gap-1"><Button size="icon" variant="outline" aria-label={t("previousPage")} title={t("previousPage")} disabled={page === 0 || isLoading} onClick={() => setPage((p) => p - 1)}><ChevronLeft /></Button><Button size="icon" variant="outline" aria-label={t("nextPage")} title={t("nextPage")} disabled={(page + 1) * STOCK_PAGE_SIZE >= (stockPage?.total ?? 0) || isLoading} onClick={() => setPage((p) => p + 1)}><ChevronRight /></Button></div></div>
+      <StockAdjustment product={adjusting} onClose={() => setAdjusting(null)} />
+      <StockAudit open={audit} onClose={() => setAudit(false)} />
       <ProductDialog product={editing} initialBarcode={newCode} onClose={() => setEditing(null)} />
       <BarcodeScanner open={scanning} onClose={() => setScanning(false)} onResult={onScan} />
       <ReceiptScanner open={receipt} onClose={() => setReceipt(false)} />

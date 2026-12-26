@@ -16,7 +16,8 @@ export type AppPath =
   | "/reports"
   | "/advisor"
   | "/ventures"
-  | "/settings";
+  | "/settings"
+  | "/reorder";
 
 export type RolePermissions = { see_profit: boolean; see_credit: boolean; edit_stock: boolean; delete_records: boolean };
 
@@ -26,6 +27,7 @@ const ACCESS: Record<ShopRole, AppPath[]> = {
     "/sales",
     "/scan",
     "/inventory",
+    "/reorder",
     "/credit",
     "/expenses",
     "/accounts",
@@ -42,6 +44,7 @@ const ACCESS: Record<ShopRole, AppPath[]> = {
     "/sales",
     "/scan",
     "/inventory",
+    "/reorder",
     "/credit",
     "/expenses",
     "/accounts",
@@ -54,7 +57,7 @@ const ACCESS: Record<ShopRole, AppPath[]> = {
   ],
   cashier: ["/sales", "/credit", "/scan"],
   viewer: ["/sales", "/inventory", "/credit", "/accounts", "/loans"],
-  stock: ["/inventory", "/suppliers", "/scan"],
+  stock: ["/inventory", "/reorder", "/suppliers", "/scan"],
 };
 
 export function asRole(v: unknown): ShopRole {
