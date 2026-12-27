@@ -46,7 +46,7 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
   }
 
   return (
-    <div className="min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10">
+    <div className="min-h-screen pb-[calc(10.5rem+env(safe-area-inset-bottom))] md:pb-10">
       <div className="tibeb print:hidden" aria-hidden />
       <header className="sticky top-0 z-30 print:hidden border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
@@ -81,7 +81,7 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
               <Share2 />
             </Button>
             {role === "owner" ? (
-              <Button asChild variant="ghost" size="icon" aria-label={t("settings")} title={t("settings")}>
+              <Button asChild variant="ghost" size="icon" className="hidden md:inline-flex" aria-label={t("settings")} title={t("settings")}>
                 <Link to="/settings">
                   <Settings />
                 </Link>
