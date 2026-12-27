@@ -7,6 +7,7 @@
 // the build fails. Never add compression (compressPublicAssets, vite-plugin-compression):
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
+import { workflowsPlugin } from "@lovable.dev/workflows-sdk/vite";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { liveVoiceDev } from "./live-vite-plugin";
 
@@ -17,7 +18,7 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
-    plugins: [liveVoiceDev()],
+    plugins: [workflowsPlugin(), liveVoiceDev()],
     resolve: { conditions: ["module", "browser", "development|production"] },
     // Keep SSR's server conditions; Gemini explicitly selects its WebSocket-compatible web build.
     ssr: { resolve: { conditions: ["workerd", "module", "node", "development|production"] } },

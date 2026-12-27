@@ -295,6 +295,13 @@
       "when": 1798262567437,
       "tag": "0041_stock_low_list_private_backups_and_access_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798349012449,
+      "tag": "0042_fix_credit_sale_amount_ambiguity",
+      "breakpoints": true
     }
   ]
 }

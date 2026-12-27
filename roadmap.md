@@ -108,3 +108,8 @@
 - [ ] Identify historical duplicate sales — awaiting customer identification
 
 - [ ] Historical duplicate identification: owner answered “Murad”; no matching customer; awaiting confirmation of the December 22 480 Br record for አብዱልአዚዝ
+
+## Credit save failure (December 27)
+- [ ] Reproduce real credit save error and fix atomic saving
+- [ ] Plain-language error, preserved form and local retry for transient failure
+- [ ] Preserve weighed kg/Birr entry rules and test credit save

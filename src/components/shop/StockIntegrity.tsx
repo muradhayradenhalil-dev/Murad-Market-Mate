@@ -19,7 +19,7 @@ export function StockAdjustment({ product, onClose }: { product: Product | null;
     if (error) throw error;
   }, onSuccess: () => { qc.invalidateQueries(); toast.success(t("productSaved")); onClose(); }, onError: (e) => toast.error(e.message) });
   return <Dialog open={!!product} onOpenChange={(o) => !o && onClose()}><DialogContent><DialogHeader><DialogTitle>{t("adjustStock")} · {product?.name}</DialogTitle></DialogHeader>
-    <p className="text-sm">{t("stock")}: {product?.stock} {product?.unit}</p>
+    <p className="text-sm">{t("inventory")}: {product?.stock} {product?.unit}</p>
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <div><Label htmlFor="actual-stock">{t("actualStock")}</Label><Input id="actual-stock" type="number" min="0" step="0.001" required value={quantity} onChange={(e) => setQuantity(e.target.value)} /></div>
       <div><Label htmlFor="correction-note">{t("correctionNote")}</Label><Input id="correction-note" required value={note} onChange={(e) => setNote(e.target.value)} /></div>
@@ -32,6 +32,6 @@ export function StockAudit({ open, onClose }: { open: boolean; onClose: () => vo
   const result = useQuery({ queryKey: ["stock_reconciliation"], enabled: open, queryFn: () => fetchAll<{ product_id: string; name: string; stock: number; expected_stock: number; sold_quantity: number; deducted_quantity: number; unlinked_lines: number }>((a,b) => supabase.rpc("stock_reconciliation").range(a,b)) });
   return <Dialog open={open} onOpenChange={(o) => !o && onClose()}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>{t("stockAudit")}</DialogTitle></DialogHeader>
     <p className="text-sm text-muted-foreground">{t("stockAuditHint")}</p>
-    {result.isPending ? <p>{t("loading")}</p> : result.error ? <p role="alert">{t("somethingWrong")}</p> : !result.data?.length ? <p>{t("noStockIssues")}</p> : <ul className="divide-y">{result.data.map((r) => <li key={r.product_id} className="py-3"><p className="font-semibold">{r.name}</p><dl className="grid grid-cols-2 gap-2 text-sm">{[[t("stock"),r.stock],[t("expectedStock"),r.expected_stock],[t("quantity"),r.sold_quantity],[t("deductedQuantity"),r.deducted_quantity],[t("unlinkedSales"),r.unlinked_lines]].map(([k,v]) => <div key={k}><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}</dl></li>)}</ul>}
+    {result.isPending ? <p>{t("loading")}</p> : result.error ? <p role="alert">{t("somethingWrong")}</p> : !result.data?.length ? <p>{t("noStockIssues")}</p> : <ul className="divide-y">{result.data.map((r) => <li key={r.product_id} className="py-3"><p className="font-semibold">{r.name}</p><dl className="grid grid-cols-2 gap-2 text-sm">{[[t("inventory"),r.stock],[t("expectedStock"),r.expected_stock],[t("quantity"),r.sold_quantity],[t("deductedQuantity"),r.deducted_quantity],[t("unlinkedSales"),r.unlinked_lines]].map(([k,v]) => <div key={k}><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}</dl></li>)}</ul>}
   </DialogContent></Dialog>;
 }

@@ -3,6 +3,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export type Lang = "en" | "am";
 
 const en = {
+  pendingSales: "Sales waiting to save",
+  pendingSalesHint: "Kept on this phone for this account. Retries when the app is open and the connection returns; you may retry now.",
+  retrySale: "Retry saving",
+  saleConnectionProblem: "The connection or server is unavailable. Your entries are kept; a new sale will wait on this phone and retry when connected.",
+  saleQueued: "This sale is waiting on your phone. Cancel its queued copy before changing it.",
+  cancelQueuedEdit: "Cancel retry and edit",
+  pendingSaleFailed: "This sale is still waiting",
+
   role_viewer: "Viewer",
   editSale: "Edit sale",
   editPayment: "Edit payment type",
@@ -803,6 +811,14 @@ const en = {
 export type DictKey = keyof typeof en;
 
 const am: Record<DictKey, string> = {
+  pendingSales: "ለመመዝገብ የሚጠብቁ ሽያጮች",
+  pendingSalesHint: "በዚህ ስልክ ለዚህ መለያ ተቀምጠዋል፤ መተግበሪያው ሲከፈትና ግንኙነት ሲመለስ እንደገና ይሞክራል።",
+  retrySale: "እንደገና መዝግብ",
+  saleConnectionProblem: "ግንኙነት ወይም አገልጋይ አልተገኘም፤ የጻፉት ተጠብቋል፤ አዲስ ሽያጭ በስልኩ ላይ ቆይቶ ግንኙነት ሲመለስ ይሞክራል።",
+  saleQueued: "ይህ ሽያጭ በስልክዎ ላይ ይጠብቃል፤ ከመቀየርዎ በፊት የሚጠብቀውን ቅጂ ይሰርዙ።",
+  cancelQueuedEdit: "መድገም አቁምና አስተካክል",
+  pendingSaleFailed: "ይህ ሽያጭ አሁንም ይጠብቃል",
+
   role_viewer: "ተመልካች",
   editSale: "ሽያጭ አስተካክል",
   editPayment: "የክፍያ ዓይነት አስተካክል",

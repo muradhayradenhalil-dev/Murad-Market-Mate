@@ -1,5 +1,7 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { canViewOwnerSales } from "@/lib/roles";
+import { queueSale, removePendingSale } from "@/lib/pending-sales";
+import { saleErrorText, isTransientSaleError } from "@/lib/sale-save-errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { useDeferredValue, useEffect, useState } from "react";
@@ -37,7 +39,10 @@ export function NewSaleDialog({
 }) {
   const { t, lang } = useI18n();
   const qc = useQueryClient();
-  const { role, permissions } = getRouteApi("/_authenticated").useRouteContext();
+  const { role, permissions, user } = getRouteApi("/_authenticated").useRouteContext();
+  const [queued, setQueued] = useState(false);
+  const [saveReason, setSaveReason] = useState("");
+
   const [requestId, setRequestId] = useState("");
   const { data: customers = [] } = useQuery(customersQuery());
   const { data: creditSales = [] } = useQuery(creditSalesQuery());
@@ -54,6 +59,7 @@ export function NewSaleDialog({
 
   useEffect(() => {
     if (open) {
+      setQueued(false); setSaveReason("");
       setRequestId(crypto.randomUUID());
       setDate(sale?.sale_date ?? defaultDate);
       setRows(sale ? sale.sale_items.map((i) => ({ ...emptyRow(), id: i.id, item_name: i.item_name, quantity: String(i.quantity_precise ?? i.quantity), unit_price: String(i.unit_price), unit_cost: String(i.unit_cost), product_id: i.product_id ?? "", unit: i.unit ?? "" })) : [emptyRow()]);
@@ -96,6 +102,7 @@ export function NewSaleDialog({
         if (newCustomer.trim()) {
           const c = await createCustomer({ name: newCustomer.trim() });
           cid = c.id;
+          setCustomerId(c.id); setNewCustomer("");
         } else if (customerId) {
           cid = customerId;
           const c = customers.find((x) => x.id === customerId);
@@ -106,15 +113,29 @@ export function NewSaleDialog({
           throw new Error(t("customerRequired"));
         }
       }
-      await createSale({ ...(sale ? { sale_id: sale.id } : {}), request_id: requestId, sale_date: date, payment_method: method, customer_id: cid, note: note.trim() || null, items: valid, account_id: method === "telebirr" || method === "bank" ? accountId : null });
+      const input = { ...(sale ? { sale_id: sale.id } : {}), request_id: requestId, sale_date: date, payment_method: method, customer_id: cid, note: note.trim() || null, items: valid, account_id: method === "telebirr" || method === "bank" ? accountId : null };
+
+      try { await createSale(input); } catch (e) {
+        if (isTransientSaleError(e) && !sale) {
+          await queueSale({ id: requestId, userId: user.id, input, createdAt: new Date().toISOString() });
+          setQueued(true);
+        }
+        throw e;
+      }
     },
     onSuccess: () => {
       toast.success(t("saleSaved"));
       qc.invalidateQueries();
       onOpenChange(false);
     },
-    onError: (e) => toast.error(e instanceof Error && e.message ? e.message : t("somethingWrong")),
+    onError: (e) => { const reason = isTransientSaleError(e) ? t("saleConnectionProblem") : saleErrorText(e); setSaveReason(reason); toast.error(reason); },
   });
+
+  useEffect(() => {
+    const saved = (e: Event) => { if ((e as CustomEvent<string>).detail === requestId) { setQueued(false); onOpenChange(false); } };
+    window.addEventListener("pending-sale-saved", saved);
+    return () => window.removeEventListener("pending-sale-saved", saved);
+  }, [requestId, onOpenChange]);
 
   const update = (i: number, patch: Partial<Row>) =>
     setRows((rs) => rs.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
@@ -141,6 +162,9 @@ export function NewSaleDialog({
             save.mutate();
           }}
         >
+          {saveReason && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">{saveReason}</p>}
+          {queued && <div role="status" className="rounded-lg border border-credit p-3"><p>{t("saleQueued")}</p><Button type="button" variant="outline" onClick={async () => { await removePendingSale(requestId); setQueued(false); setRequestId(crypto.randomUUID()); setSaveReason(""); }}>{t("cancelQueuedEdit")}</Button></div>}
+          <fieldset disabled={queued || save.isPending} className="space-y-5">
           {open && <SaleProductPicker onPick={pickProduct} selectedIds={rows.map((r) => r.product_id)} />}
           <div className="space-y-3">
             {rows.map((r, i) => (
@@ -266,11 +290,12 @@ export function NewSaleDialog({
             </div>}
           </div>
 
+          </fieldset>
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {t("cancel")}
             </Button>
-            <Button type="submit" variant="hero" disabled={save.isPending}>
+            <Button type="submit" variant="hero" disabled={save.isPending || queued}>
               {save.isPending ? t("loading") : t("save")}
             </Button>
           </DialogFooter>

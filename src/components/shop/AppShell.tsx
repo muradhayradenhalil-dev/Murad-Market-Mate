@@ -10,6 +10,7 @@ import { canOpen, type RolePermissions, type ShopRole } from "@/lib/roles";
 import { toast } from "sonner";
 import { useOnline } from "@/hooks/use-online";
 import { LanguageToggle } from "./LanguageToggle";
+import { PendingSales } from "./PendingSales";
 import { VoiceAssistant } from "./VoiceAssistant";
 
 const NAV: { to: "/dashboard" | "/sales" | "/scan" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/equb" | "/loans" | "/reports" | "/advisor" | "/ventures" | "/settings" | "/reorder"; key: DictKey; icon: typeof LayoutDashboard }[] = [
