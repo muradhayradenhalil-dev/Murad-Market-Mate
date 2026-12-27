@@ -40,3 +40,37 @@ describe("review fixes", () => {
     expect(shopDateISO(new Date("2026-12-27T21:00:00Z"))).toBe("2026-12-28");
   });
 });
+
+import { periodChange, previousPeriod, priceSuggestions, stockBarPct } from "@/lib/finance";
+import { isTransientSaleError } from "@/lib/sale-save-errors";
+
+describe("fixes found in review", () => {
+  it("compares a period with the same number of days just before it", () => {
+    expect(previousPeriod("2026-12-21", "2026-12-27")).toEqual({ from: "2026-12-14", to: "2026-12-20" });
+    expect(previousPeriod("2026-03-01", "2026-03-01")).toEqual({ from: "2026-02-28", to: "2026-02-28" });
+  });
+  it("shows the change in percent, and none when there is nothing earlier", () => {
+    expect(periodChange(1500, 1000)).toBe(50);
+    expect(periodChange(750, 1000)).toBe(-25);
+    expect(periodChange(100, -200)).toBe(150);
+    expect(periodChange(500, 0)).toBeNull();
+  });
+  it("suggests prices only for items that actually sold", () => {
+    const products = [
+      { id: "sold", name: "Sold", unit_price: 100, unit_cost: 95, stock: 5, low_stock_alert: 2 },
+      { id: "idle", name: "Idle", unit_price: 100, unit_cost: 95, stock: 5, low_stock_alert: 2 },
+    ];
+    const items = [{ product_id: "sold", quantity: 2, unit_price: 100, unit_cost: 95, date: "2026-12-26" }];
+    expect(priceSuggestions(products, items as never, "2026-12-27").map((s) => s.id)).toEqual(["sold"]);
+  });
+  it("draws the stock bar empty when finished and full at three times the alert level", () => {
+    expect(stockBarPct(0, 5)).toBe(0);
+    expect(stockBarPct(5, 5)).toBe(33);
+    expect(stockBarPct(30, 5)).toBe(100);
+    expect(stockBarPct(2, 0)).toBe(100);
+  });
+  it("keeps a sale for a later retry when the cause is the connection or the service, not the sale", () => {
+    for (const m of ["Failed to fetch", "Load failed", "402 Payment Required", "Service paused", "429 Too Many Requests"]) expect(isTransientSaleError(new Error(m))).toBe(true);
+    for (const m of ["Credit limit exceeded: 20 Br remaining", "Invalid sale item"]) expect(isTransientSaleError(new Error(m))).toBe(false);
+  });
+});

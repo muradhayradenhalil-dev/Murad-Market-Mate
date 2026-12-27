@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { loanSummary, RECEIVE_METHODS, type LoanStatus, type ReceiveMethod } from "@/lib/finance";
-import { formatMoney, todayISO } from "@/lib/format";
+import { addDays, formatMoney, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { printBrowserReceipt } from "@/lib/print-receipt";
 import { customersQuery, deleteRow, loansQuery, loanRepaymentsQuery, shopProfileQuery, type PersonalLoan, type LoanRepayment } from "@/lib/shop-data";
@@ -99,7 +99,7 @@ function LoanDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
   const { t } = useI18n();
   const {data:customers=[]}=useQuery(customersQuery()); const [customerId,setCustomerId]=useState("");
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [amount, setAmount] = useState('');
-  const [date, setDate] = useState(todayISO()); const [due, setDue] = useState(''); const [note, setNote] = useState('');
+  const [date, setDate] = useState(todayISO()); const [due, setDue] = useState(() => addDays(todayISO(), 30)); const [dueTouched, setDueTouched] = useState(false); const [note, setNote] = useState('');
   const save = useMutation({ mutationFn: async () => {
     const { error } = await supabase.from('personal_loans').insert({ customer_id:customerId||null, borrower_name: name.trim(), phone: phone.trim() || null, amount: Number(amount), lent_on: date, due_on: due || null, note: note.trim() || null }); if (error) throw error;
   }, onSuccess: () => { onSaved(); onClose(); toast.success(t('loanSaved')); }, onError: () => toast.error(t('somethingWrong')) });
@@ -108,7 +108,7 @@ function LoanDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
     <Field id="loan-name" label={t('borrower')}><Input id="loan-name" required value={name} onChange={(e) => setName(e.target.value)} /></Field>
     <Field id="loan-phone" label={t('phone')}><Input id="loan-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
     <Field id="loan-amount" label={t('amount')}><Input id="loan-amount" type="number" min="0.01" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-    <div className="grid gap-3 sm:grid-cols-2"><Field id="loan-date" label={t('lentOn')}><Input id="loan-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></Field><Field id="loan-due" label={t('dueOn')}><Input id="loan-due" type="date" min={date} value={due} onChange={(e) => setDue(e.target.value)} /></Field></div>
+    <div className="grid gap-3 sm:grid-cols-2"><Field id="loan-date" label={t('lentOn')}><Input id="loan-date" type="date" required value={date} onChange={(e) => { setDate(e.target.value); if (!dueTouched && e.target.value) setDue(addDays(e.target.value, 30)); }} /></Field><Field id="loan-due" label={t('dueOn')}><Input id="loan-due" type="date" min={date} value={due} onChange={(e) => { setDueTouched(true); setDue(e.target.value); }} /></Field></div>
     <Field id="loan-note" label={t('note')}><Input id="loan-note" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
     <DialogFooter><Button type="button" variant="outline" onClick={onClose}>{t('cancel')}</Button><Button type="submit" disabled={save.isPending}>{t(save.isPending ? 'loading' : 'save')}</Button></DialogFooter>
   </form></DialogContent></Dialog>;

@@ -1,0 +1,1 @@
+ALTER TABLE public.supplier_entries ADD CONSTRAINT supplier_entries_quantity_positive CHECK (quantity IS NULL OR quantity > 0) NOT VALID;

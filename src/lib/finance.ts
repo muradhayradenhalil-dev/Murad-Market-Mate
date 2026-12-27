@@ -626,7 +626,8 @@ export function priceSuggestions(products: PricedProduct[], items: DatedItem[], 
   for (const p of products) {
     const price = num(p.unit_price), cost = num(p.unit_cost), stock = num(p.stock), alert = num(p.low_stock_alert);
     const r = recent[p.id] ?? 0, q = prior[p.id] ?? 0;
-    if (price <= 0) continue;
+    // Only items that actually sell: nothing sold in either window means there is no demand to price against.
+    if (price <= 0 || r + q <= 0) continue;
     let suggested: number | null = null; let reason: PriceSuggestion["reason"] | null = null;
     if (cost > 0 && (price - cost) / price < 0.1) { suggested = Math.ceil(cost * 1.15); reason = "lowMargin"; }
     else if (q > 0 && r >= q * 1.25 && stock <= alert * 2) { suggested = Math.ceil(price * 1.05); reason = "highDemand"; }
@@ -1074,4 +1075,27 @@ export function accountTxnSource(x: AccountTxnLinks): "sale" | "expense" | "equb
   if (x.debt_payment_id) return "payment";
   if (x.supplier_entry_id) return "supplier";
   return null;
+}
+
+/** Width of the small stock bar on a product card: full at three times the alert level (or any stock when no level is set). */
+export function stockBarPct(stock: number | string, alertAt: number | string) {
+  const s = Number(stock), a = Number(alertAt);
+  if (!(s > 0)) return 0;
+  if (!(a > 0)) return 100;
+  return Math.max(4, Math.min(100, Math.round((s / (a * 3)) * 100)));
+}
+
+/** The period of the same length that ends the day before `from` (dates are yyyy-MM-dd). */
+export function previousPeriod(from: string, to: string) {
+  const day = 86_400_000;
+  const a = Date.parse(`${from}T00:00:00Z`), b = Date.parse(`${to}T00:00:00Z`);
+  const len = Math.max(0, Math.round((b - a) / day)) + 1;
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  return { from: iso(a - len * day), to: iso(a - day) };
+}
+
+/** Change from the previous period in percent (one decimal); null when there is nothing to compare with. */
+export function periodChange(current: number, previous: number): number | null {
+  if (!Number.isFinite(current) || !Number.isFinite(previous) || previous === 0) return null;
+  return roundTo(((current - previous) / Math.abs(previous)) * 100, 1);
 }

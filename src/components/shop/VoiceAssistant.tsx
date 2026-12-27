@@ -1,3 +1,4 @@
+import { useLocation } from "@tanstack/react-router";
 import type { MediaProblem } from "@/lib/device-permissions";
 import { PermissionHelp } from "./PermissionHelp";
 import { useQueryClient } from "@tanstack/react-query";
@@ -73,20 +74,23 @@ export function VoiceAssistant() {
     voice.start();
   }
 
+  const onAdvisor = useLocation({ select: (l) => l.pathname === "/advisor" });
   return (
     <>
       <audio ref={voice.audioRef} className="hidden" />
-      {!open && (
+      {/* On the advisor page its own "Ask by voice" button is the only microphone, so the two are never side by side. */}
+      {!open && !onAdvisor && (
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label={t("voiceAssistant")}
           className={cn(
-            "fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-4 z-40 flex size-14 items-center justify-center rounded-full surface-hero shadow-lg print:hidden md:bottom-6",
+            "fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-4 z-40 flex w-[4.5rem] flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-2 text-center text-[10px] font-bold leading-tight surface-hero shadow-lg print:hidden md:bottom-6",
             !idle && "ring-4 ring-primary/40 animate-pulse",
           )}
         >
-          <Mic className="size-6" />
+          <Mic className="size-5 shrink-0" />
+          <span>{t("voiceAssistant")}</span>
         </button>
       )}
       {open && (

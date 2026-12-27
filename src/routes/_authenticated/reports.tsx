@@ -8,7 +8,7 @@ import { catKey } from "@/components/shop/ExpenseDialog";
 import { Money } from "@/components/shop/Money";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cashFlowSummary, priceSuggestions, profitAndLoss, revenueForecast, type DatedItem } from "@/lib/finance";
+import { cashFlowSummary, periodChange, previousPeriod, priceSuggestions, profitAndLoss, revenueForecast, type DatedItem } from "@/lib/finance";
 import { addDays, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { equbEntriesQuery, expensesRangeQuery, loanRepaymentsQuery, loansQuery, paymentsRangeQuery, productsQuery, salesRangeQuery, supplierEntriesQuery, type SaleWithItems } from "@/lib/shop-data";
@@ -34,6 +34,12 @@ function ReportsPage() {
   const sales = useQuery(salesRangeQuery(from, to));
   const expenses = useQuery(expensesRangeQuery(from, to));
   const pl = sales.data && expenses.data ? profitAndLoss(sales.data, expenses.data) : null;
+  // The same number of days just before the chosen period, for the comparison beside each figure.
+  const prev = previousPeriod(from, to);
+  const prevSales = useQuery(salesRangeQuery(prev.from, prev.to));
+  const prevExpenses = useQuery(expensesRangeQuery(prev.from, prev.to));
+  const before = prevSales.data && prevExpenses.data ? profitAndLoss(prevSales.data, prevExpenses.data) : null;
+  const periods = [["period7", 6], ["period30", 29], ["period12m", 364]] as const;
   const debts = useQuery(paymentsRangeQuery(from, to));
   const supplier = useQuery(supplierEntriesQuery());
   const equb = useQuery(equbEntriesQuery());
@@ -51,19 +57,26 @@ function ReportsPage() {
     <PageHeader title={t("reports")} subtitle={t("reportsSubtitle")} action={<Button asChild variant="outline"><Link to="/ventures"><Coffee /> {t("ventures")}</Link></Button>} />
     <section className="space-y-4" aria-labelledby="pl-title">
       <h2 id="pl-title" className="text-xl font-bold">{t("profitLoss")}</h2>
+      <div className="grid max-w-xl grid-cols-3 gap-2" role="group" aria-label={t("profitLoss")}>
+        {periods.map(([key, days]) => {
+          const active = to === today && from === addDays(today, -days);
+          return <Button key={key} type="button" variant={active ? "default" : "outline"} aria-pressed={active} onClick={() => { setFrom(addDays(today, -days)); setTo(today); }}>{t(key)}</Button>;
+        })}
+      </div>
       <div className="flex flex-wrap gap-3">
         <div className="space-y-1"><Label htmlFor="pl-from">{t("fromDate")}</Label><Input id="pl-from" type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></div>
         <div className="space-y-1"><Label htmlFor="pl-to">{t("toDate")}</Label><Input id="pl-to" type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} /></div>
       </div>
       {!pl ? <p className="text-muted-foreground">{sales.isError || expenses.isError ? t("somethingWrong") : t("loading")}</p> : <div className="max-w-xl rounded-xl border bg-card p-4 shadow-soft">
         <dl className="divide-y">
-          <Line label={t("revenue")} value={pl.revenue} strong />
-          <Line label={t("costOfItems")} value={-pl.cost} />
-          <Line label={t("grossProfit")} value={pl.grossProfit} strong />
+          <Line label={t("revenue")} value={pl.revenue} strong prev={before?.revenue} />
+          <Line label={t("costOfItems")} value={-pl.cost} prev={before ? -before.cost : undefined} goodWhen="down" />
+          <Line label={t("grossProfit")} value={pl.grossProfit} strong prev={before?.grossProfit} />
           {pl.byCategory.map(([c, v]) => <Line key={c} label={t(catKey(c))} value={-v} indent />)}
-          <Line label={t("expenses")} value={-pl.expenses} />
-          <Line label={pl.netProfit >= 0 ? t("netProfit") : t("netLoss")} value={pl.netProfit} strong tone={pl.netProfit >= 0 ? "profit" : "loss"} />
+          <Line label={t("expenses")} value={-pl.expenses} prev={before ? -before.expenses : undefined} goodWhen="down" />
+          <Line label={pl.netProfit >= 0 ? t("netProfit") : t("netLoss")} value={pl.netProfit} strong tone={pl.netProfit >= 0 ? "profit" : "loss"} prev={before?.netProfit} />
         </dl>
+        <p className="mt-3 text-xs text-muted-foreground" data-testid="previous-period">{t("previousPeriodLabel")}: {prev.from} → {prev.to}{before ? "" : ` · ${prevSales.isError || prevExpenses.isError ? t("somethingWrong") : t("loading")}`}</p>
         <p className="mt-3 text-sm text-muted-foreground">{t("salesCount")}: {pl.salesCount} · {t("netMargin")}: {pl.margin}%</p>
       </div>}
       {cf && <div className="max-w-xl rounded-xl border bg-card p-4 shadow-soft">
@@ -115,8 +128,18 @@ function Forecast({ today }: { today: string }) {
   </section>;
 }
 
-function Line({ label, value, strong, indent, tone }: { label: string; value: number; strong?: boolean; indent?: boolean; tone?: "profit" | "loss" }) {
-  return <div className={`flex justify-between gap-3 py-2 ${indent ? "pl-4 text-sm text-muted-foreground" : ""} ${strong ? "font-bold" : ""}`}>
-    <dt>{label}</dt><dd className={tone === "profit" ? "text-profit" : tone === "loss" ? "text-loss" : ""}><Money value={value} /></dd>
+function Line({ label, value, strong, indent, tone, prev, goodWhen = "up" }: { label: string; value: number; strong?: boolean; indent?: boolean; tone?: "profit" | "loss"; prev?: number | undefined; goodWhen?: "up" | "down" }) {
+  const { t } = useI18n();
+  // Costs are shown as negative numbers, so compare their sizes: a bigger cost is a rise.
+  const pct = prev === undefined ? null : periodChange(goodWhen === "down" ? Math.abs(value) : value, goodWhen === "down" ? Math.abs(prev) : prev);
+  const good = pct == null || pct === 0 ? null : (pct > 0) === (goodWhen === "up");
+  return <div className={`grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2 ${indent ? "pl-4 text-sm text-muted-foreground" : ""} ${strong ? "font-bold" : ""}`}>
+    <dt className="min-w-0">{label}</dt>
+    <dd className="text-right">
+      <span className={tone === "profit" ? "text-profit" : tone === "loss" ? "text-loss" : ""}><Money value={value} /></span>
+      {prev !== undefined && <span className="block text-xs font-normal text-muted-foreground">
+        <Money value={prev} /> · <span className={good == null ? "" : good ? "font-semibold text-profit" : "font-semibold text-loss"}>{pct == null ? t("noEarlierFigure") : `${pct > 0 ? "+" : ""}${pct}%`}</span>
+      </span>}
+    </dd>
   </div>;
 }

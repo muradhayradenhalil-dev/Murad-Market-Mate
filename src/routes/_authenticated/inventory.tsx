@@ -1,3 +1,4 @@
+import { stockBarPct } from "@/lib/finance";
 import { explainError } from "@/lib/errors";
 import { categorySuggestions } from "@/lib/business-presets";
 import { StockAdjustment, StockAudit } from "@/components/shop/StockIntegrity";
@@ -52,7 +53,7 @@ const unitKey = (u: string) => `unit_${u}` as DictKey;
 function InventoryPage() {
   const { t, lang } = useI18n();
   const { permissions } = getRouteApi("/_authenticated").useRouteContext();
-  const [lowOnly, setLowOnly] = useState(false);
+  const lowOnly = false;
   const [audit, setAudit] = useState(false);
   const [adjusting, setAdjusting] = useState<Product | null>(null);
   const today = todayISO();
@@ -125,9 +126,6 @@ function InventoryPage() {
             <Button variant="outline" onClick={() => setScanning(true)}>
               <ScanLine /> {t("scanBarcode")}
             </Button>
-            <Button asChild variant="outline">
-              <Link to="/reorder"><Package /> {t("reorderList")}</Link>
-            </Button>
             <Button variant="outline" onClick={() => setReceipt(true)}>
               <Camera /> {t("scanReceipt")}
             </Button>
@@ -138,15 +136,22 @@ function InventoryPage() {
         }
       />
 
-      <section className="grid grid-cols-2 gap-3">
-        <div className="relative overflow-hidden rounded-2xl surface-hero p-4">
-          <p className="text-xs font-semibold opacity-80">{t("stockValue")}</p>
-          <Money value={value} className="mt-1 block font-display text-2xl font-bold" />
+      {lowCount > 0 ? (
+        <div role="status" data-testid="low-stock-banner" className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-loss/40 bg-loss/10 p-3 print:hidden">
+          <p className="min-w-0 text-sm font-semibold">{lowCount} {t(lowCount === 1 ? "lowBannerOne" : "lowBanner")}</p>
+          <Button asChild size="sm" variant="hero"><Link to="/reorder">{t("restockAll")}</Link></Button>
         </div>
-        <button type="button" aria-label={t("lowStock")} aria-pressed={lowOnly} onClick={() => { setLowOnly((v) => !v); setSearch(""); setCat(null); setPage(0); }} className="rounded-2xl border bg-card p-4 text-left shadow-soft">
+      ) : null}
+      <section className="grid grid-cols-2 gap-3">
+        <div className="min-w-0 rounded-2xl surface-hero p-4">
+          <p className="text-xs font-semibold opacity-80">{t("stockValue")}</p>
+          <Money value={value} className="mt-1 block whitespace-normal font-display text-[clamp(1.05rem,5.4vw,1.5rem)] font-bold leading-tight [overflow-wrap:anywhere]" />
+        </div>
+        <Link to="/reorder" aria-label={t("reorderList")} className="min-w-0 rounded-2xl border bg-card p-4 text-left shadow-soft">
           <p className="text-xs font-semibold text-muted-foreground">{t("lowStock")}</p>
           <p className={`num mt-1 font-display text-2xl font-bold ${lowCount ? "text-loss" : ""}`}>{lowCount}</p>
-        </button>
+          <p className="text-[11px] text-muted-foreground">{t("reorderList")}</p>
+        </Link>
       </section>
 
       <div className="sticky top-0 z-10 mt-4 space-y-3 bg-background py-3 print:hidden">
@@ -209,6 +214,9 @@ function InventoryPage() {
                     <p className={`num font-display font-bold ${st !== "ok" ? "text-loss" : ""}`}>
                       {Number(p.stock)} {t(unitKey(p.unit))}
                     </p>
+                    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden data-testid="stock-bar">
+                      <span className={`block h-full rounded-full ${st !== "ok" ? "bg-loss" : "bg-primary"}`} style={{ width: `${stockBarPct(p.stock, p.low_stock_alert)}%` }} />
+                    </span>
                     {st !== "ok" ? (
                       <p className="text-[11px] font-semibold text-loss">{t(st === "out" ? "outOfStock" : "lowStock")}</p>
                     ) : null}

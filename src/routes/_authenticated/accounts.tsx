@@ -174,20 +174,20 @@ function AccountsPage() {
                   const isIn = x.direction === "in";
                   const source = accountTxnSource(x);
                   return (
-                    <li key={x.id} className="flex items-center gap-3 p-4">
-                      <span className={cn("flex size-9 items-center justify-center rounded-full bg-muted", isIn ? "text-profit" : "text-loss")}>
+                    <li key={x.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 p-4">
+                      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full bg-muted", isIn ? "text-profit" : "text-loss")}>
                         {isIn ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold">{acc?.name ?? "—"}</p>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{acc?.name ?? "—"}</p>
                         <p className="truncate text-xs text-muted-foreground">
                           {t(isIn ? "moneyIn" : "moneyOut")}
                           {x.description ? ` · ${x.description}` : ""}
                         </p>
                         {source ? <p className="text-xs text-muted-foreground">{t(SOURCE_KEY[source])}</p> : null}
                       </div>
-                      <Money value={isIn ? Number(x.amount) : -Number(x.amount)} signed className="font-display font-bold" />
-                      {source ? null : (
+                      <Money value={isIn ? Number(x.amount) : -Number(x.amount)} signed className="shrink-0 text-right font-display text-sm font-bold" />
+                      {source ? <span aria-hidden /> : (
                         <Button
                           variant="ghost"
                           size="icon"

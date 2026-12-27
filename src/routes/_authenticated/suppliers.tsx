@@ -269,6 +269,7 @@ function EntryDialog({
       const value = Number(amount);
       if (!(value > 0)) throw new Error(t("amountRequired"));
       const linked = kind === "delivery" && productId !== "none";
+      if (linked && !(Number(qty) > 0)) throw new Error(t("quantityAboveZero"));
       return addSupplierEntry({
         supplier_id: supplier.id,
         kind,

@@ -81,10 +81,11 @@ export function PromptVoiceButton({ disabled, onText, onActive }: { disabled: bo
     finally { if (mounted.current) setStarting(false); }
   }
   return <>
-    <Button type="button" size="icon" variant={recording ? "destructive" : "outline"} className="size-12 shrink-0"
+    <Button type="button" variant={recording ? "destructive" : "outline"} className="h-12 shrink-0 gap-1.5 px-3 text-xs"
       disabled={disabled || starting || send.isPending} aria-label={t(recording ? "promptVoiceStop" : "promptVoiceStart")} aria-pressed={recording}
       onClick={() => recording ? recorder.current?.stop() : void start()}>
       {starting || send.isPending ? <Loader2 className="animate-spin" /> : recording ? <Square className="size-4" /> : <Mic />}
+      <span>{t(recording ? "promptVoiceStop" : "promptVoiceStart")}</span>
     </Button>
     {(recording || send.isPending || problem || error) && <div className="order-last col-span-3 space-y-2">
       {recording && <p role="status" className="text-sm text-primary">{t("promptVoiceListening")}</p>}

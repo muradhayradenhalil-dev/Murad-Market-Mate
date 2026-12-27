@@ -1,5 +1,4 @@
 import { OwnerSalesView } from "@/components/shop/OwnerSalesView";
-import { CustomerSalesView } from "@/components/shop/CustomerSalesView";
 import { canViewOwnerSales } from "@/lib/roles";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
@@ -72,7 +71,7 @@ function SalesPage() {
         <DateNav value={day} onChange={setDay} />
       </div>
 
-      {view !== "customer" && (
+      {(
         <div className="mb-5 rounded-2xl border bg-card p-4 shadow-soft">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -115,7 +114,7 @@ function SalesPage() {
       )}
 
       <Tabs value={view} onValueChange={setView} className="space-y-4">
-        <TabsList className="grid h-auto w-full grid-cols-3">
+        <TabsList className="grid h-auto w-full auto-cols-fr grid-flow-col">
           <TabsTrigger value="sales" className="whitespace-normal">
             {t("sales")}
           </TabsTrigger>
@@ -124,9 +123,6 @@ function SalesPage() {
               {t("ownerSalesView")}
             </TabsTrigger>
           )}
-          <TabsTrigger value="customer" className="whitespace-normal">
-            {t("customerSalesView")}
-          </TabsTrigger>
         </TabsList>
         <TabsContent value="sales">
           {data.length === 0 ? (
@@ -146,9 +142,6 @@ function SalesPage() {
             <OwnerSalesView day={day} />
           </TabsContent>
         )}
-        <TabsContent value="customer">
-          <CustomerSalesView sales={data} />
-        </TabsContent>
       </Tabs>
 
       <NewSaleDialog open={open} onOpenChange={setOpen} defaultDate={day} />

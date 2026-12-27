@@ -372,6 +372,13 @@
       "when": 1798362987556,
       "tag": "0052_skip_duplicate_delivery_stock_from_old_app",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798363558052,
+      "tag": "0053_supplier_delivery_quantity_positive",
+      "breakpoints": true
     }
   ]
 }

@@ -21,6 +21,8 @@ import { todayISO } from "@/lib/format";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { canOpen } from "@/lib/roles";
 import { addScanned, parseScanSession, restockTotal, saleItems, saleTotal, setLine, validLines, type ScanLine as Line, type ScanMode, type ScanProduct, type ScanSession } from "@/lib/scan-session";
+import { queueSale } from "@/lib/pending-sales";
+import { isTransientSaleError } from "@/lib/sale-save-errors";
 import { addStock, createSale, findBarcode, PRODUCT_UNITS, saveProduct, type ProductUnit } from "@/lib/shop-data";
 
 export const Route = createFileRoute("/_authenticated/scan")({
@@ -48,11 +50,12 @@ const message = (e: unknown, fallback: string) => (e instanceof Error && e.messa
 function ScanPage() {
   const { t } = useI18n();
   const qc = useQueryClient();
-  const { role } = parent.useRouteContext();
+  const { role, user } = parent.useRouteContext();
   const modes = MODES.filter((m) => canOpen(role, m.page));
   const [session, setSession] = useState<ScanSession>(() => parseScanSession(window.sessionStorage.getItem(STORE)));
   const mode = modes.some((m) => m.mode === session.mode) ? session.mode : modes[0]?.mode ?? "sale";
-  const [camera, setCamera] = useState<"off" | "one" | "many">("off");
+  // Continuous scanning is the default: the camera starts reading as soon as the page opens.
+  const [camera, setCamera] = useState<"off" | "one" | "many">("many");
   const [typed, setTyped] = useState("");
   const [matches, setMatches] = useState<ScanProduct[] | null>(null);
   const [draft, setDraft] = useState<{ barcode: string; name: string } | null>(null);
@@ -108,13 +111,24 @@ function ScanPage() {
     const key = JSON.stringify([items, method]);
     if (saleRequest.current.key !== key) saleRequest.current = { key, id: crypto.randomUUID() };
     setSaving(true);
+    const input = { sale_date: todayISO(), payment_method: method, customer_id: null, note: null, items, account_id: method === "cash" ? null : accountId || null, request_id: saleRequest.current.id };
     try {
-      await createSale({ sale_date: todayISO(), payment_method: method, customer_id: null, note: null, items, account_id: method === "cash" ? null : accountId || null, request_id: saleRequest.current.id });
+      await createSale(input);
       saleRequest.current = { key: "", id: "" };
       setSession((s) => ({ ...s, sale: [] }));
       toast.success(t("saleSaved"));
       qc.invalidateQueries();
-    } catch (e) { toast.error(explainError(e, t)); } finally { setSaving(false); }
+    } catch (e) {
+      if (isTransientSaleError(e)) {
+        // Kept on this phone under the same request id and retried automatically, like a sale typed in by hand.
+        try {
+          await queueSale({ id: input.request_id, userId: user.id, input, createdAt: new Date().toISOString() });
+          saleRequest.current = { key: "", id: "" };
+          setSession((s) => ({ ...s, sale: [] }));
+          toast.error(t("saleConnectionProblem"));
+        } catch { toast.error(explainError(e, t)); }
+      } else toast.error(explainError(e, t));
+    } finally { setSaving(false); }
   }
 
   async function saveRestock() {
@@ -149,8 +163,8 @@ function ScanPage() {
       <section className="space-y-3 rounded-xl border bg-card p-4 shadow-soft" aria-label={t("scanBarcode")}>
         <div className="grid grid-cols-2 gap-2">
           {camera === "off" ? <>
+            <Button variant="hero" className="h-auto min-h-12 whitespace-normal" onClick={() => { setDraft(null); setCamera("many"); }}><Camera />{t("scanContinuous")}</Button>
             <Button variant="secondary" className="h-auto min-h-12 whitespace-normal" onClick={() => { setDraft(null); setCamera("one"); }}><ScanLine />{t("scanOne")}</Button>
-            <Button variant="secondary" className="h-auto min-h-12 whitespace-normal" onClick={() => { setDraft(null); setCamera("many"); }}><Camera />{t("scanContinuous")}</Button>
           </> : <Button variant="outline" className="col-span-2 h-12" onClick={() => setCamera("off")}>{t("scanStop")}</Button>}
         </div>
         {camera !== "off" && <ScanCamera continuous={camera === "many"} onCode={onCode} onDone={() => setCamera("off")} />}

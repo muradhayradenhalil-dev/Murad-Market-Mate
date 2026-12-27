@@ -141,3 +141,21 @@
 - [x] Voice totals complete beyond 1,000 records
 - [x] Voice restock updates purchase cost
 - [ ] Staff sign-in tested end to end (waits on a staff test account from the owner)
+
+## Step 1b — "Fixes found in review" list
+- [x] 1 Voice sales deduct stock like manual sales (shared save)
+- [x] 2 Failed credit sale: real reason, data kept, retry later
+- [x] 3 Block zero-quantity delivery or sale
+- [x] 4 Money page: account number and amount overlap
+- [x] 5 Stock value card cuts off the number
+- [x] 6 Confirm before deleting a product, payment or record
+- [x] 7 Rent supports monthly recurrence
+- [x] 8 Recurring rule "Awaiting authorization" while switched on: clear state
+- [x] 9 Out-of-stock register and Low stock as one feature
+- [x] 10 Personal loans: due date not defaulting to lending date
+- [x] 11 Price suggestions only for items that sell
+- [x] 12 Microphone buttons named Sales assistant / Ask by voice
+- [x] 13 Scan: continuous by default, beep/vibrate, auto-add, flashlight, quantity +/-
+- [x] 14 Customer view tab: add content or remove
+- [x] 15 Stock page: low-stock banner with Restock all, stock bar per card
+- [x] 16 Reports: 7/30/12-month buttons with previous period and % change

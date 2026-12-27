@@ -71,7 +71,9 @@ export function RecurringPayments() {
               <p className="flex flex-wrap items-center gap-x-2 font-semibold"><span className="break-words">{r.name}</span><Money value={Number(r.amount)} /></p>
               <p className="mt-1 text-xs text-muted-foreground">{r.kind === "equb" ? t("equb") : t(catKey(r.category))} · {t("everyInterval")} {r.every_n} · {t(`freq_${r.frequency}` as DictKey)} · {t("nextDue")} {r.next_on}</p>
               <p className="mt-1 break-words text-xs text-muted-foreground">{fundingSources(r.sources).map((s, i) => `${i + 1}. ${s.account_id ? accounts.find((a) => a.id === s.account_id)?.name ?? t("account") : t("cashUnlinked")}`).join(" → ")}</p>
-              <p className={`mt-1 text-xs font-semibold ${r.last_status === "blocked" || r.last_status === "failed" ? "text-destructive" : "text-muted-foreground"}`}>{!r.enabled ? t("pausedRule") : !r.authorized ? t("unauthorizedRule") : t(`status_${r.last_status}` as DictKey)}</p>
+              {r.enabled && !r.authorized
+                ? <p role="status" data-testid="rule-not-running" className="mt-2 rounded-md border border-credit/50 bg-credit/10 px-2 py-1.5 text-xs font-semibold">{t(owner ? "ruleOnNotRunning" : "ruleOnNotRunningStaff")}</p>
+                : <p className={`mt-1 text-xs font-semibold ${r.last_status === "blocked" || r.last_status === "failed" ? "text-destructive" : "text-muted-foreground"}`}>{!r.enabled ? (r.authorized ? t("pausedRule") : t("ruleOffNotAuthorized")) : `${t("ruleRunning")} · ${t(`status_${r.last_status}` as DictKey)}`}</p>}
             </div>
             {owner && <div className="flex flex-wrap items-center gap-2">
               <Switch aria-label={`${t("enabledRule")} ${r.name}`} checked={r.enabled} disabled={busy} onCheckedChange={(enabled) => action.mutate({ id: r.id, patch: { enabled } })} />
@@ -102,7 +104,7 @@ function RuleDialog({ rule, onClose }: { rule: RecurringRule | null; onClose: ()
   const [category, setCategory] = useState(rule?.category ?? "rent");
   const [amount, setAmount] = useState(String(rule?.amount ?? ""));
   const [groupId, setGroupId] = useState(rule?.equb_group_id ?? "");
-  const [frequency, setFrequency] = useState(rule?.frequency ?? "daily");
+  const [frequency, setFrequency] = useState(rule?.frequency ?? "monthly");
   const [every, setEvery] = useState(String(rule?.every_n ?? 1));
   const [start, setStart] = useState(rule?.start_on ?? todayISO());
   const [end, setEnd] = useState(rule?.end_on ?? "");

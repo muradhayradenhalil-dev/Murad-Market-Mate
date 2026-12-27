@@ -34,7 +34,7 @@ describe("forecast and price suggestions", () => {
     expect(revenueForecast(items, "2026-12-08")).toMatchObject({ dailyRevenue: 200, revenue: 6000, profit: 1200, trendPct: 100 });
   });
   it("suggests +5% on rising demand with low stock, cost+15% on thin margin", () => {
-    const s = priceSuggestions([{ id: "a", name: "A", unit_price: 100, unit_cost: 80, stock: 5, low_stock_alert: 5 }, { id: "b", name: "B", unit_price: 100, unit_cost: 95, stock: 50, low_stock_alert: 5 }], items, "2026-12-08");
+    const s = priceSuggestions([{ id: "a", name: "A", unit_price: 100, unit_cost: 80, stock: 5, low_stock_alert: 5 }, { id: "b", name: "B", unit_price: 100, unit_cost: 95, stock: 50, low_stock_alert: 5 }], [...items, { product_id: "b", date: "2026-12-07", quantity: 1, unit_price: 100, unit_cost: 95 }], "2026-12-08");
     expect(s.find((x) => x.id === "a")).toMatchObject({ suggested: 105, reason: "highDemand" });
     expect(s.find((x) => x.id === "b")).toMatchObject({ suggested: 110, reason: "lowMargin" });
   });
