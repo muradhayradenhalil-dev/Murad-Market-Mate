@@ -139,7 +139,7 @@ function InventoryPage() {
           <p className="text-xs font-semibold opacity-80">{t("stockValue")}</p>
           <Money value={value} className="mt-1 block font-display text-2xl font-bold" />
         </div>
-        <button type="button" aria-pressed={lowOnly} onClick={() => { setLowOnly((v) => !v); setSearch(""); setCat(null); setPage(0); }} className="rounded-2xl border bg-card p-4 text-left shadow-soft">
+        <button type="button" aria-label={t("lowStock")} aria-pressed={lowOnly} onClick={() => { setLowOnly((v) => !v); setSearch(""); setCat(null); setPage(0); }} className="rounded-2xl border bg-card p-4 text-left shadow-soft">
           <p className="text-xs font-semibold text-muted-foreground">{t("lowStock")}</p>
           <p className={`num mt-1 font-display text-2xl font-bold ${lowCount ? "text-loss" : ""}`}>{lowCount}</p>
         </button>

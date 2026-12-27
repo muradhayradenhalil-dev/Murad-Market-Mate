@@ -20,3 +20,10 @@ describe("staff page access", () => {
     expect(canOpen("owner", "/settings")).toBe(true);
   });
 });
+
+it("viewer cannot open owner settings and ungranted profit pages stay hidden",()=>{
+ expect(canOpen("viewer","/settings")).toBe(false);
+ expect(canOpen("manager","/reports",{see_profit:false,see_credit:true,edit_stock:true,delete_records:true})).toBe(false);
+ expect(canOpen("manager","/reports",{see_profit:true,see_credit:true,edit_stock:true,delete_records:true})).toBe(true);
+ expect(canOpen("cashier","/credit",{see_profit:false,see_credit:false,edit_stock:false,delete_records:false})).toBe(false);
+});

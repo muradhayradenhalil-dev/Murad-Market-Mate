@@ -40,6 +40,7 @@ export function NewSaleDialog({
   const { t, lang } = useI18n();
   const qc = useQueryClient();
   const { role, permissions, user } = getRouteApi("/_authenticated").useRouteContext();
+  const [queueSaving, setQueueSaving] = useState(false);
   const [queued, setQueued] = useState(false);
   const [saveReason, setSaveReason] = useState("");
 
@@ -62,7 +63,7 @@ export function NewSaleDialog({
       setQueued(false); setSaveReason("");
       setRequestId(crypto.randomUUID());
       setDate(sale?.sale_date ?? defaultDate);
-      setRows(sale ? sale.sale_items.map((i) => ({ ...emptyRow(), id: i.id, originalTotal: i.line_total_birr ?? Number(i.quantity_precise ?? i.quantity) * Number(i.unit_price), originalQuantity: Number(i.quantity_precise ?? i.quantity), originalPrice: Number(i.unit_price), item_name: i.item_name, quantity: String(i.quantity_precise ?? i.quantity), unit_price: String(i.unit_price), unit_cost: String(i.unit_cost), product_id: i.product_id ?? "", unit: i.unit ?? "" })) : [emptyRow()]);
+      setRows(sale ? sale.sale_items.map((i) => ({ ...emptyRow(), id: i.id, originalTotal: i.line_total_birr ?? lineTotal(Number(i.quantity_precise ?? i.quantity), Number(i.unit_price)), originalQuantity: Number(i.quantity_precise ?? i.quantity), originalPrice: Number(i.unit_price), item_name: i.item_name, quantity: String(i.quantity_precise ?? i.quantity), unit_price: String(i.unit_price), unit_cost: String(i.unit_cost), product_id: i.product_id ?? "", unit: i.unit ?? "" })) : [emptyRow()]);
       setMethod((sale?.payment_method as PaymentMethod) ?? "cash");
       setAccountId(sale?.account_id ?? "");
       setCustomerId(sale?.customer_id ?? "");
@@ -135,8 +136,10 @@ export function NewSaleDialog({
 
   useEffect(() => {
     const saved = (e: Event) => { if ((e as CustomEvent<string>).detail === requestId) { setQueued(false); onOpenChange(false); } };
+    const attempting = (e: Event) => { const d = (e as CustomEvent<{id:string;active:boolean}>).detail; if(d.id===requestId) setQueueSaving(d.active); };
+    window.addEventListener("pending-sale-attempt", attempting);
     window.addEventListener("pending-sale-saved", saved);
-    return () => window.removeEventListener("pending-sale-saved", saved);
+    return () => { window.removeEventListener("pending-sale-attempt", attempting); window.removeEventListener("pending-sale-saved", saved); };
   }, [requestId, onOpenChange]);
 
   const update = (i: number, patch: Partial<Row>) =>
@@ -165,7 +168,7 @@ export function NewSaleDialog({
           }}
         >
           {saveReason && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">{saveReason}</p>}
-          {queued && <div role="status" className="rounded-lg border border-credit p-3"><p>{t("saleQueued")}</p><Button type="button" variant="outline" onClick={async () => { await removePendingSale(requestId); setQueued(false); setRequestId(crypto.randomUUID()); setSaveReason(""); }}>{t("cancelQueuedEdit")}</Button></div>}
+          {queued && <div role="status" className="rounded-lg border border-credit p-3"><p>{t("saleQueued")}</p><Button type="button" disabled={queueSaving} variant="outline" onClick={async () => { await removePendingSale(requestId); setQueued(false); setRequestId(crypto.randomUUID()); setSaveReason(""); }}>{t("cancelQueuedEdit")}</Button></div>}
           <fieldset disabled={queued || save.isPending} className="space-y-5">
           {open && <SaleProductPicker onPick={pickProduct} selectedIds={rows.map((r) => r.product_id)} />}
           <div className="space-y-3">

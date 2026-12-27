@@ -93,23 +93,25 @@
 ## Current profit request
 - [x] Owner profit details from Dashboard and Sales, matching selected date and tapped totals
 - [x] Verify credit balances and repayments never add to profit; require purchase costs for quick debt entries
-- [ ] Correct remaining historical zero-cost items — awaiting the owner’s real purchase costs (ጃረ, ላይፍቦይ, ማስቲካ, ሻማ and other zero-cost items shown in profit details)
+- [x] Apply the confirmed historical costs for ጃረ, ላይፍቦይ, ማስቲካ and ሻማ; leave other unconfirmed costs unchanged
 - [x] Apply confirmed costs: ፍስታል 50 Br and 2-litre water 40 Br
 
 ## Uploaded Settings and stock improvements
-- [ ] Atomic stock deductions for all sale paths, reconciliation and saved-sale editing
-- [ ] Voice sale correction/deletion and bank activity with confirmation
-- [ ] Stock quantity adjustment and tappable low-stock list
-- [ ] Receipt reminders, default customer limit and near-limit warnings
-- [ ] Manager/Viewer and owner-configured staff permissions
-- [ ] Private daily/weekly backups and last-backup reminder
-- [ ] Out-of-stock reorder register
-- [ ] Customer-linked cash loans without profit
-- [ ] Identify historical duplicate sales — awaiting customer identification
+- [x] Atomic stock deductions for all sale paths, reconciliation and saved-sale editing
+- [x] Voice sale correction/deletion and bank activity with confirmation
+- [x] Stock quantity adjustment and tappable low-stock list
+- [x] Receipt reminders, default customer limit and near-limit warnings
+- [x] Manager/Viewer and owner-configured staff permissions
+- [x] Private daily/weekly backups and last-backup reminder
+- [x] Out-of-stock reorder register
+- [x] Customer-linked cash loans without profit
+- [x] Identify the December 22 480 Br sale for አብዱልአዚዝ; no matching second replacement found
 
-- [ ] Historical duplicate identification: owner answered “Murad”; no matching customer; awaiting confirmation of the December 22 480 Br record for አብዱልአዚዝ
+- [ ] Correct the identified historical sale in place — awaiting the soft-drink product name (the answer “Yes” did not supply it); keep sales history and stock untouched until identified
 
 ## Credit save failure (December 27)
-- [ ] Reproduce real credit save error and fix atomic saving
-- [ ] Plain-language error, preserved form and local retry for transient failure
-- [ ] Preserve weighed kg/Birr entry rules and test credit save
+- [x] Reproduce real credit save error and fix atomic saving
+- [x] Plain-language error, preserved form and local retry for transient failure
+- [x] Preserve weighed kg/Birr entry rules and test credit save
+
+- [ ] Exercise the private backup workflow end-to-end — waits on a saved workflow version and a requested test run; definition validated without running it
