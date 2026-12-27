@@ -1,0 +1,152 @@
+{
+  "manifestVersion": 1,
+  "sdkVersion": "1.4.0",
+  "workflowId": "shop-backups",
+  "description": "Saves private shop records and payment receipt photos daily, or on Sundays for weekly backups, according to the owner's setting.",
+  "workflowVersion": "v1",
+  "triggers": [
+    {
+      "id": "shop-backups-daily",
+      "schedule": {
+        "cadence": {
+          "daily": {
+            "hours": [
+              21
+            ]
+          }
+        },
+        "timeZone": "Africa/Addis_Ababa",
+        "enabled": true,
+        "overlapPolicy": "skip",
+        "input": {}
+      }
+    }
+  ],
+  "graph": {
+    "source": "inferred",
+    "scope": "handler",
+    "complete": true,
+    "nodes": [
+      {
+        "id": "node-0",
+        "label": "backup-time",
+        "now": {
+          "stepId": "backup-time",
+          "description": "Uses today's date in Ethiopia for this backup."
+        }
+      },
+      {
+        "id": "node-1",
+        "label": "Find enabled shops",
+        "step": {
+          "stepId": "find-shops",
+          "description": "Reads shops with daily backups, plus weekly backups on Sunday. Shops with backups off are skipped; more than 100 enabled shops stops the run rather than omitting shops.",
+          "executionPolicy": {
+            "maxAttempts": 1,
+            "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+            "retryBaseMs": 500,
+            "hasCustomShouldRetry": false
+          }
+        }
+      },
+      {
+        "id": "node-2",
+        "label": "Shop backups",
+        "parallel": {
+          "groupId": "start-shops",
+          "step": {
+            "stepIdTemplate": "begin-{owner.id}",
+            "description": "Plans this shop's private record backup in bounded pages. Existing files for this shop and day may be replaced.",
+            "executionPolicy": {
+              "maxAttempts": 1,
+              "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+              "retryBaseMs": 500,
+              "hasCustomShouldRetry": false
+            }
+          }
+        }
+      },
+      {
+        "id": "node-3",
+        "label": "Record pages",
+        "parallel": {
+          "groupId": "record-pages",
+          "step": {
+            "stepIdTemplate": "records-{job.id}",
+            "description": "Copies this shop's sales, credit, stock, cash loans, recurring-payment history and settings into private storage. Other shops are excluded.",
+            "executionPolicy": {
+              "maxAttempts": 1,
+              "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+              "retryBaseMs": 500,
+              "hasCustomShouldRetry": false
+            }
+          }
+        }
+      },
+      {
+        "id": "node-4",
+        "label": "Receipt photos",
+        "parallel": {
+          "groupId": "receipt-photos",
+          "step": {
+            "stepIdTemplate": "photo-{photo.id}",
+            "description": "Copies one linked payment receipt photo to the same shop's private backup. A missing photo fails the backup rather than marking it complete.",
+            "executionPolicy": {
+              "maxAttempts": 1,
+              "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+              "retryBaseMs": 500,
+              "hasCustomShouldRetry": false
+            }
+          }
+        }
+      },
+      {
+        "id": "node-5",
+        "label": "Completed backups",
+        "parallel": {
+          "groupId": "complete-shops",
+          "step": {
+            "stepIdTemplate": "finish-{plan.id}",
+            "description": "Marks this shop's backup complete only after its records and linked receipt photos are copied. Updates the last successful backup date.",
+            "executionPolicy": {
+              "maxAttempts": 1,
+              "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+              "retryBaseMs": 500,
+              "hasCustomShouldRetry": false
+            }
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "source": "node-0",
+        "target": "node-1",
+        "order": {}
+      },
+      {
+        "source": "node-1",
+        "target": "node-2",
+        "order": {}
+      },
+      {
+        "source": "node-2",
+        "target": "node-3",
+        "order": {}
+      },
+      {
+        "source": "node-3",
+        "target": "node-4",
+        "order": {}
+      },
+      {
+        "source": "node-4",
+        "target": "node-5",
+        "order": {}
+      }
+    ],
+    "diagnostics": []
+  },
+  "current": true,
+  "routePath": "/api/workflows"
+}
