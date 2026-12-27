@@ -1,3 +1,4 @@
+import { saveSale } from "./sale-save";
 import { fetchAll, STOCK_PAGE_SIZE, stockPageRange } from "./pagination";
 export { fetchAll, STOCK_PAGE_SIZE } from "./pagination";
 import { queryOptions } from "@tanstack/react-query";
@@ -67,18 +68,7 @@ export async function createSale(input: {
   sale_id?: string;
   request_id?: string;
 }) {
-  const { data, error } = await supabase.rpc("save_sale", {
-    p_sale_id: (input.sale_id || null) as string,
-    p_request_id: (input.request_id || null) as string,
-    p_account_id: (input.account_id || null) as string,
-    p_sale_date: input.sale_date,
-    p_payment_method: input.payment_method,
-    p_customer_id: input.customer_id as string,
-    p_note: input.note as string,
-    p_items: input.items,
-  });
-  if (error) throw error;
-  return data;
+  return saveSale(supabase, input);
 }
 
 export async function updateCreditDebtItem(itemId: string, itemName: string, unitPrice: number) {
@@ -344,11 +334,9 @@ export async function addSupplierEntry(input: {
   note: string | null;
   account_id?: string | null;
 }) {
+  // The database adds the delivery's stock (and purchase cost) in the same step, and takes it back if the delivery is deleted.
   const { error } = await supabase.from("supplier_entries").insert(input);
   if (error) throw error;
-  if (input.kind === "delivery" && input.product_id && input.quantity && input.quantity > 0) {
-    await addStock(input.product_id, input.quantity, input.amount > 0 ? Math.round((input.amount / input.quantity) * 100) / 100 : null, input.note);
-  }
 }
 
 export type ShopMember = Tables["shop_members"]["Row"];

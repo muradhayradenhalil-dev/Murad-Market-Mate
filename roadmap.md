@@ -131,3 +131,13 @@
 - [x] Error messages that name the real cause; scan sales safe to retry
 - [x] Android install details (name, icon, splash colours)
 - [x] Audit log page of recorded, edited and deleted sales and payments
+
+## Step 1 — fix what is broken (from the review list)
+- [x] Voice, scan and manual sales save through one shared function (`saveSale`)
+- [x] Forgot password on the sign-in page
+- [x] Deleting an account movement: only standalone ones; linked ones point to their source
+- [x] Supplier delivery and its stock change saved and undone together
+- [x] One Ethiopia "today" for screens, voice and reminders
+- [x] Voice totals complete beyond 1,000 records
+- [x] Voice restock updates purchase cost
+- [ ] Staff sign-in tested end to end (waits on a staff test account from the owner)

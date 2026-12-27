@@ -22,8 +22,13 @@ export function parseISODate(s: string) {
   return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
 }
 
+/** Today in the shop's own day (Ethiopia, UTC+3, no daylight saving), whatever the phone's clock zone is. */
+export function shopDateISO(now: Date = new Date()) {
+  return new Date(now.getTime() + 3 * 3600_000).toISOString().slice(0, 10);
+}
+
 export function todayISO() {
-  return toISODate(new Date());
+  return shopDateISO();
 }
 
 export function addDays(iso: string, days: number) {

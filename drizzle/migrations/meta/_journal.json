@@ -358,6 +358,20 @@
       "when": 1798361875454,
       "tag": "0050_amount_guards_and_audit_log",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798362970826,
+      "tag": "0051_delivery_stock_link_and_linked_movement_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798362987556,
+      "tag": "0052_skip_duplicate_delivery_stock_from_old_app",
+      "breakpoints": true
     }
   ]
 }

@@ -1328,6 +1328,7 @@ export type Database = {
           product_id: string
           quantity: number
           sale_id: string | null
+          supplier_entry_id: string | null
           unit_cost: number | null
           user_id: string
         }
@@ -1344,6 +1345,7 @@ export type Database = {
           product_id: string
           quantity: number
           sale_id?: string | null
+          supplier_entry_id?: string | null
           unit_cost?: number | null
           user_id?: string
         }
@@ -1359,6 +1361,7 @@ export type Database = {
           product_id?: string
           quantity?: number
           sale_id?: string | null
+          supplier_entry_id?: string | null
           unit_cost?: number | null
           user_id?: string
         }
@@ -1396,6 +1399,13 @@ export type Database = {
             columns: ["sale_id"]
             isOneToOne: false
             referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_supplier_entry_id_fkey"
+            columns: ["supplier_entry_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_entries"
             referencedColumns: ["id"]
           },
         ]

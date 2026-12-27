@@ -1064,3 +1064,14 @@ export function customerProfit(lines: OwnerSalesLineLike[], customerId: string) 
     items: [...totals.byItem].sort((a, z) => z.profit - a.profit || a.name.localeCompare(z.name)),
   };
 }
+
+export type AccountTxnLinks = { sale_id?: string | null; expense_id?: string | null; equb_entry_id?: string | null; debt_payment_id?: string | null; supplier_entry_id?: string | null };
+/** Where an account movement was recorded; null for a manual Money In / Money Out, the only kind that may be deleted directly. */
+export function accountTxnSource(x: AccountTxnLinks): "sale" | "expense" | "equb" | "payment" | "supplier" | null {
+  if (x.sale_id) return "sale";
+  if (x.expense_id) return "expense";
+  if (x.equb_entry_id) return "equb";
+  if (x.debt_payment_id) return "payment";
+  if (x.supplier_entry_id) return "supplier";
+  return null;
+}

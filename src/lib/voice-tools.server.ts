@@ -1,3 +1,6 @@
+import { shopDateISO } from "./format";
+import { fetchAll } from "./pagination";
+import { saveSale } from "./sale-save";
 import process from "node:process";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -29,7 +32,7 @@ export async function loadVoiceAccess(db: Db): Promise<AreaAccess> {
 }
 
 /** Shop day in Ethiopia (UTC+3). */
-const shopToday = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+const shopToday = () => shopDateISO();
 
 type SaleItemArg = { product_id: string; quantity: number | null; unit_price: number | null; line_total: number | null; amount_birr: number | null; units_per_bulk: number };
 type Proposal =
@@ -214,17 +217,19 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void, 
   async function execute(op: VoiceOperation) {
     const p = op.proposal;
     if (p.kind === "sale") {
-      const { data, error } = await db.rpc("save_sale", {
-        p_sale_id: (p.sale_id ?? null) as string,
-        p_request_id: op.id,
-        p_account_id: (p.account_id ?? null) as string,
-        p_sale_date: p.sale_date ?? shopToday(),
-        p_payment_method: p.payment_method,
-        p_customer_id: p.customer_id as string,
-        p_note: "Voice assistant",
-        p_items: p.items.map((i) => i.amount_birr == null ? i : { ...i, unit_price: i.unit_price * (i.units_per_bulk ?? 1) }),
-      });
-      if (error) throw new Error(error.message);
+      let data;
+      try {
+        data = await saveSale(db, {
+          sale_id: p.sale_id ?? null,
+          request_id: op.id,
+          account_id: p.account_id ?? null,
+          sale_date: p.sale_date ?? shopToday(),
+          payment_method: p.payment_method,
+          customer_id: p.customer_id ?? null,
+          note: "Voice assistant",
+          items: p.items.map((i) => i.amount_birr == null ? i : { ...i, unit_price: i.unit_price * (i.units_per_bulk ?? 1) }),
+        });
+      } catch (e) { throw new Error((e as { message?: string }).message ?? "Sale not saved"); }
       lastSaleId = String(data); correctionRequested = false;
       return data;
     }
@@ -253,6 +258,11 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void, 
       .select("id")
       .single();
     if (error) throw new Error(error.message);
+    // Same as the Stock screen: a restock with a cost becomes the product's purchase cost for the next sale.
+    if (p.unit_cost != null && Number(p.unit_cost) > 0) {
+      const cost = await db.from("products").update({ unit_cost: Number(p.unit_cost) }).eq("id", p.product_id);
+      if (cost.error) throw new Error(cost.error.message);
+    }
     return data.id;
   }
 
@@ -288,12 +298,13 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void, 
     if (name === "customer_details") {
       const id = str(args["customer_id"], 64);
       if (!id) throw new Error("Invalid customer");
-      const [c, sales, pays] = await Promise.all([
-        db.from("customers").select("id, name, phone, credit_limit, balance_adjustment").eq("id", id).maybeSingle(),
-        db.from("sales").select("sale_date, payment_method, customer_id, sale_items:sale_items_read(quantity, quantity_precise, line_total_birr, unit_price, unit_cost, item_name)").eq("customer_id", id).eq("payment_method", "credit").order("sale_date", { ascending: false }).limit(1000),
-        db.from("debt_payments").select("customer_id, amount, paid_on, method").eq("customer_id", id).order("paid_on", { ascending: false }).limit(1000),
-      ]);
-      if (c.error || sales.error || pays.error) throw new Error("Could not load the customer");
+      type CSale = { sale_date: string; payment_method: string; customer_id: string | null; sale_items: { quantity: number; quantity_precise: number | null; line_total_birr: number | null; unit_price: number; unit_cost: number; item_name: string }[] };
+      type CPay = { customer_id: string; amount: number; paid_on: string; method: string };
+      const c = await db.from("customers").select("id, name, phone, credit_limit, balance_adjustment").eq("id", id).maybeSingle();
+      if (c.error) throw new Error("Could not load the customer");
+      // Every credit sale and payment counts toward the balance; only the spoken preview is cut to five.
+      const sales = { data: await fetchAll<CSale>((from, to) => db.from("sales").select("sale_date, payment_method, customer_id, sale_items:sale_items_read(quantity, quantity_precise, line_total_birr, unit_price, unit_cost, item_name)").eq("customer_id", id).eq("payment_method", "credit").order("sale_date", { ascending: false }).order("id").range(from, to)) };
+      const pays = { data: await fetchAll<CPay>((from, to) => db.from("debt_payments").select("customer_id, amount, paid_on, method").eq("customer_id", id).order("paid_on", { ascending: false }).order("id").range(from, to)) };
       if (!c.data) return { error: "Unknown customer; use find_customers" };
       const b = customerBalances([id], (sales.data ?? []).map((s) => ({...s,sale_items:moneyItems(s.sale_items)})), pays.data ?? [], [c.data])[id]!;
       const limit = creditLimitCheck(b.balance, c.data.credit_limit);
@@ -310,12 +321,12 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void, 
     }
     if (name === "today_overview") {
       const today = shopToday();
-      const [sales, expenses, low] = await Promise.all([
-        db.from("sales").select("id, sale_items:sale_items_read(quantity, quantity_precise, line_total_birr, unit_price, unit_cost)").eq("sale_date", today).limit(1000),
-        access.money ? db.from("expenses").select("amount").eq("expense_date", today).limit(1000) : Promise.resolve({ data: [] as { amount: number }[], error: null }),
-        db.from("products").select("name, stock, low_stock_alert, unit").limit(1000),
-      ]);
-      if (sales.error || expenses.error || low.error) throw new Error("Could not load today's numbers");
+      type TSale = { id: string; sale_items: { quantity: number; quantity_precise: number | null; line_total_birr: number | null; unit_price: number; unit_cost: number }[] };
+      type TLow = { name: string; stock: number; low_stock_alert: number; unit: string };
+      // Paged so a busy day or a large catalogue is never cut off at 1,000 rows.
+      const sales = { data: await fetchAll<TSale>((from, to) => db.from("sales").select("id, sale_items:sale_items_read(quantity, quantity_precise, line_total_birr, unit_price, unit_cost)").eq("sale_date", today).order("id").range(from, to)) };
+      const expenses = { data: access.money ? await fetchAll<{ amount: number }>((from, to) => db.from("expenses").select("amount").eq("expense_date", today).order("id").range(from, to)) : [] };
+      const low = { data: await fetchAll<TLow>((from, to) => db.from("products").select("name, stock, low_stock_alert, unit").order("id").range(from, to)) };
       const items = (sales.data ?? []).flatMap((s) => s.sale_items ?? []);
       return {
         date: today,

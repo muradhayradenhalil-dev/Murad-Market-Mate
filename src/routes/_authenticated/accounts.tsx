@@ -1,3 +1,4 @@
+import { accountTxnSource } from "@/lib/finance";
 import { explainError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,6 +26,8 @@ import {
   type MoneyAccount,
 } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
+
+const SOURCE_KEY = { sale: "txnFromSale", expense: "txnFromExpense", equb: "txnFromEqub", payment: "txnFromPayment", supplier: "txnFromSupplier" } as const;
 
 export const Route = createFileRoute("/_authenticated/accounts")({
   head: () => ({
@@ -169,6 +172,7 @@ function AccountsPage() {
                 {dayTxns.map((x) => {
                   const acc = accName(x.account_id);
                   const isIn = x.direction === "in";
+                  const source = accountTxnSource(x);
                   return (
                     <li key={x.id} className="flex items-center gap-3 p-4">
                       <span className={cn("flex size-9 items-center justify-center rounded-full bg-muted", isIn ? "text-profit" : "text-loss")}>
@@ -180,16 +184,19 @@ function AccountsPage() {
                           {t(isIn ? "moneyIn" : "moneyOut")}
                           {x.description ? ` · ${x.description}` : ""}
                         </p>
+                        {source ? <p className="text-xs text-muted-foreground">{t(SOURCE_KEY[source])}</p> : null}
                       </div>
                       <Money value={isIn ? Number(x.amount) : -Number(x.amount)} signed className="font-display font-bold" />
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t("delete")}
-                        onClick={() => window.confirm(t("confirmDelete")) && del.mutate(x.id)}
-                      >
-                        <Trash2 />
-                      </Button>
+                      {source ? null : (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t("delete")}
+                          onClick={() => window.confirm(t("confirmDelete")) && del.mutate(x.id)}
+                        >
+                          <Trash2 />
+                        </Button>
+                      )}
                     </li>
                   );
                 })}

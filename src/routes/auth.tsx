@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
+import { explainError } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/auth")({
@@ -71,6 +72,15 @@ function AuthPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function forgot() {
+    if (!email.trim()) { toast.error(t("resetEnterEmail")); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
+    setBusy(false);
+    if (error) toast.error(explainError(error, t));
+    else setNotice(t("resetSent"));
   }
 
   async function social(provider: "google" | "lovable") {
@@ -140,6 +150,12 @@ function AuthPage() {
               {busy ? t("loading") : mode === "signin" ? t("signIn") : t("signUp")}
             </Button>
           </form>
+
+          {mode === "signin" ? (
+            <button type="button" className="mt-4 w-full text-center text-sm font-semibold text-muted-foreground hover:underline" onClick={forgot} disabled={busy}>
+              {t("forgotPassword")}
+            </button>
+          ) : null}
 
           <button
             type="button"
