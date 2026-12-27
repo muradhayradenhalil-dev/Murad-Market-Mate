@@ -173,6 +173,9 @@ export function bindLiveConnection(browser: LiveSocket, config: GeminiLiveConfig
     });
   }
 
+  // A connection that does not sign in promptly is dropped, so nobody can hold one open without an account.
+  const startDeadline = setTimeout(() => { if (!session && !starting) stop(); }, 10_000);
+
   browser.onMessage((data) => {
     try {
       if (typeof data !== "string" || data.length > 512 * 1024) throw new Error("Invalid voice message");
@@ -182,6 +185,7 @@ export function bindLiveConnection(browser: LiveSocket, config: GeminiLiveConfig
       if (!session) {
         if (starting || event.type !== "app.start") throw new Error("Voice startup message required");
         starting = true;
+        clearTimeout(startDeadline);
         execution.waitUntil(startSession(typeof event.token === "string" ? event.token : "").catch((error) => {
           emit({ type: "app.error", error: { message: error instanceof Error ? error.message : "Gemini voice startup failed" } });
           stop();

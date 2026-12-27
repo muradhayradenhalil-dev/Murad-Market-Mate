@@ -372,7 +372,7 @@ export const shopProfileQuery = () =>
       if (error) throw error;
       let logoUrl: string | null = null;
       if (data?.logo_path) {
-        const { data: signed } = await supabase.storage.from("shop-logos").createSignedUrl(data.logo_path, 60 * 60 * 12);
+        const { data: signed } = await supabase.storage.from("shop-logos").createSignedUrl(data.logo_path, 60 * 60);
         logoUrl = signed?.signedUrl ?? null;
       }
       return { profile: data, logoUrl };
