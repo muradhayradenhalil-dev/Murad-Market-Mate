@@ -164,7 +164,7 @@ function GroupDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader><DialogTitle className="font-display text-xl">{t("addEqub")}</DialogTitle></DialogHeader>
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (name.trim()) save.mutate(); }}>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; if (!(Number(amount) > 0)) { toast.error(t("errInvalidAmount")); return; } save.mutate(); }}>
           <div className="space-y-1.5">
             <Label htmlFor="eq-name">{t("equbName")}</Label>
             <Input id="eq-name" value={name} onChange={(e) => setName(e.target.value)} required />
@@ -172,7 +172,7 @@ function GroupDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="eq-amt">{t("contributionAmount")}</Label>
-              <Input id="eq-amt" type="number" min="0" step="any" className="num" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+              <Input id="eq-amt" type="number" min="0.01" step="any" className="num" value={amount} onChange={(e) => setAmount(e.target.value)} required />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="eq-mem">{t("members")}</Label>
