@@ -344,6 +344,13 @@
       "when": 1798360723607,
       "tag": "0048_deep_scan_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798361102407,
+      "tag": "0049_cashier_sales_credit_only",
+      "breakpoints": true
     }
   ]
 }

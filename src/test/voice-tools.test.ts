@@ -1,3 +1,4 @@
+import { FULL_ACCESS } from "@/lib/voice-access";
 import { describe, expect, it, vi } from "vitest";
 import { createShopTools } from "@/lib/voice-tools.server";
 
@@ -11,7 +12,7 @@ const expense = { amount: 500, category: "rent", description: null, method: "cas
 describe("voice assistant actions", () => {
   it("does not save until the operation is confirmed, and saves only once", async () => {
     const { db, insert } = fakeDb();
-    const tools = createShopTools(db, () => {});
+    const tools = createShopTools(db, () => {}, FULL_ACCESS);
     const proposed = (await tools.run("propose_expense", expense)) as { operation_id: string };
     expect(insert).not.toHaveBeenCalled();
     const first = (await tools.run("confirm_operation", { operation_id: proposed.operation_id })) as { status: string };
@@ -23,7 +24,7 @@ describe("voice assistant actions", () => {
 
   it("a changed request replaces the unconfirmed one so the old one can't be saved", async () => {
     const { db, insert } = fakeDb();
-    const tools = createShopTools(db, () => {});
+    const tools = createShopTools(db, () => {}, FULL_ACCESS);
     const old = (await tools.run("propose_expense", expense)) as { operation_id: string };
     await tools.run("propose_expense", { ...expense, amount: 600 });
     const res = (await tools.run("confirm_operation", { operation_id: old.operation_id })) as { status: string };
@@ -43,7 +44,7 @@ describe("voice product lookup", () => {
     };
     let call = 0;
     const db = { from: () => chain(call++ < 2 ? [] : catalog) } as never;
-    const res = (await createShopTools(db, () => {}).run("find_products", { query: "ስኳር" })) as { catalog: unknown };
+    const res = (await createShopTools(db, () => {}, FULL_ACCESS).run("find_products", { query: "ስኳር" })) as { catalog: unknown };
     expect(res.catalog).toEqual(catalog);
   });
 });
@@ -91,24 +92,24 @@ describe("voice sale math", () => {
     return { from: () => c } as never;
   }
   it("uses the owner's total for a line: two for 190 Br is 95 each and 190 total", async () => {
-    const res = (await createShopTools(productDb(), () => {}).run("propose_sale", {
+    const res = (await createShopTools(productDb(), () => {}, FULL_ACCESS).run("propose_sale", {
       items: [{ product_id: "p1", quantity: 2, unit_price: null, line_total: 190 }], payment_method: "cash", customer_id: null,
     })) as { summary: { total: number; items: { unit_price: number; line_total: number }[] } };
     expect(res.summary.items[0]).toMatchObject({ unit_price: 95, line_total: 190 });
     expect(res.summary.total).toBe(190);
   });
   it("multiplies quantity by a spoken unit price", async () => {
-    const res = (await createShopTools(productDb(), () => {}).run("propose_sale", {
+    const res = (await createShopTools(productDb(), () => {}, FULL_ACCESS).run("propose_sale", {
       items: [{ product_id: "p1", quantity: 3, unit_price: 15, line_total: null }], payment_method: "cash", customer_id: null,
     })) as { summary: { total: number } };
     expect(res.summary.total).toBe(45);
   });
   it("warns before confirming when a sale asks for more than is in stock (12 of 10)", async () => {
-    const over = (await createShopTools(productDb(), () => {}).run("propose_sale", {
+    const over = (await createShopTools(productDb(), () => {}, FULL_ACCESS).run("propose_sale", {
       items: [{ product_id: "p1", quantity: 12, unit_price: null, line_total: null }], payment_method: "cash", customer_id: null,
     })) as { stock_warning?: { in_stock: number; requested: number }[] };
     expect(over.stock_warning).toEqual([{ product: "እርጎ", in_stock: 10, requested: 12 }]);
-    const ok = (await createShopTools(productDb(), () => {}).run("propose_sale", {
+    const ok = (await createShopTools(productDb(), () => {}, FULL_ACCESS).run("propose_sale", {
       items: [{ product_id: "p1", quantity: 10, unit_price: null, line_total: null }], payment_method: "cash", customer_id: null,
     })) as { stock_warning?: unknown };
     expect(ok.stock_warning).toBeUndefined();
@@ -123,7 +124,7 @@ describe("voice stock intake math", () => {
     const c: Record<string, unknown> = {};
     c["select"] = () => c; c["eq"] = () => c;
     c["maybeSingle"] = async () => ({ data: { id: "p1", name: "ስኳር" }, error: null });
-    const res = (await createShopTools({ from: () => c } as never, () => {}).run("propose_stock_in", {
+    const res = (await createShopTools({ from: () => c } as never, () => {}, FULL_ACCESS).run("propose_stock_in", {
       product_id: "p1", quantity: 10, unit_cost: null, total_cost: 900,
     })) as { summary: { unit_cost: number } };
     expect(res.summary.unit_cost).toBe(90);
@@ -135,7 +136,7 @@ describe("voice price question", () => {
     const c: Record<string, unknown> = {};
     c["select"] = () => c; c["eq"] = () => c;
     c["maybeSingle"] = async () => ({ data: { id: "p1", name: "ስኳር", unit: "kg", unit_price: 120 }, error: null });
-    const res = (await createShopTools({ from: () => c } as never, () => {}).run("quote_price", { product_id: "p1", quantity: 3 })) as { total_birr: number; recorded: boolean };
+    const res = (await createShopTools({ from: () => c } as never, () => {}, FULL_ACCESS).run("quote_price", { product_id: "p1", quantity: 3 })) as { total_birr: number; recorded: boolean };
     expect(res.total_birr).toBe(360);
     expect(res.recorded).toBe(false);
   });
@@ -145,13 +146,13 @@ describe("voice amount-based sale and new stock product", () => {
   it("prepares six bottles from 120 Birr at 240 per dozen without saving", async () => {
     const product = { id: "p", name: "Water", unit: "piece", unit_price: 25, unit_cost: 10, stock: 30 };
     const db = { from: () => ({ select: () => ({ in: async () => ({ data: [product], error: null }) }) }) } as never;
-    const result = await createShopTools(db, () => {}).run("propose_sale", { items: [{ product_id: "p", quantity: null, unit_price: 240, line_total: null, amount_birr: 120, units_per_bulk: 12 }], payment_method: "cash", customer_id: null }) as { summary: { total: number; items: { quantity: number }[] } };
+    const result = await createShopTools(db, () => {}, FULL_ACCESS).run("propose_sale", { items: [{ product_id: "p", quantity: null, unit_price: 240, line_total: null, amount_birr: 120, units_per_bulk: 12 }], payment_method: "cash", customer_id: null }) as { summary: { total: number; items: { quantity: number }[] } };
     expect(result.summary.total).toBe(120);
     expect(result.summary.items[0]?.quantity).toBe(6);
   });
   it("new products save atomically only after confirmation and never twice", async () => {
     const rpc = vi.fn(async () => ({ data: "new-product-id", error: null }));
-    const tools = createShopTools({ rpc } as never, () => {});
+    const tools = createShopTools({ rpc } as never, () => {}, FULL_ACCESS);
     const proposal = await tools.run("propose_new_product", { product_name: "Coffee", unit: "kg", unit_cost: 100, unit_price: 150, quantity: 5 }) as { operation_id: string };
     expect(rpc).not.toHaveBeenCalled();
     const result = await tools.run("confirm_operation", { operation_id: proposal.operation_id }) as { status: string };
@@ -162,7 +163,7 @@ describe("voice amount-based sale and new stock product", () => {
   });
   it("cancelling a new product leaves stock untouched", async () => {
     const rpc = vi.fn();
-    const tools = createShopTools({ rpc } as never, () => {});
+    const tools = createShopTools({ rpc } as never, () => {}, FULL_ACCESS);
     const proposal = await tools.run("propose_new_product", { product_name: "Tea", unit: "piece", unit_cost: 5, unit_price: 10, quantity: 10 }) as { operation_id: string };
     await tools.run("cancel_operation", { operation_id: proposal.operation_id });
     await tools.run("confirm_operation", { operation_id: proposal.operation_id });

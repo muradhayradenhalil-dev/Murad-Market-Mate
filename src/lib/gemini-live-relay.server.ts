@@ -1,6 +1,7 @@
 import process from "node:process";
 import { EndSensitivity, GoogleGenAI, Modality, ThinkingLevel, type FunctionDeclaration, type LiveServerMessage, type Session } from "@google/genai/web";
-import { createShopTools, loadShopVocabulary, shopToolDefinitions, voiceShopClient, type ShopUpdate } from "./voice-tools.server";
+import { voiceToolAllowed } from "./voice-access";
+import { createShopTools, loadShopVocabulary, loadVoiceAccess, shopToolDefinitions, voiceShopClient, type ShopUpdate } from "./voice-tools.server";
 import { isShopSpeech, validateLiveUpgrade, type LiveExecutionContext, type LiveSocket } from "./live-relay.server";
 
 export { validateLiveUpgrade } from "./live-relay.server";
@@ -135,7 +136,9 @@ export function bindLiveConnection(browser: LiveSocket, config: GeminiLiveConfig
   async function startSession(token: string) {
     if (closing || browser.readyState !== 1) return;
     const db = await voiceShopClient(token);
-    shopTools = createShopTools(db, (update: ShopUpdate) => emit({ type: "app.shop.update", ...update }));
+    // Offer only the tools this role may use; the database rules still check every call.
+    const access = await loadVoiceAccess(db);
+    shopTools = createShopTools(db, (update: ShopUpdate) => emit({ type: "app.shop.update", ...update }), access);
     const vocabulary = await loadShopVocabulary(db).catch(() => "");
     const ai = new GoogleGenAI({ apiKey: config.key, httpOptions: { apiVersion: "v1beta" } });
     session = await ai.live.connect({
@@ -150,7 +153,7 @@ export function bindLiveConnection(browser: LiveSocket, config: GeminiLiveConfig
         // because the owner lists items with breaths of about 0.8 s between them.
         thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
         realtimeInputConfig: { automaticActivityDetection: { endOfSpeechSensitivity: EndSensitivity.END_SENSITIVITY_HIGH, silenceDurationMs: 900, prefixPaddingMs: 200 } },
-        tools: [{ functionDeclarations: toolDeclarations }],
+        tools: [{ functionDeclarations: toolDeclarations.filter((tool) => voiceToolAllowed(tool.name ?? "", access)) }],
       },
       callbacks: {
         onopen: () => undefined,

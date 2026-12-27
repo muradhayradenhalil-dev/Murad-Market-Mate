@@ -2,6 +2,7 @@ import process from "node:process";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { canUseAdvisor, loadAdvisorSnapshot } from "./advisor.server";
+import { SHOP_AREAS, voiceToolAllowed, type AreaAccess } from "./voice-access";
 import { EXPENSE_CATEGORIES, PAYMENT_METHODS, creditLimitCheck, customerBalances, itemsRevenue, lineTotal, saleFromAmount, unitPriceFromLineTotal } from "./finance";
 
 type Db = SupabaseClient<Database>;
@@ -18,6 +19,13 @@ export async function voiceShopClient(token: string): Promise<Db> {
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) throw new Error("Sign in to use the voice assistant");
   return db;
+}
+
+/** What the caller's role reaches, asked of the database so voice offers exactly what the rules allow. */
+export async function loadVoiceAccess(db: Db): Promise<AreaAccess> {
+  const results = await Promise.all(SHOP_AREAS.map((area) => db.rpc("shop_can", { area })));
+  if (results.some((r) => r.error)) throw new Error("Could not check shop permissions");
+  return Object.fromEntries(SHOP_AREAS.map((area, i) => [area, results[i]?.data === true])) as AreaAccess;
 }
 
 /** Shop day in Ethiopia (UTC+3). */
@@ -183,7 +191,7 @@ shopToolDefinitions.push({ type: "function", name: "propose_delete_sale", descri
 shopToolDefinitions.push({ type: "function", name: "bank_activity", description: "Read bank and Telebirr account activity for a date and optional account id, including incoming and outgoing amounts and account names. Read only.", parameters: { type:"object", properties:{ date:{type:"string"},account_id:nullableString }, required:["date","account_id"],additionalProperties:false },strict:true });
 
 /** Per-call tool runner. Writes go through propose → confirm, and each operation executes at most once. */
-export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) {
+export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void, access: AreaAccess) {
   const operations = new Map<string, VoiceOperation>();
   let lastSaleId: string | null = null;
   let correctionRequested = false;
@@ -249,6 +257,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
   }
 
   async function run(name: string, rawArgs: unknown): Promise<unknown> {
+    if (!voiceToolAllowed(name, access)) return { error: "This account is not allowed to do that. Say so in one short sentence." };
     const args = obj(rawArgs);
     if (name === "find_products") {
       const q = (str(args["query"], 80) ?? "").replace(/[%,()]/g, " ").trim();
@@ -303,7 +312,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
       const today = shopToday();
       const [sales, expenses, low] = await Promise.all([
         db.from("sales").select("id, sale_items:sale_items_read(quantity, quantity_precise, line_total_birr, unit_price, unit_cost)").eq("sale_date", today).limit(1000),
-        db.from("expenses").select("amount").eq("expense_date", today).limit(1000),
+        access.money ? db.from("expenses").select("amount").eq("expense_date", today).limit(1000) : Promise.resolve({ data: [] as { amount: number }[], error: null }),
         db.from("products").select("name, stock, low_stock_alert, unit").limit(1000),
       ]);
       if (sales.error || expenses.error || low.error) throw new Error("Could not load today's numbers");
@@ -312,7 +321,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
         date: today,
         sales_count: sales.data?.length ?? 0,
         revenue_birr: itemsRevenue(moneyItems(items)),
-        expenses_birr: Math.round((expenses.data ?? []).reduce((t, e) => t + Number(e.amount), 0) * 100) / 100,
+        ...(access.money ? { expenses_birr: Math.round((expenses.data ?? []).reduce((t, e) => t + Number(e.amount), 0) * 100) / 100 } : {}),
         low_stock: (low.data ?? []).filter((p) => Number(p.stock) <= Number(p.low_stock_alert)).slice(0, 10),
       };
     }

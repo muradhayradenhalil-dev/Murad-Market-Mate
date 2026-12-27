@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { canOpen, homeFor } from "@/lib/roles";
+import { bottomTabsFor } from "@/lib/nav";
+import { canOpen, canSeeCosts, canUseMoney, homeFor, permissionLocked } from "@/lib/roles";
+import { voiceToolAllowed } from "@/lib/voice-access";
 
 describe("staff page access", () => {
   it("cashier sees only sales and credit", () => {
@@ -26,4 +28,28 @@ it("viewer cannot open owner settings and ungranted profit pages stay hidden",()
  expect(canOpen("manager","/reports",{see_profit:false,see_credit:true,edit_stock:true,delete_records:true})).toBe(false);
  expect(canOpen("manager","/reports",{see_profit:true,see_credit:true,edit_stock:true,delete_records:true})).toBe(true);
  expect(canOpen("cashier","/credit",{see_profit:false,see_credit:false,edit_stock:false,delete_records:false})).toBe(false);
+});
+
+describe("employee (cashier) limits match the database", () => {
+  const paths = ["/dashboard", "/inventory", "/reorder", "/expenses", "/accounts", "/suppliers", "/equb", "/loans", "/reports", "/advisor", "/ventures", "/settings", "/more"];
+  const all = { see_profit: true, see_credit: true, edit_stock: true, delete_records: true };
+  it("opens only Sales, Credit and the scan-to-sell page, whatever switches are on", () => {
+    for (const p of paths) expect(canOpen("cashier", p, all)).toBe(false);
+    expect(canOpen("cashier", "/sales", all)).toBe(true);
+    expect(canOpen("cashier", "/credit/abc", all)).toBe(true);
+    expect(canOpen("cashier", "/scan", all)).toBe(true);
+    expect(bottomTabsFor("cashier", all).map((n) => n.to)).toEqual(["/sales", "/credit"]);
+  });
+  it("has no account picker and no stock switch", () => {
+    expect(canUseMoney("cashier")).toBe(false);
+    expect(canUseMoney("manager")).toBe(true);
+    expect(permissionLocked("cashier", "edit_stock")).toBe(true);
+    expect(permissionLocked("manager", "edit_stock")).toBe(false);
+    expect(canSeeCosts({ see_profit: false, see_credit: true, edit_stock: false, delete_records: true })).toBe(false);
+  });
+  it("is offered only sales and credit voice tools", () => {
+    const access = { sales: true, credit: true, stock: false, money: false, profit: false };
+    for (const tool of ["propose_sale", "find_sales", "find_customers", "customer_details", "find_products", "confirm_operation"]) expect(voiceToolAllowed(tool, access)).toBe(true);
+    for (const tool of ["propose_expense", "bank_activity", "propose_stock_in", "propose_new_product", "business_review", "made_up_tool"]) expect(voiceToolAllowed(tool, access)).toBe(false);
+  });
 });

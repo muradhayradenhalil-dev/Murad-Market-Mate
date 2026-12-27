@@ -1,5 +1,5 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { canViewOwnerSales } from "@/lib/roles";
+import { canViewOwnerSales, canSeeCosts } from "@/lib/roles";
 import { queueSale, removePendingSale } from "@/lib/pending-sales";
 import { saleErrorText, saleErrorKey, isTransientSaleError } from "@/lib/sale-save-errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -206,7 +206,7 @@ export function NewSaleDialog({
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {r.byAmount ? <NumField label={t("receivedAmount")} value={r.amount} onChange={(v) => update(i, { amount: v })} /> : <NumField label={r.unit ? `${t("amountSold")} (${t(`unit_${r.unit}` as DictKey)})` : t("quantity")} value={r.quantity} onChange={(v) => update(i, { quantity: v })} />}
                   <NumField label={r.bulk && r.byAmount ? t("bulkSellingPrice") : t("unitPrice")} value={r.unit_price} onChange={(v) => update(i, { unit_price: v })} />
-                  <NumField label={t("unitCost")} value={r.unit_cost} onChange={(v) => update(i, { unit_cost: v })} />
+                  {canSeeCosts(permissions) && <NumField label={t("unitCost")} value={r.unit_cost} onChange={(v) => update(i, { unit_cost: v })} />}
                 </div>
                 {r.byAmount && r.bulk && <div className="mt-2"><NumField label={t("unitsPerBulk")} value={r.pack} onChange={(v) => update(i, { pack: v })} /></div>}
                 {r.byAmount && <p className="mt-2 text-xs text-muted-foreground">{t("calculatedQuantity")}: {parsed[i]?.quantity ?? 0} {r.unit} · {t("stockPrecision")}</p>}

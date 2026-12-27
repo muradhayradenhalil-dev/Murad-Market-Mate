@@ -15,6 +15,8 @@ BEGIN
   -- An owner cannot attach an arbitrary account: the link is dropped until that person claims the invite.
   INSERT INTO public.shop_members(owner_id, member_id, email, role) VALUES (owner, cashier, 'c@test.invalid', 'cashier'), (owner, manager, 'm@test.invalid', 'manager');
   SELECT count(*) INTO n FROM public.shop_members WHERE owner_id = owner AND member_id IS NOT NULL; IF n <> 0 THEN msg := msg || ' owner-attached-account'; END IF;
+  -- Even with the stock switch on, an employee stays on Sales and Credit.
+  INSERT INTO public.shop_role_permissions(owner_id, role, see_profit, see_credit, edit_stock, delete_records) VALUES (owner, 'cashier', false, true, true, true);
   RESET ROLE;
   UPDATE public.shop_members SET member_id = CASE role WHEN 'cashier' THEN cashier ELSE manager END WHERE owner_id = owner;
   SET LOCAL ROLE authenticated;
@@ -24,6 +26,7 @@ BEGIN
   IF public.shop_role() <> 'cashier' OR public.shop_owner_id() <> owner OR NOT public.has_role(cashier, 'cashier') THEN msg := msg || ' cashier-role'; END IF;
   SELECT count(*) INTO n FROM public.sales; IF n <> 1 THEN msg := msg || ' cashier-sales'; END IF;
   SELECT count(*) INTO n FROM public.customers; IF n <> 1 THEN msg := msg || ' cashier-credit'; END IF;
+  IF public.shop_can('stock') OR public.shop_can('money') OR public.shop_can('profit') OR NOT public.shop_can('sales') OR NOT public.shop_can('credit') THEN msg := msg || ' cashier-areas'; END IF;
   SELECT count(*) INTO n FROM public.expenses; IF n <> 0 THEN msg := msg || ' cashier-expenses'; END IF;
   SELECT count(*) INTO n FROM public.money_accounts; IF n <> 0 THEN msg := msg || ' cashier-money'; END IF;
   SELECT count(*) INTO n FROM public.stock_movements; IF n <> 0 THEN msg := msg || ' cashier-stock-history'; END IF;
@@ -38,13 +41,17 @@ BEGIN
   BEGIN UPDATE public.user_roles SET role = 'manager' WHERE user_id = cashier; msg := msg || ' role-update'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   UPDATE public.shop_members SET role = 'manager' WHERE member_id = cashier; GET DIAGNOSTICS n = ROW_COUNT; IF n <> 0 THEN msg := msg || ' self-promote'; END IF;
   BEGIN INSERT INTO public.expenses(expense_date, category, amount, method) VALUES ('2026-12-27', 'rent', 1, 'cash'); msg := msg || ' cashier-expense-write'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN UPDATE public.products SET unit_price = 1 WHERE id = pid; GET DIAGNOSTICS n = ROW_COUNT; IF n <> 0 THEN msg := msg || ' cashier-product-write'; END IF; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  PERFORM public.save_sale(NULL, gen_random_uuid(), '2026-12-27', 'cash', NULL, NULL, jsonb_build_array(jsonb_build_object('item_name', 'Access check item', 'product_id', pid, 'quantity', 1, 'unit_price', 100, 'unit_cost', 0)), NULL);
+  SELECT count(*) INTO n FROM public.sales; IF n <> 2 THEN msg := msg || ' cashier-cannot-sell'; END IF;
 
   -- Manager: the whole shop
   PERFORM set_config('request.jwt.claims', json_build_object('sub', manager, 'role', 'authenticated')::text, true);
   SELECT count(*) INTO n FROM public.expenses; IF n <> 1 THEN msg := msg || ' manager-expenses'; END IF;
   SELECT count(*) INTO n FROM public.money_accounts; IF n <> 1 THEN msg := msg || ' manager-money'; END IF;
   SELECT count(*) INTO n FROM public.stock_movements; IF n < 1 THEN msg := msg || ' manager-stock'; END IF;
-  SELECT count(*) INTO n FROM public.sales; IF n <> 1 THEN msg := msg || ' manager-sales'; END IF;
+  SELECT count(*) INTO n FROM public.sales; IF n <> 2 THEN msg := msg || ' manager-sales'; END IF;
+  IF NOT public.shop_can('stock') THEN msg := msg || ' manager-stock-area'; END IF;
   SELECT count(*) INTO n FROM public.customers; IF n <> 1 THEN msg := msg || ' manager-credit'; END IF;
 
   -- Another shop sees nothing and cannot pull an existing shop owner in as staff.

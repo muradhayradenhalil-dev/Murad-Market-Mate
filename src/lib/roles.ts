@@ -78,6 +78,23 @@ export function homeFor(role: ShopRole): AppPath {
   return ACCESS[role][0] ?? "/sales";
 }
 
+/** Purchase costs follow the database: shown only with profit or stock permission. */
+export function canSeeCosts(permissions: RolePermissions) {
+  return permissions.see_profit || permissions.edit_stock;
+}
+
+/** Wallet accounts belong to the money area, which employees (cashiers) and stock keepers never reach. */
+export function canUseMoney(role: ShopRole) {
+  return role === "owner" || role === "manager" || role === "viewer";
+}
+
+/** Permission switches that never apply to a role, whatever is stored: employees stay on Sales and Credit, viewers stay read-only. */
+export function permissionLocked(role: StaffRole, key: keyof RolePermissions) {
+  if (role === "cashier") return key === "edit_stock";
+  if (role === "viewer") return key === "edit_stock" || key === "delete_records";
+  return false;
+}
+
 /** Cost/profit sales views are for the actual shop owner, never staff. */
 export function canViewOwnerSales(role: unknown, allowed = false) {
   return role === "owner" || allowed;
