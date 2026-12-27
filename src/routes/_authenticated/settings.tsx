@@ -1,3 +1,5 @@
+import { SettingsAutomation } from "@/components/shop/SettingsAutomation";
+import { saveShopProfile } from "@/lib/shop-data";
 import { BusinessTypeSection } from "@/components/shop/BusinessTypeSection";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -51,6 +53,7 @@ function SettingsPage() {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      if (missing === 0) void saveShopProfile({ last_backup_at: new Date().toISOString() }).then(() => qc.invalidateQueries({queryKey:["shop_profile"]}));
       toast.success(t("backupDone").replace("{n}", String(photos)));
       if (missing > 0) toast.warning(t("backupPhotosMissing").replace("{n}", String(missing)));
     },
@@ -117,6 +120,7 @@ function SettingsPage() {
         </div>
       </section>
 
+      <SettingsAutomation />
       <StoreProfileSection />
 
       <MessageTemplatesSection />

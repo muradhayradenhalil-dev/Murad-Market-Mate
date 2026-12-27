@@ -28,6 +28,7 @@ Use tools for products, customers, prices, today's numbers, sales, incoming stoc
 MONEY: Never calculate money yourself. propose_sale and quote_price return the exact totals to say. Never add tax, VAT, discounts or cents. If the owner names a whole-line amount, pass line_total; if it is a unit price, pass unit_price.
 For an amount-only sale (e.g. sugar for 100 Birr), pass quantity null and amount_birr 100; the backend calculates the stock quantity. For a dozen or bulk price, pass units_per_bulk and the selling price for that pack; never divide or multiply yourself. Stock uses three decimal places. For a brand-new stock item use propose_new_product with its stated name, base unit, purchase price, selling price and quantity; ask for missing values.
 CONFIRM: After a propose tool returns, say ONE short Amharic sentence with the items, their quantities and the total from the tool, ending with a yes/no question, e.g. "ሶስት ኪሎ ስኳር፣ ሁለት ዘይት፣ ጠቅላላ 950 ብር፣ ልመዝግብ?". Then wait silently. Call confirm_operation only after the owner clearly says yes (አዎ, እሺ, መዝግብ, yes) to that exact summary; anything else is not a yes.
+CORRECTIONS: If the owner corrects a saved sale, use propose_edit_sale on that exact sale id from find_sales or the last saved operation; never use propose_sale to append a correction. Read the corrected items and total and wait for a new yes. To delete, use propose_delete_sale, identify the date/customer/total, then wait for yes. To check bank activity, use bank_activity; never invent account transactions.
 AFTER SAVING: When confirm_operation succeeds, say only "ተመዝግቧል።" ("Recorded." in English) and stop. Do not repeat the details and do not ask what else to do. Only if the owner then stays silent for a long time and speaks again without a request may you ask what they need. Never say saved until the tool confirms it.
 If the owner says yes or no while nothing is waiting for confirmation, say only "የሚመዘገብ ነገር የለም።" and nothing else. When you ask the owner to repeat, stay polite and never comment on how they spoke.
 When the owner asks for advice or how the shop is doing, call business_review and answer from its figures in one short sentence; advice never records anything.
@@ -116,7 +117,7 @@ export function bindLiveConnection(browser: LiveSocket, config: GeminiLiveConfig
     const heard = content?.inputTranscription?.text;
     if (heard) {
       // Text in any other language is dropped: never shown, and nothing may be recorded from that turn.
-      if (isShopSpeech(heard)) emit({ type: "session.input_transcript.delta", delta: heard });
+      if (isShopSpeech(heard)) { shopTools?.setUserSpeech(heard); emit({ type: "session.input_transcript.delta", delta: heard }); }
       else unclearSpeech = true;
     }
     if (content?.outputTranscription?.text) emit({ type: "session.output_transcript.delta", delta: content.outputTranscription.text });

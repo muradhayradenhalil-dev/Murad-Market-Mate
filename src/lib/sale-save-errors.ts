@@ -8,3 +8,12 @@ export function isTransientSaleError(error: unknown) {
   const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
   return /fetch|network|internet|timeout|timed out|connection|502|503|504|server unavailable/i.test(text) || ["57014","53300","57P01","08006"].includes(code);
 }
+
+export function saleErrorKey(error: unknown): "saleNoPermission" | "saleCustomerMissing" | "saleProductMissing" | "saleInvalidDate" | null {
+ const text=saleErrorText(error);
+ if(/permission denied|row.level security|not allowed|access required|not signed in|read.only/i.test(text)) return "saleNoPermission";
+ if(/customer not found|active customer/i.test(text)) return "saleCustomerMissing";
+ if(/choose the stock product|product not found|belongs to another shop|product does not/i.test(text)) return "saleProductMissing";
+ if(/date\/time|invalid input syntax for type date/i.test(text)) return "saleInvalidDate";
+ return null;
+}

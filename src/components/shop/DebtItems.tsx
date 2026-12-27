@@ -8,12 +8,16 @@ import { Label } from "@/components/ui/label";
 import { formatDate, todayISO } from "@/lib/format";
 import { hasPurchaseCost, type CustomerDebtItem } from "@/lib/finance";
 import { useI18n } from "@/lib/i18n";
+import { SaleProductPicker } from "./ProductCatalog";
 import { createSale, updateCreditDebtItem } from "@/lib/shop-data";
 import { Money } from "./Money";
 
 export function QuickDebtForm({ customerId }: { customerId: string }) {
   const { t } = useI18n();
   const qc = useQueryClient();
+  const [productId, setProductId] = useState("");
+  const [quantity, setQuantity] = useState("1");
+  const [unit, setUnit] = useState("");
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [cost, setCost] = useState("");
@@ -23,6 +27,7 @@ export function QuickDebtForm({ customerId }: { customerId: string }) {
     mutationFn: async () => {
       const value = Number(amount);
       if (!name.trim()) throw new Error(t("nameRequired"));
+      if (!(Number(quantity) > 0)) throw new Error(t("quantity"));
       if (!(value > 0)) throw new Error(t("amountRequired"));
       if (!hasPurchaseCost(cost)) throw new Error(t("purchaseCostRequired"));
       await createSale({
@@ -30,13 +35,13 @@ export function QuickDebtForm({ customerId }: { customerId: string }) {
         payment_method: "credit",
         customer_id: customerId,
         note: null,
-        items: [{ item_name: name.trim(), quantity: 1, unit_price: value, unit_cost: Number(cost), product_id: null, unit: null }],
+        items: [{ item_name: name.trim(), quantity: Number(quantity), unit_price: value / Number(quantity), line_total_birr: value, unit_cost: Number(cost), product_id: productId || null, unit: unit || null }],
         account_id: null,
       });
     },
     onSuccess: () => {
       toast.success(t("debtItemSaved"));
-      setName("");
+      setName(""); setQuantity("1"); setProductId("");
       setAmount("");
       setCost("");
       qc.invalidateQueries();
@@ -54,7 +59,9 @@ export function QuickDebtForm({ customerId }: { customerId: string }) {
     >
       <h3 className="text-sm font-semibold">{t("addDebtItem")}</h3>
       <p className="mb-3 mt-0.5 text-xs text-muted-foreground">{t("quickDebtHint")}</p>
+      <SaleProductPicker selectedIds={[productId]} onPick={(p) => { setProductId(p.id); setName(p.name); setUnit(p.unit); setCost(String(p.unit_cost)); setAmount(String(p.unit_price)); }} />
       <div className="grid gap-2 sm:grid-cols-2">
+        <label className="space-y-1"><span className="text-sm">{t("quantity")}</span><Input type="number" min="0.001" step="0.001" value={quantity} onChange={(e) => setQuantity(e.target.value)} required /></label>
         <div className="space-y-1">
           <Label htmlFor={`debt-name-${customerId}`}>{t("debtItemName")}</Label>
           <Input id={`debt-name-${customerId}`} value={name} onChange={(e) => setName(e.target.value)} required />

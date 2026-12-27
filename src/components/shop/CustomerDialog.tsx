@@ -58,7 +58,7 @@ export function CustomerDialog({
         title: title || null,
         phone: phone.trim() || null,
         note: note.trim() || null,
-        credit_limit: Number(limit) > 0 ? Number(limit) : null,
+        credit_limit: limit.trim() ? Math.max(0, Number(limit)) : null,
         credit_due_on: due || null,
         ...(Number(instAmount) > 0
           ? {

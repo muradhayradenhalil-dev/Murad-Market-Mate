@@ -1,0 +1,8 @@
+DO $$ DECLARE p record; expr text; BEGIN FOR p IN SELECT * FROM pg_policies WHERE schemaname='public' AND tablename IN ('personal_loans','loan_repayments') LOOP
+ IF p.tablename='personal_loans' THEN expr:='((select public.shop_can(''money'')) OR (customer_id IS NOT NULL AND (select public.shop_can(''credit''))))';
+ ELSE expr:='((select public.shop_can(''money'')) OR ((select public.shop_can(''credit'')) AND EXISTS(SELECT 1 FROM public.personal_loans l WHERE l.id=loan_repayments.loan_id AND l.customer_id IS NOT NULL)))'; END IF;
+ IF p.qual IS NOT NULL THEN EXECUTE format('ALTER POLICY %I ON public.%I USING (%s)',p.policyname,p.tablename,replace(p.qual,'shop_can(''money''::text)',expr)); END IF;
+ IF p.with_check IS NOT NULL THEN EXECUTE format('ALTER POLICY %I ON public.%I WITH CHECK (%s)',p.policyname,p.tablename,replace(p.with_check,'shop_can(''money''::text)',expr)); END IF;
+ END LOOP; END $$;
+CREATE OR REPLACE FUNCTION public.guard_direct_product_stock() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN IF pg_trigger_depth()=1 AND ((TG_OP='INSERT' AND NEW.stock<>0) OR (TG_OP='UPDATE' AND NEW.stock IS DISTINCT FROM OLD.stock)) THEN RAISE EXCEPTION 'Use a stock adjustment with a note to correct the quantity'; END IF; RETURN NEW; END $$;
+CREATE TRIGGER products_auditable_quantity BEFORE INSERT OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.guard_direct_product_stock();

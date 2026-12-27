@@ -13,7 +13,9 @@ BEGIN
  IF public.save_sale(NULL,request,'2026-12-27','credit',cid,NULL,jsonb_build_array(jsonb_build_object('item_name','Stock regression','product_id',pid,'quantity',2.345,'unit_price',100,'unit_cost',60)),NULL)<>sid THEN RAISE EXCEPTION 'FAIL: retry duplicated sale'; END IF;
  IF (SELECT stock FROM public.products WHERE id=pid)<>47.655 THEN RAISE EXCEPTION 'FAIL: retry deducted twice'; END IF;
  SELECT id INTO iid FROM public.sale_items WHERE sale_id=sid;
+ UPDATE public.products SET unit_cost=80 WHERE id=pid;
  PERFORM public.save_sale(sid,NULL,'2026-12-27','cash',NULL,NULL,jsonb_build_array(jsonb_build_object('id',iid,'item_name','Stock regression','product_id',pid,'quantity',3.123,'unit_price',100,'unit_cost',60)),NULL);
+ IF (SELECT unit_cost FROM public.sale_items_read WHERE id=iid)<>60 THEN RAISE EXCEPTION 'FAIL: edit changed historical purchase cost'; END IF;
  IF (SELECT stock FROM public.products WHERE id=pid)<>46.877 THEN RAISE EXCEPTION 'FAIL: edit stock difference'; END IF;
  BEGIN
   PERFORM public.save_sale(NULL,gen_random_uuid(),'2026-12-27','credit',cid,NULL,jsonb_build_array(jsonb_build_object('item_name','Stock regression','product_id',pid,'quantity',60,'unit_price',100,'unit_cost',60)),NULL);

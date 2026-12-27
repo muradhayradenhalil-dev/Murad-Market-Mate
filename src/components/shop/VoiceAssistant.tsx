@@ -16,6 +16,7 @@ type Op = {
   error?: string;
   proposal:
     | { kind: "sale"; payment_method: string; total: number; items: { item_name: string; quantity: number; unit: string; unit_price: number; line_total?: number }[] }
+    | { kind: "delete_sale"; sale_id: string; date: string; total: number; customer: string | null }
     | { kind: "expense"; amount: number; category: string; description: string | null }
     | { kind: "new_product"; product_name: string; unit: string; quantity: number; unit_cost: number; unit_price: number }
     | { kind: "stock_in"; product_name: string; quantity: number };
@@ -119,7 +120,7 @@ export function VoiceAssistant() {
           {ops.map((op) => (
             <div key={op.id} className={cn("mt-3 rounded-xl border p-3 text-sm", op.status === "succeeded" && "border-primary", op.status === "failed" && "border-destructive")}>
               <div className="flex items-center justify-between gap-2 font-semibold">
-                <span>{t(op.proposal.kind === "sale" ? "voiceSale" : op.proposal.kind === "expense" ? "voiceExpense" : op.proposal.kind === "new_product" ? "newVoiceProduct" : "voiceStockIn")}</span>
+                <span>{t(op.proposal.kind === "delete_sale" ? "delete" : op.proposal.kind === "sale" ? "voiceSale" : op.proposal.kind === "expense" ? "voiceExpense" : op.proposal.kind === "new_product" ? "newVoiceProduct" : "voiceStockIn")}</span>
                 <span className="text-xs">{t(STATUS[op.status])}</span>
               </div>
               {op.proposal.kind === "sale" && (
@@ -130,6 +131,7 @@ export function VoiceAssistant() {
                   <li className="font-semibold text-foreground">{op.proposal.total.toFixed(2)} Br · {op.proposal.payment_method}</li>
                 </ul>
               )}
+              {op.proposal.kind === "delete_sale" && <p>{op.proposal.date} · {op.proposal.customer} · {op.proposal.total} Br</p>}
               {op.proposal.kind === "expense" && (
                 <p className="mt-1 text-muted-foreground">{op.proposal.amount.toFixed(2)} Br · {op.proposal.category}{op.proposal.description ? ` · ${op.proposal.description}` : ""}</p>
               )}

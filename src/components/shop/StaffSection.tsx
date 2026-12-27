@@ -107,6 +107,14 @@ export function StaffSection() {
           ))
         )}
       </ul>
+      <RolePermissionSettings />
     </section>
   );
+}
+
+function RolePermissionSettings() {
+ const {t}=useI18n(); const qc=useQueryClient();
+ const rows=useQuery({queryKey:["shop_role_permissions"],queryFn:async()=>{const {data,error}=await supabase.from("shop_role_permissions").select("*");if(error)throw error;return data;}});
+ const change=useMutation({mutationFn:async(p:{role:StaffRole;see_profit:boolean;see_credit:boolean;edit_stock:boolean;delete_records:boolean})=>{const u=await supabase.auth.getUser();if(!u.data.user)throw new Error("Sign in");const {error}=await supabase.from("shop_role_permissions").upsert({...p,owner_id:u.data.user.id});if(error)throw error;},onSuccess:()=>qc.invalidateQueries({queryKey:["shop_role_permissions"]}),onError:(e)=>toast.error(e.message)});
+ return <div className="mt-5 border-t pt-4"><h3 className="font-bold">{t("rolePermissions")}</h3><p className="mt-1 text-sm text-muted-foreground">{t("viewerReadOnly")}</p>{STAFF_ROLES.map((role)=>{const stored=rows.data?.find((r)=>r.role===role);const values={role,see_profit:stored?.see_profit??false,see_credit:stored?.see_credit??(role!=="stock"),edit_stock:stored?.edit_stock??(role==="manager"||role==="stock"),delete_records:stored?.delete_records??(role!=="viewer")};return <div key={role} className="mt-3 rounded-lg border p-3"><p className="font-semibold">{t(`role_${role}`)}</p><div className="mt-2 grid gap-2 sm:grid-cols-2">{([['see_profit','seeProfit'],['see_credit','seeCredit'],['edit_stock','editStockPrices'],['delete_records','deleteRecords']] as const).map(([key,label])=><label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={values[key]} disabled={change.isPending||rows.isPending||(role==="viewer"&&(key==="edit_stock"||key==="delete_records"))} onChange={(e)=>change.mutate({...values,[key]:e.target.checked})}/>{t(label)}</label>)}</div></div>;})}</div>;
 }

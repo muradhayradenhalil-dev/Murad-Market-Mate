@@ -17,7 +17,7 @@ export type SaleWithItems = Tables["sales"]["Row"] & {
   customers: { name: string } | null;
 };
 
-const SALE_SELECT = "*, sale_items(*), customers(name)";
+const SALE_SELECT = "*, sale_items:sale_items_read(*), customers(name)";
 
 export const salesRangeQuery = (from: string, to: string) => queryOptions({
   queryKey: ["sales", from, to],
@@ -263,7 +263,7 @@ export async function exportAllData() {
   const out: Record<string, unknown[]> = {};
   for (const tbl of BACKUP_TABLES) {
     // Paged in a fixed order so large tables are complete, not cut at the response limit.
-    out[tbl] = await fetchAll<unknown>((a, b) => supabase.from(tbl).select("*").order("id").range(a, b));
+    out[tbl] = await fetchAll<unknown>((a, b) => supabase.from((tbl === "sale_items" ? "sale_items_read" : tbl) as "sales").select("*").order("id").range(a, b));
   }
   const profile = await supabase.from("shop_profile").select("*");
   if (profile.error) throw profile.error;
@@ -302,7 +302,7 @@ export const productSalesQuery = () =>
     queryFn: () =>
       fetchAll<CategorySaleRow>((from, to) =>
         supabase
-          .from("sale_items")
+          .from("sale_items_read")
           .select("product_id, quantity, quantity_precise, line_total_birr, unit_price, unit_cost, sales(payment_method)")
           .not("product_id", "is", null)
           .order("created_at")

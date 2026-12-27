@@ -580,6 +580,13 @@ export type Database = {
             referencedRelation: "sale_items"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "payment_allocations_sale_item_id_fkey"
+            columns: ["sale_item_id"]
+            isOneToOne: false
+            referencedRelation: "sale_items_read"
+            referencedColumns: ["id"]
+          },
         ]
       }
       payment_promises: {
@@ -1603,6 +1610,84 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sale_items_read: {
+        Row: {
+          created_at: string | null
+          id: string | null
+          item_name: string | null
+          item_name_am: string | null
+          line_total_birr: number | null
+          product_id: string | null
+          quantity: number | null
+          quantity_precise: number | null
+          sale_id: string | null
+          unit: string | null
+          unit_cost: number | null
+          unit_price: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          id?: string | null
+          item_name?: string | null
+          item_name_am?: string | null
+          line_total_birr?: number | null
+          product_id?: string | null
+          quantity?: number | null
+          quantity_precise?: number | null
+          sale_id?: string | null
+          unit?: string | null
+          unit_cost?: never
+          unit_price?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string | null
+          item_name?: string | null
+          item_name_am?: string | null
+          line_total_birr?: number | null
+          product_id?: string | null
+          quantity?: number | null
+          quantity_precise?: number | null
+          sale_id?: string | null
+          unit?: string | null
+          unit_cost?: never
+          unit_price?: number | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "low_stock_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_items_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "owner_sales_lines"
+            referencedColumns: ["sale_id"]
+          },
+          {
+            foreignKeyName: "sale_items_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
             referencedColumns: ["id"]
           },
         ]

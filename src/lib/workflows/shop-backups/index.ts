@@ -13,7 +13,7 @@ export const shopBackups=createWorkflow({id:"shop-backups",version:"v1",descript
     let task:BackupTask|null=base;
     while(task){
      const current:BackupTask=task;
-     const part=await ctx.step(`records-${owner.id}-${current.id}`,()=>copyBackupPage(current),{meta:{title:"Copy shop records",description:"Copies this shop's records into private storage, including sales, customer debt, stock, cash loans, recurring-payment history and shop settings. Other shops are excluded.",group:{id:"record-pages",label:"Record pages"}}});
+     const part=await ctx.step(`records-${current.id}`,()=>copyBackupPage(current),{meta:{title:"Copy shop records",description:"Copies this shop's records into private storage, including sales, customer debt, stock, cash loans, recurring-payment history and shop settings. Other shops are excluded.",group:{id:"record-pages",label:"Record pages"}}});
      pages.push(part.page);photos.push(...part.photos);task=part.next;
     }
    }

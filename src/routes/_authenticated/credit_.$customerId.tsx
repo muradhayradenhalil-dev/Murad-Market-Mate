@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, BellRing, Phone, Trash2 } from "lucide-react";
+import { CustomerCashLoans } from "@/components/shop/CustomerCashLoans";
 import { InstallmentPlan } from "@/components/shop/InstallmentPlan";
 import { AgingBadge } from "@/components/shop/CreditAging";
 import { agingBucket } from "@/lib/finance";
@@ -203,6 +204,7 @@ function CustomerPage() {
         </p>
       ) : null}
       <CustomerProfit customerId={customerId} />
+      <CustomerCashLoans customerId={customerId} name={customer.name} />
       <details
         className="rounded-lg border border-ledger-line bg-ledger-paper"
         onToggle={(e) => setManaging(e.currentTarget.open)}

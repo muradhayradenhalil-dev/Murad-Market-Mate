@@ -112,7 +112,7 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
       </header>
 
       {!online && <p role="status" className="bg-credit/30 px-4 py-2 text-center text-sm font-semibold print:hidden">{t("offlineNotice")}</p>}
-      <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-5 md:py-8"><PendingSales />{children}</main>
       <VoiceAssistant />
 
       <nav className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t bg-card/95 backdrop-blur md:hidden">

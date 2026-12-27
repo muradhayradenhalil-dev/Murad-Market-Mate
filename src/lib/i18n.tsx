@@ -3,6 +3,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export type Lang = "en" | "am";
 
 const en = {
+  saleNoPermission: "Your account cannot save this sale. Sign in again or ask the shop owner to check your permissions.",
+  saleCustomerMissing: "The selected customer is unavailable or archived. Choose an active customer.",
+  saleProductMissing: "Choose the matching stock product for each item. If it is missing, create it in Stock first.",
+  saleInvalidDate: "Choose a valid sale date.",
+
   pendingSales: "Sales waiting to save",
   pendingSalesHint: "Kept on this phone for this account. Retries when the app is open and the connection returns; you may retry now.",
   retrySale: "Retry saving",
@@ -811,6 +816,11 @@ const en = {
 export type DictKey = keyof typeof en;
 
 const am: Record<DictKey, string> = {
+  saleNoPermission: "መለያዎ ይህን ሽያጭ ለመመዝገብ ፈቃድ የለውም፤ እንደገና ይግቡ ወይም ባለቤቱ ፈቃዱን እንዲያረጋግጥ ይጠይቁ።",
+  saleCustomerMissing: "የተመረጠው ደንበኛ አልተገኘም ወይም ተመዝግቦ ተዘግቷል፤ ንቁ ደንበኛ ይምረጡ።",
+  saleProductMissing: "ለእያንዳንዱ ዕቃ የሚዛመደውን የክምችት ምርት ይምረጡ፤ ከሌለ በክምችት ውስጥ መጀመሪያ ይፍጠሩ።",
+  saleInvalidDate: "ትክክለኛ የሽያጭ ቀን ይምረጡ።",
+
   pendingSales: "ለመመዝገብ የሚጠብቁ ሽያጮች",
   pendingSalesHint: "በዚህ ስልክ ለዚህ መለያ ተቀምጠዋል፤ መተግበሪያው ሲከፈትና ግንኙነት ሲመለስ እንደገና ይሞክራል።",
   retrySale: "እንደገና መዝግብ",

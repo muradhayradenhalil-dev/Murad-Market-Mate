@@ -1,7 +1,7 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { canViewOwnerSales } from "@/lib/roles";
 import { queueSale, removePendingSale } from "@/lib/pending-sales";
-import { saleErrorText, isTransientSaleError } from "@/lib/sale-save-errors";
+import { saleErrorText, saleErrorKey, isTransientSaleError } from "@/lib/sale-save-errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { useDeferredValue, useEffect, useState } from "react";
@@ -22,7 +22,7 @@ import { MethodPicker } from "./MethodBadge";
 import { Money } from "./Money";
 import { SaleProductPicker } from "./ProductCatalog";
 
-type Row = { id?: string; item_name: string; quantity: string; unit_price: string; unit_cost: string; product_id: string; unit: string; byAmount: boolean; amount: string; bulk: boolean; pack: string };
+type Row = { id?: string; originalTotal?: number; originalQuantity?: number; originalPrice?: number; item_name: string; quantity: string; unit_price: string; unit_cost: string; product_id: string; unit: string; byAmount: boolean; amount: string; bulk: boolean; pack: string };
 const emptyRow = (): Row => ({ item_name: "", quantity: "1", unit_price: "", unit_cost: "", product_id: "", unit: "", byAmount: false, amount: "", bulk: false, pack: "12" });
 
 
@@ -62,7 +62,7 @@ export function NewSaleDialog({
       setQueued(false); setSaveReason("");
       setRequestId(crypto.randomUUID());
       setDate(sale?.sale_date ?? defaultDate);
-      setRows(sale ? sale.sale_items.map((i) => ({ ...emptyRow(), id: i.id, item_name: i.item_name, quantity: String(i.quantity_precise ?? i.quantity), unit_price: String(i.unit_price), unit_cost: String(i.unit_cost), product_id: i.product_id ?? "", unit: i.unit ?? "" })) : [emptyRow()]);
+      setRows(sale ? sale.sale_items.map((i) => ({ ...emptyRow(), id: i.id, originalTotal: i.line_total_birr ?? Number(i.quantity_precise ?? i.quantity) * Number(i.unit_price), originalQuantity: Number(i.quantity_precise ?? i.quantity), originalPrice: Number(i.unit_price), item_name: i.item_name, quantity: String(i.quantity_precise ?? i.quantity), unit_price: String(i.unit_price), unit_cost: String(i.unit_cost), product_id: i.product_id ?? "", unit: i.unit ?? "" })) : [emptyRow()]);
       setMethod((sale?.payment_method as PaymentMethod) ?? "cash");
       setAccountId(sale?.account_id ?? "");
       setCustomerId(sale?.customer_id ?? "");
@@ -83,6 +83,7 @@ export function NewSaleDialog({
         amountFields = { amount_birr: amount, units_per_bulk: pack, line_total_birr: computed.line_total_birr };
       } catch { quantity = 0; }
     }
+    if (!r.byAmount && r.originalTotal != null && quantity === r.originalQuantity && Number(r.unit_price) === r.originalPrice) amountFields = { line_total_birr: r.originalTotal };
     return {
       ...(r.id ? { id: r.id } : {}), item_name: r.item_name.trim(), quantity,
       unit_price: Number(r.unit_price) || 0, unit_cost: Number(r.unit_cost) || 0,
@@ -94,6 +95,7 @@ export function NewSaleDialog({
   const profit = total - itemsCost(valid);
 
   const save = useMutation({
+    networkMode: "always",
     mutationFn: async () => {
       if (valid.length !== rows.filter((r) => r.item_name.trim()).length || valid.length === 0) throw new Error(t("itemsRequired"));
       if (rows.some((r) => r.item_name.trim() && !hasPurchaseCost(r.unit_cost))) throw new Error(t("purchaseCostRequired"));
@@ -128,7 +130,7 @@ export function NewSaleDialog({
       qc.invalidateQueries();
       onOpenChange(false);
     },
-    onError: (e) => { const reason = isTransientSaleError(e) ? t("saleConnectionProblem") : saleErrorText(e); setSaveReason(reason); toast.error(reason); },
+    onError: (e) => { const reason = isTransientSaleError(e) ? t("saleConnectionProblem") : saleErrorKey(e) ? t(saleErrorKey(e)!) : saleErrorText(e); setSaveReason(reason); toast.error(reason); },
   });
 
   useEffect(() => {

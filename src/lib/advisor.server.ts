@@ -8,15 +8,15 @@ import { fetchAll } from "./pagination";
 
 type Db = SupabaseClient<Database>;
 const ITEMS = "id, item_name, product_id, created_at, quantity, quantity_precise, line_total_birr, unit_price, unit_cost";
-const SALE = `id, created_at, sale_date, payment_method, customer_id, sale_items(${ITEMS})`;
+const SALE = `id, created_at, sale_date, payment_method, customer_id, sale_items:sale_items_read(${ITEMS})`;
 
 /** Shop day in Ethiopia (UTC+3). */
 export const advisorToday = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 
 /** Profit figures are for the owner and managers only, matching who may open Reports. */
 export async function canUseAdvisor(db: Db) {
-  const { data, error } = await db.rpc("shop_role");
-  return !error && (data === "owner" || data === "manager");
+  const { data, error } = await db.rpc("shop_can", { area: "profit" });
+  return !error && data === true;
 }
 
 /** Loads complete (paged) records as the signed-in caller, so shop access rules apply. */

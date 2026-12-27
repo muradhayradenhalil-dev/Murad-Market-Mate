@@ -148,7 +148,7 @@ function InventoryPage() {
       <div className="sticky top-0 z-10 mt-4 space-y-3 bg-background py-3 print:hidden">
         <ProductFilters search={search} onSearch={onSearch} category={cat} onCategory={(v) => { setCat(v); setPage(0); }} categories={categories} />
         <Button variant="outline" onClick={() => setAudit(true)}>{t("stockAudit")}</Button>
-        <Button variant="outline" onClick={() => setShowReport((v) => !v)} aria-pressed={showReport}><BarChart3 />{t("categoryReport")}</Button>
+        <Button disabled={!permissions.see_profit} variant="outline" onClick={() => setShowReport((v) => !v)} aria-pressed={showReport}><BarChart3 />{t("categoryReport")}</Button>
       </div>
       {showReport && report.length > 0 ? (
         <section className="mt-4 print:hidden">
@@ -220,7 +220,7 @@ function InventoryPage() {
                     })()}
                   </div>
                   <div className="mt-3 flex flex-wrap justify-between border-t pt-2 print:hidden">
-                  <Button variant="ghost" size="icon" aria-label={t("batchProfit")} title={t("batchProfit")} onClick={() => setBatchesOf(p)}>
+                  <Button variant="ghost" size="icon" disabled={!permissions.see_profit} aria-label={t("batchProfit")} title={t("batchProfit")} onClick={() => setBatchesOf(p)}>
                     <BarChart3 />
                   </Button>
                   <Button variant="ghost" size="icon" aria-label={t("restock")} title={t("restock")} disabled={!permissions.edit_stock} onClick={() => setRestocking(p)}>

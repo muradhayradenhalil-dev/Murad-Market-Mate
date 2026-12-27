@@ -25,7 +25,8 @@ const shopToday = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(
 
 type SaleItemArg = { product_id: string; quantity: number | null; unit_price: number | null; line_total: number | null; amount_birr: number | null; units_per_bulk: number };
 type Proposal =
-  | { kind: "sale"; payment_method: string; customer_id: string | null; items: { product_id: string; item_name: string; quantity: number; unit_price: number; unit_cost: number; unit: string; line_total: number; line_total_birr?: number; amount_birr?: number; units_per_bulk?: number }[]; total: number }
+  | { kind: "sale"; sale_date?: string; sale_id?: string; account_id?: string | null; payment_method: string; customer_id: string | null; items: { product_id: string; item_name: string; quantity: number; unit_price: number; unit_cost: number; unit: string; line_total: number; line_total_birr?: number; amount_birr?: number; units_per_bulk?: number }[]; total: number }
+  | { kind: "delete_sale"; sale_id: string; total: number; customer: string | null; date: string }
   | { kind: "expense"; amount: number; category: string; description: string | null; method: string }
   | { kind: "new_product"; product_name: string; unit: string; unit_cost: number; unit_price: number; quantity: number }
   | { kind: "stock_in"; product_id: string; product_name: string; quantity: number; unit_cost: number | null };
@@ -50,10 +51,13 @@ const pos = (v: unknown, name: string) => {
 };
 const str = (v: unknown, max = 200) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 
+const moneyItems = <T extends { quantity: number | null; unit_price: number | null; unit_cost: number | null }>(items: T[]) => items.map((i) => ({ ...i, quantity: i.quantity ?? 0, unit_price: i.unit_price ?? 0, unit_cost: i.unit_cost ?? 0 }));
+
 const nullableNumber = { anyOf: [{ type: "number" }, { type: "null" }] };
 const nullableString = { anyOf: [{ type: "string" }, { type: "null" }] };
 
-export const shopToolDefinitions = [
+type ShopToolDefinition = { type: "function"; name: string; description: string; parameters: { type: string; properties: Record<string, unknown>; required: string[]; additionalProperties: boolean }; strict: boolean };
+export const shopToolDefinitions: ShopToolDefinition[] = [
   {
     type: "function" as const,
     name: "find_products",
@@ -172,9 +176,18 @@ export const shopToolDefinitions = [
   },
 ];
 
+const saleDefinition = shopToolDefinitions.find((t) => t.name === "propose_sale")!;
+shopToolDefinitions.push({ type: "function", name: "find_sales", description: "Find saved sales by date and optional customer id; read the ids, items and exact totals before editing or deleting. Never guess which sale.", parameters: { type: "object", properties: { date: { type: "string" }, customer_id: nullableString }, required: ["date","customer_id"], additionalProperties: false }, strict: true });
+shopToolDefinitions.push({ type: "function", name: "propose_edit_sale", description: "Prepare a correction of an identified saved sale, replacing it in place, not creating a second sale. Use ids from find_sales or the just-saved operation, and read the corrected items and exact total before confirmation.", parameters: { ...saleDefinition.parameters, properties: { ...saleDefinition.parameters.properties, sale_id: {type:"string"}, account_id: nullableString }, required: ["items","payment_method","customer_id","sale_id","account_id"] }, strict: true });
+shopToolDefinitions.push({ type: "function", name: "propose_delete_sale", description: "Prepare deletion of one identified sale; its stock returns and credit is removed only after the owner confirms this exact sale.", parameters: { type: "object", properties: { sale_id: {type:"string"} }, required:["sale_id"], additionalProperties:false }, strict:true });
+shopToolDefinitions.push({ type: "function", name: "bank_activity", description: "Read bank and Telebirr account activity for a date and optional account id, including incoming and outgoing amounts and account names. Read only.", parameters: { type:"object", properties:{ date:{type:"string"},account_id:nullableString }, required:["date","account_id"],additionalProperties:false },strict:true });
+
 /** Per-call tool runner. Writes go through propose → confirm, and each operation executes at most once. */
 export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) {
   const operations = new Map<string, VoiceOperation>();
+  let lastSaleId: string | null = null;
+  let correctionRequested = false;
+  function setUserSpeech(text: string) { if (/correct|change|replace|አስተካክል|ቀይር|ሳይሆን/i.test(text)) correctionRequested = true; }
 
   function propose(proposal: Proposal) {
     // A new proposal replaces any unconfirmed one: the request changed.
@@ -193,15 +206,24 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
   async function execute(op: VoiceOperation) {
     const p = op.proposal;
     if (p.kind === "sale") {
-      const { data, error } = await db.rpc("create_sale", {
-        p_sale_date: shopToday(),
+      const { data, error } = await db.rpc("save_sale", {
+        p_sale_id: (p.sale_id ?? null) as string,
+        p_request_id: op.id,
+        p_account_id: (p.account_id ?? null) as string,
+        p_sale_date: p.sale_date ?? shopToday(),
         p_payment_method: p.payment_method,
         p_customer_id: p.customer_id as string,
         p_note: "Voice assistant",
         p_items: p.items.map((i) => i.amount_birr == null ? i : { ...i, unit_price: i.unit_price * (i.units_per_bulk ?? 1) }),
       });
       if (error) throw new Error(error.message);
+      lastSaleId = String(data); correctionRequested = false;
       return data;
+    }
+    if (p.kind === "delete_sale") {
+      const { error } = await db.from("sales").delete().eq("id", p.sale_id);
+      if (error) throw new Error(error.message);
+      return p.sale_id;
     }
     if (p.kind === "expense") {
       const { data, error } = await db
@@ -259,12 +281,12 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
       if (!id) throw new Error("Invalid customer");
       const [c, sales, pays] = await Promise.all([
         db.from("customers").select("id, name, phone, credit_limit, balance_adjustment").eq("id", id).maybeSingle(),
-        db.from("sales").select("sale_date, payment_method, customer_id, sale_items(quantity, quantity_precise, line_total_birr, unit_price, unit_cost, item_name)").eq("customer_id", id).eq("payment_method", "credit").order("sale_date", { ascending: false }).limit(1000),
+        db.from("sales").select("sale_date, payment_method, customer_id, sale_items:sale_items_read(quantity, quantity_precise, line_total_birr, unit_price, unit_cost, item_name)").eq("customer_id", id).eq("payment_method", "credit").order("sale_date", { ascending: false }).limit(1000),
         db.from("debt_payments").select("customer_id, amount, paid_on, method").eq("customer_id", id).order("paid_on", { ascending: false }).limit(1000),
       ]);
       if (c.error || sales.error || pays.error) throw new Error("Could not load the customer");
       if (!c.data) return { error: "Unknown customer; use find_customers" };
-      const b = customerBalances([id], sales.data ?? [], pays.data ?? [], [c.data])[id]!;
+      const b = customerBalances([id], (sales.data ?? []).map((s) => ({...s,sale_items:moneyItems(s.sale_items)})), pays.data ?? [], [c.data])[id]!;
       const limit = creditLimitCheck(b.balance, c.data.credit_limit);
       return {
         name: c.data.name,
@@ -273,14 +295,14 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
         credit_limit_birr: limit.hasLimit ? Number(c.data.credit_limit) : null,
         credit_left_birr: limit.hasLimit ? limit.remaining : null,
         over_limit: limit.over,
-        recent_credit_sales: (sales.data ?? []).slice(0, 5).map((s) => ({ date: s.sale_date, total_birr: itemsRevenue(s.sale_items ?? []), items: (s.sale_items ?? []).map((i) => `${i.quantity} ${i.item_name}`) })),
+        recent_credit_sales: (sales.data ?? []).slice(0, 5).map((s) => ({ date: s.sale_date, total_birr: itemsRevenue(moneyItems(s.sale_items ?? [])), items: (s.sale_items ?? []).map((i) => `${i.quantity} ${i.item_name}`) })),
         recent_payments: (pays.data ?? []).slice(0, 5),
       };
     }
     if (name === "today_overview") {
       const today = shopToday();
       const [sales, expenses, low] = await Promise.all([
-        db.from("sales").select("id, sale_items(quantity, quantity_precise, line_total_birr, unit_price, unit_cost)").eq("sale_date", today).limit(1000),
+        db.from("sales").select("id, sale_items:sale_items_read(quantity, quantity_precise, line_total_birr, unit_price, unit_cost)").eq("sale_date", today).limit(1000),
         db.from("expenses").select("amount").eq("expense_date", today).limit(1000),
         db.from("products").select("name, stock, low_stock_alert, unit").limit(1000),
       ]);
@@ -289,7 +311,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
       return {
         date: today,
         sales_count: sales.data?.length ?? 0,
-        revenue_birr: itemsRevenue(items),
+        revenue_birr: itemsRevenue(moneyItems(items)),
         expenses_birr: Math.round((expenses.data ?? []).reduce((t, e) => t + Number(e.amount), 0) * 100) / 100,
         low_stock: (low.data ?? []).filter((p) => Number(p.stock) <= Number(p.low_stock_alert)).slice(0, 10),
       };
@@ -301,7 +323,30 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
         hint: "Advice only; nothing is recorded. Say the two or three most useful points in short sentences, quoting these figures exactly. Never invent or recalculate numbers.",
       };
     }
-    if (name === "propose_sale") {
+    if (name === "find_sales") {
+      const date = str(args["date"], 10); if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Specify a date");
+      let query = db.from("sales").select("id,sale_date,payment_method,customer_id,account_id,sale_items:sale_items_read(id,item_name,product_id,quantity,quantity_precise,unit_price,unit_cost,line_total_birr,unit),customers(name)").eq("sale_date", date).order("created_at", {ascending:false}).limit(20);
+      const customer = str(args["customer_id"],64); if (customer) query = query.eq("customer_id", customer);
+      const {data,error} = await query; if(error) throw new Error(error.message); return {sales:data};
+    }
+    if (name === "bank_activity") {
+      const date = str(args["date"],10); if(!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Specify a date");
+      const accounts=await db.from("money_accounts").select("id,name,kind,opening_balance").in("kind",["bank","telebirr"]).order("id");if(accounts.error)throw new Error(accounts.error.message);
+      let query=db.from("account_transactions").select("id,account_id,direction,amount,txn_date,description").eq("txn_date",date).order("created_at",{ascending:false}).limit(50);
+      const account=str(args["account_id"],64);if(account)query=query.eq("account_id",account);
+      const {data,error}=await query;if(error)throw new Error(error.message);return {accounts:accounts.data,transactions:data,preview_limit:50};
+    }
+    if (name === "propose_delete_sale") {
+      const id=str(args["sale_id"],64);if(!id)throw new Error("Identify the sale first");
+      const allowed=await db.rpc("shop_can_delete");if(!allowed.data)throw new Error("You do not have permission to delete sales");
+      const {data,error}=await db.from("sales").select("id,sale_date,sale_items:sale_items_read(quantity,quantity_precise,unit_price,unit_cost,line_total_birr),customers(name)").eq("id",id).single();if(error||!data)throw new Error("Sale not found");
+      return propose({kind:"delete_sale",sale_id:id,date:data.sale_date,customer:data.customers?.name??null,total:itemsRevenue(moneyItems(data.sale_items))});
+    }
+    if (name === "propose_sale" || name === "propose_edit_sale") {
+      const target = name === "propose_edit_sale" ? str(args["sale_id"],64) : correctionRequested ? lastSaleId : null;
+      if (name === "propose_edit_sale" && !target) throw new Error("Identify the sale to correct first");
+      const previous = target ? await db.from("sales").select("id,sale_date,sale_items:sale_items_read(id,product_id)").eq("id",target).single() : null;
+      if (previous?.error) throw new Error("Sale to correct not found");
       const method = args["payment_method"];
       if (typeof method !== "string" || !PAYMENT_METHODS.includes(method as never)) throw new Error("Invalid payment method");
       const customer = str(args["customer_id"], 64);
@@ -338,7 +383,8 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
         const p = data!.find((x) => x.id === w.product_id)!;
         return w.quantity > Number(p.stock) ? [{ product: p.name, in_stock: Number(p.stock), requested: w.quantity }] : [];
       });
-      const res = propose({ kind: "sale", payment_method: method, customer_id: customer, items, total: itemsRevenue(items) });
+      const linked = items.map((i) => { const old = previous?.data?.sale_items.find((x) => x.product_id === i.product_id); return old ? {...i,id:old.id} : i; });
+      const res = propose({ kind: "sale", ...(target ? {sale_id:target, sale_date:previous?.data?.sale_date ?? shopToday()} : {}), account_id:str(args["account_id"],64), payment_method: method, customer_id: customer, items:linked, total: itemsRevenue(items) });
       return short.length ? { ...res, stock_warning: short, warning_hint: "Tell the owner these items have less stock than requested before asking to confirm; stock will go below zero if they confirm." } : res;
     }
     if (name === "propose_expense") {
@@ -400,7 +446,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
     throw new Error("Unsupported backend tool");
   }
 
-  return { run };
+  return { run, setUserSpeech };
 }
 
 /** Products whose spoken aliases contain the query (or vice versa), ignoring case and spaces. */

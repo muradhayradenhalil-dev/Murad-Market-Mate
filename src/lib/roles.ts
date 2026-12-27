@@ -61,11 +61,12 @@ const ACCESS: Record<ShopRole, AppPath[]> = {
 };
 
 export function asRole(v: unknown): ShopRole {
-  return v === "manager" || v === "cashier" || v === "stock" || v === "viewer" ? v : "owner";
+  return v === "manager" || v === "cashier" || v === "stock" || v === "viewer" ? v : v === "owner" ? "owner" : "viewer";
 }
 
 /** Whether a role may open a page. Database rules enforce the same split on the data itself. */
 export function canOpen(role: ShopRole, path: string, permissions?: RolePermissions) {
+  if (permissions && !permissions.see_profit && (path === "/reports" || path === "/advisor")) return false;
   if (permissions && !permissions.see_credit && (path === "/credit" || path.startsWith("/credit/"))) return false;
   return ACCESS[role].some((p) => path === p || path.startsWith(`${p}/`));
 }

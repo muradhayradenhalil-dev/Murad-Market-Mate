@@ -302,6 +302,27 @@
       "when": 1798349012449,
       "tag": "0042_fix_credit_sale_amount_ambiguity",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798356663825,
+      "tag": "0043_customer_cash_loan_access_and_auditable_stock",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798356709694,
+      "tag": "0044_protect_staff_sale_profit_readouts",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798356942803,
+      "tag": "0045_preserve_owner_sale_purchase_costs",
+      "breakpoints": true
     }
   ]
 }

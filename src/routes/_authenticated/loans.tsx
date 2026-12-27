@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { getRouteApi, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery, useQuery } from "@tanstack/react-query";
 import { Plus, Printer, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -8,6 +8,7 @@ import { Money } from "@/components/shop/Money";
 import { MethodBadge } from "@/components/shop/MethodBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,7 +16,7 @@ import { loanSummary, RECEIVE_METHODS, type LoanStatus, type ReceiveMethod } fro
 import { formatMoney, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { printBrowserReceipt } from "@/lib/print-receipt";
-import { deleteRow, loansQuery, loanRepaymentsQuery, shopProfileQuery, type PersonalLoan, type LoanRepayment } from "@/lib/shop-data";
+import { customersQuery, deleteRow, loansQuery, loanRepaymentsQuery, shopProfileQuery, type PersonalLoan, type LoanRepayment } from "@/lib/shop-data";
 
 export const Route = createFileRoute("/_authenticated/loans")({
   head: () => ({ meta: [
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/_authenticated/loans")({
 
 function LoansPage() {
   const { t, lang } = useI18n();
+  const { role } = getRouteApi("/_authenticated").useRouteContext();
   const qc = useQueryClient();
   const { data: loans } = useSuspenseQuery(loansQuery());
   const { data: repayments } = useSuspenseQuery(loanRepaymentsQuery());
@@ -67,7 +69,8 @@ function LoansPage() {
     if (!ok) toast.error(t("printBlocked"));
   };
   return <div className="space-y-5">
-    <PageHeader title={t("loans")} action={<Button variant="hero" onClick={() => setNewLoan(true)}><Plus />{t("addLoan")}</Button>} />
+    <PageHeader title={t("loans")} action={<Button disabled={role === "viewer"} variant="hero" onClick={() => setNewLoan(true)}><Plus />{t("addLoan")}</Button>} />
+    <p className="text-sm text-muted-foreground">{t("cashLoanHint")}</p>
     <dl className="grid gap-4 border-y py-4 sm:grid-cols-3">
       {(["totalLent", "paidBack", "outstandingDebt"] as const).map((key, index) => <div key={key}><dt className="text-sm text-muted-foreground">{t(key)}</dt><dd className="mt-1 text-xl font-bold"><Money value={summaries.reduce((sum, s) => sum + (index === 0 ? s.lent : index === 1 ? s.paid : s.balance), 0)} /></dd></div>)}
     </dl>
@@ -93,12 +96,14 @@ function LoansPage() {
 
 function LoanDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const { t } = useI18n();
+  const {data:customers=[]}=useQuery(customersQuery()); const [customerId,setCustomerId]=useState("");
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayISO()); const [due, setDue] = useState(''); const [note, setNote] = useState('');
   const save = useMutation({ mutationFn: async () => {
-    const { error } = await supabase.from('personal_loans').insert({ borrower_name: name.trim(), phone: phone.trim() || null, amount: Number(amount), lent_on: date, due_on: due || null, note: note.trim() || null }); if (error) throw error;
+    const { error } = await supabase.from('personal_loans').insert({ customer_id:customerId||null, borrower_name: name.trim(), phone: phone.trim() || null, amount: Number(amount), lent_on: date, due_on: due || null, note: note.trim() || null }); if (error) throw error;
   }, onSuccess: () => { onSaved(); onClose(); toast.success(t('loanSaved')); }, onError: () => toast.error(t('somethingWrong')) });
   return <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent><DialogHeader><DialogTitle>{t('addLoan')}</DialogTitle></DialogHeader><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (due && due < date) { toast.error(t('invalidLoanDate')); return; } if (name.trim() && Number(amount) > 0) save.mutate(); }}>
+    <Select value={customerId||"none"} onValueChange={(v)=>{setCustomerId(v==="none"?"":v);const c=customers.find((c)=>c.id===v);if(c){setName(c.name);setPhone(c.phone??"");}}}><SelectTrigger aria-label={t("customer")}><SelectValue/></SelectTrigger><SelectContent><SelectItem value="none">{t("borrower")}</SelectItem>{customers.filter((c)=>!c.archived).map((c)=><SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>
     <Field id="loan-name" label={t('borrower')}><Input id="loan-name" required value={name} onChange={(e) => setName(e.target.value)} /></Field>
     <Field id="loan-phone" label={t('phone')}><Input id="loan-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
     <Field id="loan-amount" label={t('amount')}><Input id="loan-amount" type="number" min="0.01" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>

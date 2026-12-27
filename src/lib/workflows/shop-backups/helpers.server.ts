@@ -12,18 +12,18 @@ export async function backupOwners(day:string,after:string) {
 export async function beginBackup(owner:string,day:string) {
  const {supabaseAdmin:db}=await import("@/integrations/supabase/client.server"); const folder=`${owner}/${day}`;
  const {error}=await db.from("shop_backups").upsert({user_id:owner,backup_date:day,folder,status:"running"},{onConflict:"user_id,backup_date"});if(error)throw error;
- return TABLES.map((table)=>({id:table,table,owner,day,folder,page:0}));
+ return TABLES.map((table)=>({id:`${owner}-${table}`,table,owner,day,folder,page:0}));
 }
 export type BackupTask = Awaited<ReturnType<typeof beginBackup>>[number];
 export async function copyBackupPage(task:BackupTask) {
  const {supabaseAdmin:db}=await import("@/integrations/supabase/client.server");
  const column=task.table==="shop_profile"||task.table==="shop_role_permissions"?"owner_id":"user_id";
  const sort=task.table==="shop_profile"?"owner_id":task.table==="shop_role_permissions"?"role":"id";
- const {data,error}=await db.from(task.table).select("*").eq(column,task.owner).order(sort).range(task.page*500,task.page*500+499);if(error)throw error;
- const rows=data??[]; const path=`${task.folder}/records/${task.table}-${task.page}.json`;
+ const {data,error}=await db.from(task.table as "sales").select("*").eq(column as "user_id",task.owner).order(sort).range(task.page*500,task.page*500+499);if(error)throw error;
+ const rows=(data??[]) as unknown as Record<string,unknown>[]; const path=`${task.folder}/records/${task.table}-${task.page}.json`;
  const upload=await db.storage.from("shop-backups").upload(path,new Blob([JSON.stringify(rows)],{type:"application/json"}),{upsert:true,contentType:"application/json"});if(upload.error)throw upload.error;
  const photos:BackupPhoto[]=task.table==="debt_payments"?rows.flatMap((r)=>{const source=typeof r["proof_path"]==="string"?r["proof_path"]:"";const id=String(r["id"]);const file=source.split("/").pop();return source.startsWith(`${task.owner}/${id}/`)&&file?[{source,path:`${task.folder}/receipt-photos/${id}/${file}`,zipName:`receipt-photos/${id}/${file}`}]:[];}):[];
- return {page:{table:task.table,path},photos,next:rows.length===500?{...task,id:`${task.table}-${task.page+1}`,page:task.page+1}:null};
+ return {page:{table:task.table,path},photos,next:rows.length===500?{...task,id:`${task.owner}-${task.table}-${task.page+1}`,page:task.page+1}:null};
 }
 export async function copyBackupPhoto(photo:BackupPhoto) {
  const {supabaseAdmin:db}=await import("@/integrations/supabase/client.server");const {data,error}=await db.storage.from("payment-proofs").download(photo.source);if(error||!data)throw error??new Error("Receipt photo missing");
