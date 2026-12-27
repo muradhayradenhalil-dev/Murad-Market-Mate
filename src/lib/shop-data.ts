@@ -110,7 +110,7 @@ export const productsQuery = () =>
   queryOptions({
     queryKey: ["products"],
     queryFn: async () => {
-      return fetchAll<Product>((from, to) => supabase.from("products").select("*").order("name").range(from, to));
+      return fetchAll<Product>((from, to) => supabase.from("products_read" as "products").select("*").order("name").range(from, to));
     },
   });
 
@@ -150,7 +150,7 @@ export async function saveProduct(input: {
     if (error) throw error;
     return null;
   }
-  const { data, error } = await supabase.from("products").insert(fields).select().single();
+  const { data, error } = await supabase.from("products").insert(fields).select("id, name, unit, unit_price, stock").single();
   if (error) throw error;
   if (input.starting_stock && input.starting_stock > 0) {
     await addStock(data.id, input.starting_stock, input.unit_cost, null);
@@ -263,7 +263,7 @@ export async function exportAllData() {
   const out: Record<string, unknown[]> = {};
   for (const tbl of BACKUP_TABLES) {
     // Paged in a fixed order so large tables are complete, not cut at the response limit.
-    out[tbl] = await fetchAll<unknown>((a, b) => supabase.from((tbl === "sale_items" ? "sale_items_read" : tbl) as "sales").select("*").order("id").range(a, b));
+    out[tbl] = await fetchAll<unknown>((a, b) => supabase.from((tbl === "sale_items" ? "sale_items_read" : tbl === "products" ? "products_read" : tbl) as "sales").select("*").order("id").range(a, b));
   }
   const profile = await supabase.from("shop_profile").select("*");
   if (profile.error) throw profile.error;
@@ -433,10 +433,10 @@ export const loanRepaymentsQuery = () => queryOptions({
 export type StockOverview = Pick<Product, "id" | "category" | "stock" | "unit_cost" | "low_stock_alert">;
 export const stockOverviewQuery = () => queryOptions({
   queryKey: ["products", "overview"], staleTime: 60_000,
-  queryFn: () => fetchAll<StockOverview>((a, b) => supabase.from("products").select("id,category,stock,unit_cost,low_stock_alert").order("id").range(a, b)),
+  queryFn: () => fetchAll<StockOverview>((a, b) => supabase.from("products_read" as "products").select("id,category,stock,unit_cost,low_stock_alert").order("id").range(a, b)),
 });
 function filteredStock(search: string, category: string | null, low = false) {
-  let query = supabase.from((low ? "low_stock_products" : "products") as "products").select("*", { count: "exact" });
+  let query = supabase.from((low ? "low_stock_products" : "products_read") as "products").select("*", { count: "exact" });
   const term = search.trim().replace(/[%_\\]/g, "\\$&");
   if (term) query = query.or(`name.ilike.${JSON.stringify(`%${term}%`)},barcode.eq.${JSON.stringify(search.trim())}`);
   if (category !== null) query = category === "" ? query.or('category.is.null,category.eq.""') : query.eq("category", category);
@@ -455,7 +455,7 @@ export async function stockForPrint(search: string, category: string | null, low
   return fetchAll<Product>((a, b) => filteredStock(search, category, low).range(a, b));
 }
 export async function findBarcode(code: string) {
-  const { data, error } = await supabase.from("products").select("*").eq("barcode", code).limit(1).maybeSingle();
+  const { data, error } = await supabase.from("products_read" as "products").select("*").eq("barcode", code).limit(1).maybeSingle();
   if (error) throw error;
   return data;
 }

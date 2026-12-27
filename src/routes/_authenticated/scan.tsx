@@ -93,7 +93,7 @@ function ScanPage() {
     try {
       const hit = await findBarcode(q);
       if (hit) { add(toScan(hit)); setTyped(""); setMatches(null); return; }
-      const { data, error } = await supabase.from("products").select("id, name, unit, unit_price, unit_cost, stock").ilike("name", `%${q.replace(/[%_,()]/g, " ")}%`).order("name").limit(8);
+      const { data, error } = await supabase.from("products_read" as "products").select("id, name, unit, unit_price, unit_cost, stock").ilike("name", `%${q.replace(/[%_,()]/g, " ")}%`).order("name").limit(8);
       if (error) throw error;
       setMatches(data.map(toScan));
     } catch { toast.error(t("somethingWrong")); }
@@ -238,7 +238,7 @@ function NewProductForm({ draft, withStock, onCancel, onCreated }: { draft: { ba
       const created = await saveProduct({ name: name.trim(), unit, unit_price: Number(price), unit_cost: Number(cost) || 0, low_stock_alert: 0, barcode: barcode.trim() || null, ...(starting > 0 ? { starting_stock: starting } : {}) });
       if (!created) throw new Error(t("somethingWrong"));
       toast.success(t("productSaved"));
-      onCreated({ id: created.id, name: created.name, unit: created.unit, unit_price: Number(created.unit_price), unit_cost: Number(created.unit_cost), stock: starting });
+      onCreated({ id: created.id, name: created.name, unit: created.unit, unit_price: Number(created.unit_price), unit_cost: Number(cost) || 0, stock: starting });
     } catch (err) { toast.error(message(err, t("somethingWrong"))); } finally { setBusy(false); }
   }
   return <form onSubmit={submit} className="space-y-3 rounded-lg border border-primary/40 p-3">

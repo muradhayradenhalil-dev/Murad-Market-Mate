@@ -6,6 +6,7 @@ BEGIN
  PERFORM set_config('request.jwt.claim.sub',owner_id::text,true);
  SET LOCAL ROLE authenticated;
  INSERT INTO shop_members(owner_id,member_id,email,display_name,role) VALUES(owner_id,staff_id,staff_id::text||'@example.com','Privacy test manager','manager');
+ RESET ROLE; UPDATE shop_members m SET member_id=staff_id WHERE m.owner_id=owner_id; SET LOCAL ROLE authenticated;
  INSERT INTO products(name,unit,unit_price,unit_cost) VALUES('ስኳር','kg',120,100) RETURNING id INTO p;
  INSERT INTO stock_movements(product_id,kind,quantity) VALUES(p,'in',10);
  sid:=create_sale(current_date,'cash',null,null,jsonb_build_array(jsonb_build_object('product_id',p,'item_name','ስኳር','quantity',2,'unit_price',120,'unit_cost',100)),null);

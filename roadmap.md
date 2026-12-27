@@ -121,3 +121,9 @@
 - [x] Dashboard in the requested order; credit lists moved to the Credit page
 - [x] Look and feel: cards, Today card, quick buttons, amber Needs attention, smooth 7-day line with average, green pill tab, 16 px type
 - [x] Voice button never covers a tab; hide the Lovable badge on the published app
+
+## Security review and roles (December 27)
+- [x] Quick scan, access-rule audit of every table, view and function; fixes applied and tested at the database
+- [x] Roles moved to `user_roles`, checked by security-definer functions; cashier limited to Sales and Credit
+- [ ] Deep code scan — running in the background; review its findings when it finishes
+- [ ] Manager profit access — waiting on the owner's answer (currently off unless switched on in Settings)

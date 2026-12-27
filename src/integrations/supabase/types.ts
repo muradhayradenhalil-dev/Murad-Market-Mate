@@ -1078,6 +1078,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "sale_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_read"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "sale_items_sale_id_fkey"
             columns: ["sale_id"]
             isOneToOne: false
@@ -1371,6 +1378,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "stock_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_read"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "stock_movements_sale_id_fkey"
             columns: ["sale_id"]
             isOneToOne: false
@@ -1463,6 +1477,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "supplier_entries_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_read"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "supplier_entries_supplier_id_fkey"
             columns: ["supplier_id"]
             isOneToOne: false
@@ -1495,6 +1516,31 @@ export type Database = {
           name?: string
           note?: string | null
           phone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          shop_owner_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          shop_owner_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          shop_owner_id?: string
           user_id?: string
         }
         Relationships: []
@@ -1557,7 +1603,7 @@ export type Database = {
           name?: string | null
           stock?: number | null
           unit?: string | null
-          unit_cost?: number | null
+          unit_cost?: never
           unit_price?: number | null
           units_per_bulk?: number | null
           user_id?: string | null
@@ -1574,7 +1620,7 @@ export type Database = {
           name?: string | null
           stock?: number | null
           unit?: string | null
-          unit_cost?: number | null
+          unit_cost?: never
           unit_price?: number | null
           units_per_bulk?: number | null
           user_id?: string | null
@@ -1613,6 +1659,61 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      products_read: {
+        Row: {
+          aliases: string[] | null
+          barcode: string | null
+          bulk_unit_name: string | null
+          category: string | null
+          created_at: string | null
+          expiry_date: string | null
+          id: string | null
+          low_stock_alert: number | null
+          name: string | null
+          stock: number | null
+          unit: string | null
+          unit_cost: number | null
+          unit_price: number | null
+          units_per_bulk: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aliases?: string[] | null
+          barcode?: string | null
+          bulk_unit_name?: string | null
+          category?: string | null
+          created_at?: string | null
+          expiry_date?: string | null
+          id?: string | null
+          low_stock_alert?: number | null
+          name?: string | null
+          stock?: number | null
+          unit?: string | null
+          unit_cost?: never
+          unit_price?: number | null
+          units_per_bulk?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          aliases?: string[] | null
+          barcode?: string | null
+          bulk_unit_name?: string | null
+          category?: string | null
+          created_at?: string | null
+          expiry_date?: string | null
+          id?: string | null
+          low_stock_alert?: number | null
+          name?: string | null
+          stock?: number | null
+          unit?: string | null
+          unit_cost?: never
+          unit_price?: number | null
+          units_per_bulk?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
       }
       sale_items_read: {
         Row: {
@@ -1674,6 +1775,13 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_read"
             referencedColumns: ["id"]
           },
           {
@@ -1751,6 +1859,13 @@ export type Database = {
           due_on: string
         }[]
       }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       process_recurring_payments: {
         Args: { p_kind?: string; p_owner?: string; p_today: string }
         Returns: number
@@ -1821,7 +1936,7 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "manager" | "cashier" | "stock" | "viewer"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1948,6 +2063,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["manager", "cashier", "stock", "viewer"],
+    },
   },
 } as const

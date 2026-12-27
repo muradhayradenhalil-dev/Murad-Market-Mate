@@ -31,7 +31,7 @@ use the editor.
 
 ## Project rules
 - Signed-in pages live under `src/routes/_authenticated/` (client-only gate, redirects to `/auth`); `/` is a public landing that forwards signed-in users to `/dashboard`. Why: the session is in browser storage, so SSR cannot gate.
-- Data is read and written from the browser with the generated client and shop-scoped RLS (`user_id = shop_owner_id()` plus `shop_can(area)`; staff rows in `shop_members`); sales and their items are created together via the `create_sale` database function. Why: one owner per account, and a sale must never exist without items.
+- Data is read and written from the browser with the generated client and shop-scoped RLS (`user_id = shop_owner_id()` plus `shop_can(area)`; staff invites in `shop_members`, roles in `user_roles`); sales and their items are created together via the `create_sale` database function. Why: one owner per account, and a sale must never exist without items.
 - All money math (revenue, profit, debt balances) lives in `src/lib/finance.ts` and is covered by `src/test/finance.test.ts`. Why: one tested source of truth for every screen.
 - All user-facing text goes through `src/lib/i18n.tsx` (English + Amharic dictionaries share one key set). Why: the app must stay fully bilingual.
 - Product stock changes only through `stock_movements` rows (a trigger updates `products.stock`; `create_sale` inserts sale deductions). Why: one auditable history and stock returns when a sale is deleted.

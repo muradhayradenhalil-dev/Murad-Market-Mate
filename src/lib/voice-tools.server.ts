@@ -253,10 +253,10 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
     if (name === "find_products") {
       const q = (str(args["query"], 80) ?? "").replace(/[%,()]/g, " ").trim();
       const cols = "id, name, unit, unit_price, unit_cost, stock, category";
-      const { data, error } = await db.from("products").select(cols).or(`name.ilike.%${q}%,barcode.eq.${q}`).limit(8);
+      const { data, error } = await db.from("products_read" as "products").select(cols).or(`name.ilike.%${q}%,barcode.eq.${q}`).limit(8);
       if (error) throw new Error(error.message);
       if (data?.length) return { products: data };
-      const aliased = await db.from("products").select(`${cols}, aliases`).not("aliases", "eq", "{}").limit(1000);
+      const aliased = await db.from("products_read" as "products").select(`${cols}, aliases`).not("aliases", "eq", "{}").limit(1000);
       const hits = matchAliases(aliased.data ?? [], q);
       if (hits.length) return { products: hits.slice(0, 8) };
       // Spoken names may be Amharic, English or a transliteration of what is stored:
@@ -366,7 +366,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void) 
           line_total: o["line_total"] == null ? null : pos(o["line_total"], "line total"),
         };
       });
-      const { data, error } = await db.from("products").select("id, name, unit, unit_price, unit_cost, stock").in("id", wanted.map((w) => w.product_id));
+      const { data, error } = await db.from("products_read" as "products").select("id, name, unit, unit_price, unit_cost, stock").in("id", wanted.map((w) => w.product_id));
       if (error) throw new Error(error.message);
       const items = wanted.map((w) => {
         const p = data?.find((x) => x.id === w.product_id);
