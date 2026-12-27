@@ -59,3 +59,4 @@ use the editor.
 - Voice matches `aliases` via `matchAliases` for spoken names.
 - Customer search uses `searchCustomers` for consistent matching.
 - Telebirr/bank sales, repayments and supplier payments mirror into account_transactions; `cashFlowSummary` keeps supplier/Equb/loans out of net profit. Why: no double-counted cost.
+- Navigation is defined in `src/lib/nav.ts` (tested in nav.test.ts): four main tabs plus `/more`; secondary pages are reached from More or from a button on their parent page, never as extra tabs. Why: the bar must stay at five items and the voice button clear of it.

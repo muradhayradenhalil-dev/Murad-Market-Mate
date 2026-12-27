@@ -1,4 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { Coffee } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { PageHeader } from "@/components/shop/AppShell";
@@ -46,7 +48,7 @@ function ReportsPage() {
     loanRepayments: repay.data.filter((r) => inRange(r.paid_on)),
   }) : null;
   return <div className="space-y-8">
-    <PageHeader title={t("reports")} subtitle={t("reportsSubtitle")} />
+    <PageHeader title={t("reports")} subtitle={t("reportsSubtitle")} action={<Button asChild variant="outline"><Link to="/ventures"><Coffee /> {t("ventures")}</Link></Button>} />
     <section className="space-y-4" aria-labelledby="pl-title">
       <h2 id="pl-title" className="text-xl font-bold">{t("profitLoss")}</h2>
       <div className="flex flex-wrap gap-3">

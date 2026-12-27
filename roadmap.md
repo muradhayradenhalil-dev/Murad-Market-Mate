@@ -115,3 +115,9 @@
 - [x] Preserve weighed kg/Birr entry rules and test credit save
 
 - [ ] Exercise the private backup workflow end-to-end — waits on a saved workflow version and a requested test run; definition validated without running it
+
+## Navigation, Dashboard and look (December 27)
+- [ ] Five-item bottom bar (Dashboard, Sales, Credit, Stock, More) with a More page; Scan as a button in Sales and Stock
+- [ ] Dashboard in the requested order; credit lists moved to the Credit page
+- [ ] Look and feel: cards, Today card, quick buttons, amber Needs attention, smooth 7-day line with average, green pill tab, 16 px type
+- [ ] Voice button never covers a tab; hide the Lovable badge on the published app

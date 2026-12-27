@@ -2,9 +2,10 @@ import { OwnerSalesView } from "@/components/shop/OwnerSalesView";
 import { CustomerSalesView } from "@/components/shop/CustomerSalesView";
 import { canViewOwnerSales } from "@/lib/roles";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { createFileRoute, getRouteApi } from "@tanstack/react-router";
+import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus, ScanLine } from "lucide-react";
+import { canOpen } from "@/lib/roles";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/shop/AppShell";
 import { DateNav } from "@/components/shop/DateNav";
@@ -55,9 +56,16 @@ function SalesPage() {
       <PageHeader
         title={t("sales")}
         action={
-          <Button disabled={role === "viewer"} variant="hero" size="lg" onClick={() => setOpen(true)}>
-            <Plus /> {t("newSale")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {canOpen(role, "/scan") ? (
+              <Button asChild variant="outline" size="lg">
+                <Link to="/scan"><ScanLine /> {t("scanBarcode")}</Link>
+              </Button>
+            ) : null}
+            <Button disabled={role === "viewer"} variant="hero" size="lg" onClick={() => setOpen(true)}>
+              <Plus /> {t("newSale")}
+            </Button>
+          </div>
         }
       />
       <div className="mb-4 max-w-md">

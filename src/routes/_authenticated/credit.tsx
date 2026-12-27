@@ -31,7 +31,8 @@ import {
 import { ReliabilityBadge } from "@/components/shop/ReliabilityBadge";
 import { cn } from "@/lib/utils";
 import { reminderMessage, smsLink, telegramLink, whatsappLink } from "@/lib/reminders";
-import { AgingBadge, CreditAging } from "@/components/shop/CreditAging";
+import { AgingBadge, CreditAgeAlerts, CreditAging } from "@/components/shop/CreditAging";
+import { CreditFollowUp } from "@/components/shop/CreditFollowUp";
 import { InstallmentPlan } from "@/components/shop/InstallmentPlan";
 import { agingBucket } from "@/lib/finance";
 import { todayISO } from "@/lib/format";
@@ -52,6 +53,7 @@ export const Route = createFileRoute("/_authenticated/credit")({
 
 function CreditPage() {
   const { t } = useI18n();
+  const { role } = Route.useRouteContext();
   const customers = useQuery(customersQuery());
   const sales = useQuery(creditSalesQuery());
   const payments = useQuery(paymentsQuery());
@@ -120,7 +122,9 @@ function CreditPage() {
         <StatCard label={t("creditProfit")} value={totals.profit} icon={TrendingUp} signed />
       </section>
 
+      {role === "owner" ? <div className="mt-4"><CreditAgeAlerts /></div> : null}
       <CreditDeadlines />
+      {role === "owner" ? <CreditFollowUp /> : null}
       <CreditAging />
       {alerts.length > 0 ? <section role="status" className="mt-4 border-l-4 border-destructive bg-destructive/10 p-4"><h2 className="font-semibold">{t("creditAlerts")}</h2><ul className="mt-2 space-y-1 text-sm">{alerts.map(({ customer, b }) => <li key={customer.id}>{customer.name} · {t(creditLimitCheck(b.balance, customer.credit_limit).over ? "overLimit" : "atLimit")} · <Money value={b.balance} /></li>)}</ul></section> : null}
       <div className="mb-3 mt-6 flex items-center justify-between gap-2"><h2 className="text-lg font-bold">{t(showArchived ? "archivedCustomers" : "customers")}</h2><Button variant="outline" size="sm" aria-pressed={showArchived} onClick={() => setShowArchived((v) => !v)}>{t(showArchived ? "customers" : "archivedCustomers")}</Button></div>

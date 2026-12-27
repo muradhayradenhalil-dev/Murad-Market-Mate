@@ -1,36 +1,33 @@
-import { CreditDeadlines } from "@/components/shop/CreditDeadlines";
-import { CreditAgeAlerts, CreditAging } from "@/components/shop/CreditAging";
-import { CreditFollowUp } from "@/components/shop/CreditFollowUp";
-import { DashboardCustomize, useHiddenSections } from "@/components/shop/DashboardCustomize";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Boxes, HandCoins, PiggyBank, Plus, ReceiptText, TrendingUp, Wallet } from "lucide-react";
-import { useMemo, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { PageHeader } from "@/components/shop/AppShell";
-import { DateNav } from "@/components/shop/DateNav";
-import { methodBg, methodIcon, methodLabelKey } from "@/components/shop/MethodBadge";
+import { AlertTriangle, ChevronDown, HandCoins, Plus, ReceiptText, ScanLine, type LucideIcon } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ExpenseDialog } from "@/components/shop/ExpenseDialog";
+import { methodIcon, methodLabelKey } from "@/components/shop/MethodBadge";
 import { Money } from "@/components/shop/Money";
 import { NewSaleDialog } from "@/components/shop/NewSaleDialog";
-import { SaleCard } from "@/components/shop/SaleCard";
-import { StatCard } from "@/components/shop/StatCard";
 import { ProfitDetails } from "@/components/shop/ProfitDetails";
-import { Button } from "@/components/ui/button";
-import { customerBalances, highestBalances, PAYMENT_METHODS, shopOverview, summarize } from "@/lib/finance";
-import { OwnerOverview } from "@/components/shop/OwnerOverview";
-import { addDays, formatDate, formatMoney, todayISO } from "@/lib/format";
-import { RecurringPayments } from "@/components/shop/RecurringPayments";
 import { PushAlertsButton } from "@/components/shop/PushAlertsButton";
+import { ReceivePaymentDialog } from "@/components/shop/ReceivePaymentDialog";
+import { RecurringPayments } from "@/components/shop/RecurringPayments";
+import { supabase } from "@/integrations/supabase/client";
+import { creditDeadlineReminders } from "@/lib/customer-statements";
+import { accountDayReport, creditAgeWarnings, creditAgingReport, customerBalances, overdueCredit, PAYMENT_METHODS, shopOverview, stockStatus, summarize } from "@/lib/finance";
+import { addDays, formatDate, formatMoney, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { canOpen } from "@/lib/roles";
 import {
+  accountTxnsQuery,
+  allocationsQuery,
   creditSalesQuery,
-  equbEntriesQuery,
-  stockOverviewQuery,
   customersQuery,
+  equbEntriesQuery,
   expensesRangeQuery,
+  moneyAccountsQuery,
   paymentsQuery,
-  paymentsRangeQuery,
   salesRangeQuery,
+  stockOverviewQuery,
 } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
 
@@ -38,9 +35,9 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
       { title: "Dashboard — Murad Shop" },
-      { name: "description", content: "Today's revenue, net profit and sales by payment method." },
+      { name: "description", content: "Today's sales, profit, money in, what needs attention and balances." },
       { property: "og:title", content: "Dashboard — Murad Shop" },
-      { property: "og:description", content: "Today's revenue, net profit and sales by payment method." },
+      { property: "og:description", content: "Today's sales, profit, money in, what needs attention and balances." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -48,230 +45,289 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
 });
 
+const card = "rounded-3xl border bg-card p-5 shadow-soft";
+const LIST = 5;
+
 function Dashboard() {
   const { t, lang } = useI18n();
   const { role, permissions } = Route.useRouteContext();
-  const hidden = useHiddenSections();
-  const show = (id: string) => !hidden.has(id);
-  const [day, setDay] = useState(todayISO());
-  const [saleOpen, setSaleOpen] = useState(false);
-  const [profitMode, setProfitMode] = useState<"gross" | "net" | null>(null);
+  const day = todayISO();
   const from = addDays(day, -6);
+  const [saleOpen, setSaleOpen] = useState(false);
+  const [expenseOpen, setExpenseOpen] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
+  const [profitOpen, setProfitOpen] = useState(false);
+  const seeCredit = permissions.see_credit;
+  const seeMoney = canOpen(role, "/accounts", permissions);
 
   const sales = useQuery(salesRangeQuery(from, day));
   const expenses = useQuery(expensesRangeQuery(from, day));
-  const payments = useQuery(paymentsRangeQuery(from, day));
-  const customers = useQuery(customersQuery());
-  const creditSales = useQuery(creditSalesQuery());
-  const allPayments = useQuery(paymentsQuery());
+  const customers = useQuery({ ...customersQuery(), enabled: seeCredit });
+  const creditSales = useQuery({ ...creditSalesQuery(), enabled: seeCredit });
+  const allPayments = useQuery({ ...paymentsQuery(), enabled: seeCredit });
+  const allocations = useQuery({ ...allocationsQuery(), enabled: seeCredit });
   const stockList = useQuery(stockOverviewQuery());
-  const equbList = useQuery(equbEntriesQuery());
+  const equbList = useQuery({ ...equbEntriesQuery(), enabled: seeMoney });
+  const accounts = useQuery({ ...moneyAccountsQuery(), enabled: seeMoney });
+  const txns = useQuery({ ...accountTxnsQuery(), enabled: seeMoney });
+  const lowList = useQuery({
+    queryKey: ["products", "low-list"],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("low_stock_products").select("id,name,stock,unit,low_stock_alert").order("stock").order("id").limit(LIST);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const loading = sales.isLoading || expenses.isLoading;
+  const daySales = useMemo(() => (sales.data ?? []).filter((s) => s.sale_date === day), [sales.data, day]);
+  const dayExpenses = useMemo(() => (expenses.data ?? []).filter((e) => e.expense_date === day), [expenses.data, day]);
+  const summary = useMemo(() => summarize(daySales, dayExpenses, []), [daySales, dayExpenses]);
   const overview = useMemo(() => shopOverview(stockList.data ?? [], equbList.data ?? []), [stockList.data, equbList.data]);
 
-  const loading = sales.isLoading || expenses.isLoading || payments.isLoading;
-
-  const daySales = useMemo(() => (sales.data ?? []).filter((s) => s.sale_date === day), [sales.data, day]);
-  const summary = useMemo(
-    () =>
-      summarize(
-        daySales,
-        (expenses.data ?? []).filter((e) => e.expense_date === day),
-        (payments.data ?? []).filter((p) => p.paid_on === day),
-      ),
-    [daySales, expenses.data, payments.data, day],
-  );
-
-  const creditLoading = customers.isLoading || creditSales.isLoading || allPayments.isLoading;
-  const debtors = useMemo(() => {
+  const creditLoading = seeCredit && (customers.isLoading || creditSales.isLoading || allPayments.isLoading || allocations.isLoading);
+  const credit = useMemo(() => {
     // Partly loaded records would show wrong balances for a moment.
-    if (creditLoading) return [];
-    const ids = (customers.data ?? []).map((c) => c.id);
-    const b = customerBalances(ids, creditSales.data ?? [], allPayments.data ?? [], customers.data ?? []);
-    return highestBalances(customers.data ?? [], b);
-  }, [customers.data, creditSales.data, allPayments.data, creditLoading]);
-  const outstanding = useMemo(() => debtors.reduce((s, c) => s + c.balance, 0), [debtors]);
+    if (!seeCredit || creditLoading) return { overdue: overdueCredit({ customers: [] }), near: [], total: 0 };
+    const list = customers.data ?? [];
+    const report = creditAgingReport(list, creditSales.data ?? [], allPayments.data ?? [], day, allocations.data ?? []);
+    const balances = customerBalances(list.map((c) => c.id), creditSales.data ?? [], allPayments.data ?? [], list);
+    const pastDue = creditDeadlineReminders(list, balances, day, allPayments.data ?? []).filter((r) => r.status === "overdue").map((r) => r.id);
+    return { overdue: overdueCredit(report, pastDue), near: creditAgeWarnings(report), total: report.total };
+  }, [seeCredit, creditLoading, customers.data, creditSales.data, allPayments.data, allocations.data, day]);
 
-  const chart = useMemo(() => {
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = addDays(from, i);
-      const s = summarize(
-        (sales.data ?? []).filter((x) => x.sale_date === d),
-        (expenses.data ?? []).filter((x) => x.expense_date === d),
-        [],
-      );
-      return {
-        day: formatDate(d, lang, { weekday: "short", day: undefined, month: undefined, year: undefined }),
-        revenue: s.revenue,
-        profit: s.netProfit,
-      };
-    });
-  }, [from, sales.data, expenses.data, lang]);
+  const balances = useMemo(() => {
+    const report = accountDayReport(accounts.data ?? [], txns.data ?? [], day);
+    return (accounts.data ?? []).map((a) => ({ id: a.id, name: a.name, current: report[a.id]?.current ?? 0 }));
+  }, [accounts.data, txns.data, day]);
+  const balanceTotal = balances.reduce((s, a) => s + a.current, 0);
 
-  const maxMethod = Math.max(1, ...PAYMENT_METHODS.map((m) => summary.byMethod[m]));
+  const chart = useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, i) => {
+        const d = addDays(from, i);
+        const revenue = summarize((sales.data ?? []).filter((x) => x.sale_date === d), [], []).revenue;
+        return { day: formatDate(d, lang, { weekday: "short", day: undefined, month: undefined, year: undefined }), revenue };
+      }),
+    [from, sales.data, lang],
+  );
+  const average = Math.round((chart.reduce((s, c) => s + c.revenue, 0) / 7) * 100) / 100;
+
+  const stockProblems = overview.low + overview.out;
+  const attention = credit.overdue.count + credit.near.length + stockProblems;
+
+  const quick: { label: string; icon: LucideIcon; show: boolean; onClick?: () => void; to?: "/scan" }[] = [
+    { label: t("newSale"), icon: Plus, show: true, onClick: () => setSaleOpen(true) },
+    { label: t("scanBarcode"), icon: ScanLine, show: canOpen(role, "/scan", permissions), to: "/scan" },
+    { label: t("receivePayment"), icon: HandCoins, show: seeCredit, onClick: () => setPayOpen(true) },
+    { label: t("addExpense"), icon: ReceiptText, show: canOpen(role, "/expenses", permissions), onClick: () => setExpenseOpen(true) },
+  ];
+  const quickTile = "flex min-h-24 w-full flex-col items-center justify-center gap-2 rounded-3xl border bg-card px-1 py-3 text-center text-sm font-semibold leading-tight shadow-soft active:bg-muted";
 
   return (
-    <div>
-      <PageHeader
-        title={t("dashboard")}
-        action={
-          <Button variant="hero" size="lg" onClick={() => setSaleOpen(true)}>
-            <Plus /> {t("newSale")}
-          </Button>
-        }
-      />
-      {role === "owner" ? <CreditAgeAlerts /> : null}
-      <div className="mb-5 max-w-md">
-        <DateNav value={day} onChange={setDay} />
-      </div>
+    <div className="mx-auto max-w-3xl space-y-5 text-base">
+      <h1 className="sr-only">{t("dashboard")}</h1>
 
-      {role === "owner" ? (
-        <OwnerOverview
-          loading={loading}
-          revenue={summary.revenue}
-          grossProfit={summary.grossProfit}
-          salesCount={summary.salesCount}
-          byMethod={summary.byMethod}
-          outstanding={outstanding}
-          debtors={debtors}
-          creditLoading={creditLoading}
-          onProfitClick={() => setProfitMode("gross")}
-        />
-      ) : null}
-      {role === "owner" ? <DashboardCustomize /> : null}
-      <PushAlertsButton />
-      <RecurringPayments />
-      {show("creditDeadlines") && <CreditDeadlines />}
-      {role === "owner" ? <CreditFollowUp /> : null}
-      {show("creditAging") && <CreditAging />}
-      {permissions.see_profit && show("cashFlow") && <><h2 className="mb-3 mt-4 text-lg font-bold">{t("cashFlowSummary")}</h2>
-      <section className="grid gap-4 lg:grid-cols-3">
-        <div className="relative overflow-hidden rounded-2xl surface-hero p-5 lg:col-span-2">
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div>
-              <p className="text-sm font-semibold opacity-80">{t("totalRevenue")}</p>
-              <p className="mt-1 font-display text-4xl font-bold num">{loading ? "…" : formatMoney(summary.revenue, lang)}</p>
-              <p className="mt-1 text-xs opacity-75">
-                {summary.salesCount} {t("salesCount")}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm font-semibold opacity-80">{t("netProfit")}</p>
-              <button type="button" disabled={loading} onClick={() => permissions.see_profit && setProfitMode("net")} aria-label={t("netProfitDetails")}
-                className={cn(
-                  "mt-1 rounded-md text-left font-display text-4xl font-bold num focus-visible:outline-2 focus-visible:outline-ring",
-                  permissions.see_profit && "cursor-pointer underline decoration-dotted underline-offset-4",
-                  summary.netProfit < 0 && "text-accent",
-                )}
-              >
-                {loading ? "…" : formatMoney(summary.netProfit, lang)}
-              </button>
-              <p className="mt-1 text-xs opacity-75">{t("profitHint")}</p>
-            </div>
-          </div>
-          <div className="tibeb absolute inset-x-0 bottom-0 opacity-90" aria-hidden />
-        </div>
+      {/* 1. Today */}
+      <section aria-label={t("todaySales")} className="relative overflow-hidden rounded-3xl surface-hero p-5 pb-7">
+        <p className="text-base font-semibold opacity-85">{t("todaySales")} · {formatDate(day, lang)}</p>
+        <p className="num mt-1 text-5xl font-extrabold tracking-tight" data-testid="today-sales">{loading ? "…" : formatMoney(summary.revenue, lang)}</p>
+        <p className="mt-1 text-base opacity-85">{summary.salesCount} {t("salesCount")}</p>
+        {permissions.see_profit ? (
+          <button type="button" disabled={loading} onClick={() => setProfitOpen(true)} aria-label={t("grossProfitDetails")} className="mt-4 flex w-full items-baseline justify-between gap-3 rounded-2xl bg-primary-foreground/12 px-4 py-3 text-left">
+            <span className="text-base font-semibold">{t("grossProfit")}</span>
+            <span className="num text-2xl font-bold underline decoration-dotted underline-offset-4" data-testid="today-profit">{loading ? "…" : formatMoney(summary.grossProfit, lang)}</span>
+          </button>
+        ) : null}
+        <ul className="mt-3 grid grid-cols-4 gap-2" aria-label={t("byPaymentMethod")}>
+          {PAYMENT_METHODS.map((m) => {
+            const Icon = methodIcon[m];
+            return (
+              <li key={m} className="min-w-0 rounded-2xl bg-primary-foreground/12 px-1 py-2 text-center">
+                <Icon className="mx-auto size-5 opacity-90" aria-hidden />
+                <span className="mt-1 block truncate text-xs opacity-85">{t(methodLabelKey[m])}</span>
+                <span className="num block truncate text-base font-bold" title={formatMoney(summary.byMethod[m], lang)}>
+                  {loading ? "…" : Math.round(summary.byMethod[m]).toLocaleString("en-US")}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="tibeb absolute inset-x-0 bottom-0" aria-hidden />
+      </section>
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-          <StatCard label={t("grossProfit")} value={summary.grossProfit} icon={TrendingUp} signed disabled={loading} {...(permissions.see_profit ? { onClick: () => setProfitMode("gross") } : {})} />
-          <StatCard label={t("expenses")} value={summary.expenses} icon={ReceiptText} />
-        </div>
-      </section></>}
+      {/* 2. Quick buttons */}
+      <ul className="grid grid-cols-4 gap-3">
+        {quick.filter((q) => q.show).map((q) => {
+          const inner = (
+            <>
+              <span className="flex size-11 items-center justify-center rounded-full bg-primary/12 text-primary"><q.icon className="size-6" aria-hidden /></span>
+              {q.label}
+            </>
+          );
+          return (
+            <li key={q.label}>
+              {q.to ? <Link to={q.to} className={quickTile}>{inner}</Link> : <button type="button" onClick={q.onClick} className={quickTile}>{inner}</button>}
+            </li>
+          );
+        })}
+      </ul>
 
-      {show("debt") && <section className="mt-4 grid grid-cols-2 gap-3">
-        <StatCard label={t("debtCollected")} value={summary.debtCollected} icon={HandCoins} />
-        <StatCard label={t("outstandingDebt")} value={outstanding} icon={Wallet} tone="warn" />
-      </section>}
-
-      {show("stock") && <section className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label={t("stockValue")} value={overview.stockValue} icon={Boxes} />
-        <div className={cn("rounded-xl border bg-card p-4 shadow-soft", overview.low + overview.out > 0 && "border-credit/50 bg-credit/10")}>
-          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-            <AlertTriangle className="size-4" aria-hidden />
-            {t("lowStock")} / {t("outOfStock")}
-          </div>
-          <p className="num mt-2 font-display text-xl font-bold">{overview.low} / {overview.out}</p>
-        </div>
-        <StatCard label={`${t("equb")} · ${t("equbPaid")}`} value={overview.equbPaid} icon={PiggyBank} />
-        <StatCard label={`${t("equb")} · ${t("equbReceived")}`} value={overview.equbReceived} icon={PiggyBank} />
-      </section>}
-
-      {show("charts") && <section className="mt-6 grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border bg-card p-5 shadow-soft">
-          <h2 className="text-lg font-bold">{t("byPaymentMethod")}</h2>
-          <ul className="mt-4 space-y-3">
-            {PAYMENT_METHODS.map((m) => {
-              const Icon = methodIcon[m];
-              const v = summary.byMethod[m];
-              return (
-                <li key={m}>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="flex items-center gap-2 font-semibold">
-                      <span className={cn("flex size-7 items-center justify-center rounded-lg text-on-method", methodBg[m])}>
-                        <Icon className="size-4" aria-hidden />
-                      </span>
-                      {t(methodLabelKey[m])}
-                    </span>
-                    <Money value={v} className="font-semibold" />
-                  </div>
-                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className={cn("h-full rounded-full transition-all", methodBg[m])}
-                      style={{ width: `${(v / maxMethod) * 100}%` }}
-                    />
-                  </div>
+      {/* 3. Needs attention */}
+      <details className="group rounded-3xl border border-credit/50 bg-credit/15 shadow-soft">
+        <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 p-5 text-lg font-bold [&::-webkit-details-marker]:hidden">
+          <AlertTriangle className="size-6 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">{t("needsAttention")}</span>
+          <span data-testid="attention-count" className={cn("num rounded-full px-3 py-1 text-base", attention > 0 ? "bg-credit text-accent-foreground" : "bg-card text-muted-foreground")}>{creditLoading ? "…" : attention}</span>
+          <ChevronDown className="size-5 shrink-0 group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="space-y-4 px-5 pb-5">
+          {attention === 0 && !creditLoading ? <p>{t("nothingNeedsAttention")}</p> : null}
+          {credit.overdue.count > 0 ? (
+            <AttentionGroup title={t("overdueCredit")} danger summary={<><span className="num">{credit.overdue.count}</span> {t("customersCount")} · <Money value={credit.overdue.total} className="font-bold" /></>} more={credit.overdue.count - LIST}>
+              {credit.overdue.customers.slice(0, LIST).map((c) => (
+                <CustomerLine key={c.id} id={c.id} name={c.name} days={`${c.days} ${t("daysOld")}`} balance={c.balance} />
+              ))}
+            </AttentionGroup>
+          ) : null}
+          {credit.near.length > 0 ? (
+            <AttentionGroup title={t("creditNear30")} summary={<><span className="num">{credit.near.length}</span> {t("customersCount")}</>} more={credit.near.length - LIST}>
+              {credit.near.slice(0, LIST).map((c) => (
+                <CustomerLine key={c.id} id={c.id} name={c.name} days={`${c.days} ${t("daysOld")}`} balance={c.balance} />
+              ))}
+            </AttentionGroup>
+          ) : null}
+          {stockProblems > 0 ? (
+            <AttentionGroup title={t("lowStock")} danger={overview.out > 0} summary={<><span className="num">{overview.low}</span> {t("lowStock")} · <span className={cn("num", overview.out > 0 && "font-bold text-loss")}>{overview.out} {t("outOfStock")}</span></>} more={0}>
+              {(lowList.data ?? []).map((p) => (
+                <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 py-2">
+                  <span className="truncate font-semibold">{p.name}</span>
+                  <span className={cn("num font-bold", stockStatus(p.stock ?? 0, p.low_stock_alert ?? 0) === "out" && "text-loss")}>{Number(p.stock ?? 0)} {p.unit ?? ""}</span>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+              <li className="pt-2"><Link to="/inventory" className="font-semibold text-primary underline">{t("seeAll")}</Link></li>
+            </AttentionGroup>
+          ) : null}
         </div>
+      </details>
 
-        <div className="rounded-2xl border bg-card p-5 shadow-soft">
+      {/* 4. Cash and bank balances */}
+      {seeMoney ? (
+        <section className={card} aria-label={t("cashBankBalances")}>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-bold">{t("cashBankBalances")}</h2>
+            <Link to="/accounts" className="shrink-0 font-semibold text-primary underline">{t("seeAll")}</Link>
+          </div>
+          {accounts.isLoading ? (
+            <p className="mt-3 text-muted-foreground">{t("loading")}</p>
+          ) : balances.length === 0 ? (
+            <p className="mt-3 text-muted-foreground">{t("noAccounts")}</p>
+          ) : (
+            <>
+              <ul className="mt-2 divide-y">
+                {balances.map((a) => (
+                  <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 py-2.5">
+                    <span className="truncate">{a.name}</span>
+                    <Money value={a.current} className="text-lg font-bold" />
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 border-t pt-3 font-semibold">
+                <span>{t("total")}</span>
+                <Money value={balanceTotal} className="text-2xl font-extrabold text-primary" />
+              </p>
+            </>
+          )}
+        </section>
+      ) : null}
+
+      {/* 5. Last 7 days */}
+      <section className={card} aria-label={t("last7Days")}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-bold">{t("last7Days")}</h2>
-          <div className="mt-4 h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chart} margin={{ left: -16, right: 4, top: 4 }}>
-                <CartesianGrid vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={11} />
-                <YAxis tickLine={false} axisLine={false} fontSize={11} width={56} />
-                <Tooltip
-                  formatter={(v: number) => formatMoney(v, lang)}
-                  contentStyle={{
-                    background: "var(--popover)",
-                    border: "1px solid var(--border)",
-                    borderRadius: 12,
-                    fontSize: 12,
-                  }}
-                  cursor={{ fill: "var(--muted)" }}
-                />
-                <Bar dataKey="revenue" name={t("revenue")} fill="var(--chart-1)" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="profit" name={t("netProfit")} fill="var(--chart-2)" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="mt-2 flex gap-4 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-1" />{t("revenue")}</span>
-            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-2" />{t("netProfit")}</span>
-          </div>
+          <p className="text-muted-foreground">{t("average")}: <Money value={average} className="font-bold text-foreground" /></p>
         </div>
-      </section>}
+        <div className="mt-4 h-56">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={chart} margin={{ left: -8, right: 8, top: 8 }}>
+              <defs>
+                <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="var(--primary)" stopOpacity={0.03} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} stroke="var(--border)" />
+              <XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={13} />
+              <YAxis tickLine={false} axisLine={false} fontSize={13} width={56} />
+              <Tooltip
+                formatter={(v: number) => formatMoney(v, lang)}
+                contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 12, fontSize: 14 }}
+              />
+              <ReferenceLine y={average} stroke="var(--accent-foreground)" strokeDasharray="4 5" strokeOpacity={0.6} />
+              <Area type="monotone" dataKey="revenue" name={t("revenue")} stroke="var(--primary)" strokeWidth={3} fill="url(#salesFill)" isAnimationActive={false} dot={{ r: 3, fill: "var(--primary)" }} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
 
-      {show("daySales") && <section className="mt-6">
-        <h2 className="mb-3 text-lg font-bold">{t("daySales")}</h2>
-        {daySales.length === 0 ? (
-          <p className="rounded-xl border border-dashed bg-card/60 p-6 text-center text-sm text-muted-foreground">
-            {loading ? t("loading") : t("noSales")}
-          </p>
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {daySales.slice(0, 6).map((s) => (
-              <SaleCard key={s.id} sale={s} />
-            ))}
-          </div>
-        )}
-      </section>}
+      {/* 6. More details */}
+      <details className={cn(card, "group p-0")}>
+        <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 p-5 text-lg font-bold [&::-webkit-details-marker]:hidden">
+          {t("moreDetails")}
+          <ChevronDown className="size-5 group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="space-y-4 px-5 pb-5">
+          <dl className="divide-y">
+            {seeMoney ? <Row label={`${t("equb")} · ${t("equbPaid")}`} value={overview.equbPaid} /> : null}
+            {seeMoney ? <Row label={`${t("equb")} · ${t("equbReceived")}`} value={overview.equbReceived} /> : null}
+            {permissions.see_profit ? <Row label={t("stockValue")} value={overview.stockValue} /> : null}
+            {seeCredit ? <Row label={t("totalDebt")} value={credit.total} loading={creditLoading} tone="text-loss" /> : null}
+          </dl>
+          <PushAlertsButton />
+          <RecurringPayments />
+        </div>
+      </details>
 
       <NewSaleDialog open={saleOpen} onOpenChange={setSaleOpen} defaultDate={day} />
-      {permissions.see_profit && <ProfitDetails mode={profitMode} onClose={() => setProfitMode(null)} day={day} sales={daySales} expenses={(expenses.data ?? []).filter((e) => e.expense_date === day)} total={profitMode === "net" ? summary.netProfit : summary.grossProfit} />}
+      <ExpenseDialog open={expenseOpen} onOpenChange={setExpenseOpen} />
+      {seeCredit ? <ReceivePaymentDialog open={payOpen} onOpenChange={setPayOpen} /> : null}
+      {permissions.see_profit && <ProfitDetails mode={profitOpen ? "gross" : null} onClose={() => setProfitOpen(false)} day={day} sales={daySales} expenses={dayExpenses} total={summary.grossProfit} />}
     </div>
+  );
+}
+
+function Row({ label, value, tone, loading }: { label: string; value: number; tone?: string; loading?: boolean }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 py-3">
+      <dt>{label}</dt>
+      <dd>{loading ? "…" : <Money value={value} className={cn("text-lg font-bold", tone)} />}</dd>
+    </div>
+  );
+}
+
+function AttentionGroup({ title, summary, danger, more, children }: { title: string; summary: ReactNode; danger?: boolean; more: number; children: ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <section className={cn("rounded-2xl border bg-card p-4", danger && "border-destructive/50")}>
+      <h3 className={cn("text-base font-bold", danger && "text-loss")}>{title}</h3>
+      <p className="mt-0.5">{summary}</p>
+      <ul className="mt-2 divide-y">{children}</ul>
+      {more > 0 ? <Link to="/credit" className="mt-2 inline-block font-semibold text-primary underline">{t("seeAll")} (+{more})</Link> : null}
+    </section>
+  );
+}
+
+function CustomerLine({ id, name, days, balance }: { id: string; name: string; days: string; balance: number }) {
+  return (
+    <li>
+      <Link to="/credit/$customerId" params={{ customerId: id }} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 py-2">
+        <span className="min-w-0">
+          <span className="block truncate font-semibold">{name}</span>
+          <span className="num block text-sm text-muted-foreground">{days}</span>
+        </span>
+        <Money value={balance} className="font-bold" />
+      </Link>
+    </li>
   );
 }

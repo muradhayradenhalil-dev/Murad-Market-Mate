@@ -1,6 +1,6 @@
 import { categorySuggestions } from "@/lib/business-presets";
 import { StockAdjustment, StockAudit } from "@/components/shop/StockIntegrity";
-import { createFileRoute, getRouteApi } from "@tanstack/react-router";
+import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, BarChart3, Camera, Package, PackagePlus, Pencil, Plus, Printer, ScanLine, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -117,12 +117,15 @@ function InventoryPage() {
       <PageHeader
         title={t("inventory")}
         action={
-          <div className="flex gap-2 print:hidden">
+          <div className="flex flex-wrap gap-2 print:hidden">
             <Button variant="outline" disabled={printing.isPending} onClick={() => { const w = window.open("", "_blank", "width=420,height=680"); if (!w) { toast.error(t("printBlocked")); return; } printing.mutate(w); }}>
               <Printer /> {t("printStock")}
             </Button>
             <Button variant="outline" onClick={() => setScanning(true)}>
               <ScanLine /> {t("scanBarcode")}
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/reorder"><Package /> {t("reorderList")}</Link>
             </Button>
             <Button variant="outline" onClick={() => setReceipt(true)}>
               <Camera /> {t("scanReceipt")}

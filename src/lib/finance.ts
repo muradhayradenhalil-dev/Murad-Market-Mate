@@ -703,6 +703,13 @@ export function creditAgeWarnings(report: { customers: AgingCustomer[] }) {
   return report.customers.filter((c) => c.days >= 25 && c.days < 30);
 }
 
+/** Overdue credit for the Dashboard: debt 30 days or older, or past the customer's agreed date. Each customer counts once. */
+export function overdueCredit(report: { customers: AgingCustomer[] }, pastDueIds: Iterable<string> = []) {
+  const past = new Set(pastDueIds);
+  const customers = report.customers.filter((c) => c.worst !== "under30" || past.has(c.id));
+  return { customers, count: customers.length, total: round2(customers.reduce((s, c) => s + c.balance, 0)) };
+}
+
 /** The daily notification job alerts once, on day 25, rather than repeating for all five dashboard days. */
 export function creditAgePushAlerts(report: { customers: AgingCustomer[] }) {
   return creditAgeWarnings(report).filter((c) => c.days === 25);

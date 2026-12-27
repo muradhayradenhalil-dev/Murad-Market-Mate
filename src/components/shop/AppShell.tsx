@@ -1,39 +1,25 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { shopProfileQuery } from "@/lib/shop-data";
-import { Share2, HandCoins, CreditCard, LayoutDashboard, LogOut, Wallet, Package, PiggyBank, ReceiptText, Settings, ShoppingBasket, Truck, BarChart3, Coffee, Sparkles, ScanLine } from "lucide-react";
+import { LogOut, Settings, Share2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { useI18n, type DictKey } from "@/lib/i18n";
-import { canOpen, type RolePermissions, type ShopRole } from "@/lib/roles";
+import { useI18n } from "@/lib/i18n";
+import { activeTab, bottomTabsFor } from "@/lib/nav";
+import { cn } from "@/lib/utils";
+import type { RolePermissions, ShopRole } from "@/lib/roles";
 import { toast } from "sonner";
 import { useOnline } from "@/hooks/use-online";
 import { LanguageToggle } from "./LanguageToggle";
 import { PendingSales } from "./PendingSales";
 import { VoiceAssistant } from "./VoiceAssistant";
 
-const NAV: { to: "/dashboard" | "/sales" | "/scan" | "/inventory" | "/credit" | "/expenses" | "/accounts" | "/suppliers" | "/equb" | "/loans" | "/reports" | "/advisor" | "/ventures" | "/settings" | "/reorder"; key: DictKey; icon: typeof LayoutDashboard }[] = [
-  { to: "/dashboard", key: "dashboard", icon: LayoutDashboard },
-  { to: "/sales", key: "sales", icon: ShoppingBasket },
-  { to: "/scan", key: "scanBarcode", icon: ScanLine },
-  { to: "/reorder", key: "reorderList", icon: Package },
-  { to: "/inventory", key: "inventory", icon: Package },
-  { to: "/credit", key: "credit", icon: CreditCard },
-  { to: "/expenses", key: "expenses", icon: ReceiptText },
-  { to: "/accounts", key: "accounts", icon: Wallet },
-  { to: "/suppliers", key: "suppliers", icon: Truck },
-  { to: "/equb", key: "equb", icon: PiggyBank },
-  { to: "/loans", key: "loans", icon: HandCoins },
-  { to: "/reports", key: "reports", icon: BarChart3 },
-  { to: "/advisor", key: "advisor", icon: Sparkles },
-  { to: "/ventures", key: "ventures", icon: Coffee },
-];
-
 export function AppShell({ children, role, permissions }: { children: ReactNode; role: ShopRole; permissions: RolePermissions }) {
   const { t } = useI18n();
   const online = useOnline();
-  const nav = NAV.filter((n) => canOpen(role, n.to, permissions));
+  const nav = bottomTabsFor(role, permissions);
+  const current = activeTab(useLocation({ select: (l) => l.pathname }));
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { data: shop } = useQuery(shopProfileQuery());
@@ -60,7 +46,7 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
   }
 
   return (
-    <div className="min-h-screen pb-24 md:pb-10">
+    <div className="min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10">
       <div className="tibeb print:hidden" aria-hidden />
       <header className="sticky top-0 z-30 print:hidden border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
@@ -77,15 +63,15 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
               <span className="hidden text-xs text-muted-foreground sm:block">{t("tagline")}</span>
             </span>
           </Link>
-          <nav className="ml-6 hidden min-w-0 flex-1 flex-wrap items-center gap-1 md:flex">
+          <nav className="ml-6 hidden min-w-0 flex-1 items-center gap-1 md:flex">
             {nav.map((n) => (
               <Link
                 key={n.to}
                 to={n.to}
-                className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                activeProps={{ className: "bg-secondary text-foreground" }}
+                aria-current={current === n.to ? "page" : undefined}
+                className={cn("flex items-center gap-2 rounded-full px-4 py-2 text-base font-semibold text-muted-foreground hover:bg-muted hover:text-foreground", current === n.to && "bg-primary/12 text-primary")}
               >
-                <n.icon className="size-4" />
+                <n.icon className="size-5" />
                 {t(n.key)}
               </Link>
             ))}
@@ -115,19 +101,19 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
       <main className="mx-auto max-w-6xl px-4 py-5 md:py-8"><PendingSales />{children}</main>
       <VoiceAssistant />
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t bg-card/95 backdrop-blur md:hidden">
-        <div className="mx-auto grid max-w-lg grid-cols-5">
-          {nav.map((n) => (
-            <Link
-              key={n.to}
-              to={n.to}
-              className="flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold text-muted-foreground"
-              activeProps={{ className: "text-primary" }}
-            >
-              <n.icon className="size-5" />
-              {t(n.key)}
-            </Link>
-          ))}
+      <nav aria-label={t("more")} className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] print:hidden md:hidden">
+        <div className="mx-auto flex max-w-lg">
+          {nav.map((n) => {
+            const on = current === n.to;
+            return (
+              <Link key={n.to} to={n.to} aria-current={on ? "page" : undefined} className={cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 pb-1.5 pt-2 text-xs font-semibold", on ? "text-primary" : "text-muted-foreground")}>
+                <span className={cn("flex h-8 w-14 items-center justify-center rounded-full", on && "bg-primary/12")}>
+                  <n.icon className="size-6" strokeWidth={on ? 2.4 : 2} aria-hidden />
+                </span>
+                <span className="max-w-full truncate">{t(n.key)}</span>
+              </Link>
+            );
+          })}
         </div>
       </nav>
     </div>

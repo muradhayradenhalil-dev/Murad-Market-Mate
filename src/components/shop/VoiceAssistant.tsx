@@ -82,7 +82,7 @@ export function VoiceAssistant() {
           onClick={() => setOpen(true)}
           aria-label={t("voiceAssistant")}
           className={cn(
-            "fixed bottom-24 right-4 z-40 flex size-14 items-center justify-center rounded-full surface-hero shadow-lg print:hidden md:bottom-6",
+            "fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-4 z-40 flex size-14 items-center justify-center rounded-full surface-hero shadow-lg print:hidden md:bottom-6",
             !idle && "ring-4 ring-primary/40 animate-pulse",
           )}
         >
@@ -90,7 +90,7 @@ export function VoiceAssistant() {
         </button>
       )}
       {open && (
-        <section className="fixed inset-x-3 bottom-24 z-40 max-h-[70vh] overflow-y-auto rounded-2xl border bg-card p-4 shadow-xl print:hidden sm:left-auto sm:right-4 sm:w-96 md:bottom-6">
+        <section className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 max-h-[70vh] overflow-y-auto rounded-2xl border bg-card p-4 shadow-xl print:hidden sm:left-auto sm:right-4 sm:w-96 md:bottom-6">
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-2 font-semibold">
               <Sparkles className="size-4 text-primary" /> {t("voiceAssistant")}
