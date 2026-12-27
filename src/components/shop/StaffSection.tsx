@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2, UserPlus } from "lucide-react";
 import { useState } from "react";
@@ -43,7 +44,7 @@ export function StaffSection() {
       toast.success(t("staffSaved"));
       refresh();
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   const del = useMutation({
     mutationFn: (id: string) => deleteRow("shop_members", id),
@@ -51,7 +52,7 @@ export function StaffSection() {
       toast.success(t("deleted"));
       refresh();
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
 
   const RolePick = ({ value, onChange, label }: { value: string; onChange: (r: StaffRole) => void; label: string }) => (

@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImageUp, Save } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -24,12 +25,12 @@ export function StoreProfileSection() {
   const save = useMutation({
     mutationFn: () => saveShopProfile(Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim() || null]))),
     onSuccess: () => done(t("equbSaved")),
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   const logo = useMutation({
     mutationFn: uploadShopLogo,
     onSuccess: () => done(t("logoSaved")),
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   const field = (k: keyof typeof f, label: string) => (
     <div className="space-y-1.5">

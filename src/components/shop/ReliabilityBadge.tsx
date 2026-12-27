@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ export function ReliabilityPicker({ customerId, reliability }: { customerId: str
       qc.invalidateQueries({ queryKey: ["customers"] });
       toast.success(t("saved"));
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   return (
     <div role="group" aria-label={t("reliabilityTag")} className="mt-4">

@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -45,7 +46,7 @@ export function FixedExpensesSection() {
       if (e2) throw e2;
     },
     onSuccess: () => { toast.success(t("expenseSaved")); qc.invalidateQueries(); },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   const del = useMutation({
     mutationFn: async (id: string) => {
@@ -53,7 +54,7 @@ export function FixedExpensesSection() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["fixed_expenses"] }),
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
 
   return (

@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -47,7 +48,7 @@ export function CustomerPromises({ customerId, payments, canAdd }: { customerId:
   const remove = useMutation({
     mutationFn: (id: string) => deleteRow("payment_promises", id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["payment_promises"] }),
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   return (
     <section aria-label={t("promises")} className="mt-5">

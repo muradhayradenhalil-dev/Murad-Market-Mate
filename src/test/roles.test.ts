@@ -53,3 +53,8 @@ describe("employee (cashier) limits match the database", () => {
     for (const tool of ["propose_expense", "bank_activity", "propose_stock_in", "propose_new_product", "business_review", "made_up_tool"]) expect(voiceToolAllowed(tool, access)).toBe(false);
   });
 });
+
+it("only the owner opens the audit log", () => {
+  expect(canOpen("owner", "/audit")).toBe(true);
+  for (const role of ["manager", "cashier", "stock", "viewer"] as const) expect(canOpen(role, "/audit")).toBe(false);
+});

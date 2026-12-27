@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, MessageCircle, MessageSquare, Send } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -87,7 +88,7 @@ export function SendStatementButton({ customer, ledger }: { customer: Customer; 
   const title = useMutation({
     mutationFn: (v: string) => setCustomerTitle(customer.id, v || null),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["customers"] }),
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
 
   // Prepared as soon as a PDF option is showing, so tapping Send can open the share list at once.

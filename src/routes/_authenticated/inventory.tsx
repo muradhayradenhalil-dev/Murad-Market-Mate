@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { categorySuggestions } from "@/lib/business-presets";
 import { StockAdjustment, StockAudit } from "@/components/shop/StockIntegrity";
 import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
@@ -80,7 +81,7 @@ function InventoryPage() {
         setNewCode(code);
         setEditing("new");
       }
-      } catch { toast.error(t("somethingWrong")); }
+      } catch (e) { toast.error(explainError(e, t)); }
     },
     [t],
   );
@@ -101,7 +102,7 @@ function InventoryPage() {
   const printing = useMutation({ mutationFn: async (w: Window) => ({ products: await stockForPrint(search, cat, lowOnly), w }), onSuccess: ({ products, w }) => {
     const printed = printBrowserReceipt({ title: t("inventory"), lang, storeName: t("shopName"), contact: [], lines: [today], rows: products.map((p) => ({ label: `${p.name} · ${p.stock} ${t(unitKey(p.unit))}`, value: formatMoney(Number(p.unit_price), lang) })), footer: "" }, w);
     if (!printed) toast.error(t("printBlocked"));
-  }, onError: () => toast.error(t("somethingWrong")) });
+  }, onError: (e) => toast.error(explainError(e, t)) });
 
   const del = useMutation({
     mutationFn: (id: string) => deleteRow("products", id),
@@ -109,7 +110,7 @@ function InventoryPage() {
       toast.success(t("deleted"));
       qc.invalidateQueries();
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
 
   return (

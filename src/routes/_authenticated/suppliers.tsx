@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PackagePlus, Plus, Trash2, Wallet } from "lucide-react";
@@ -53,7 +54,7 @@ function SuppliersPage() {
       if (a.table === "suppliers") setSelected(null);
       qc.invalidateQueries();
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
 
   return (

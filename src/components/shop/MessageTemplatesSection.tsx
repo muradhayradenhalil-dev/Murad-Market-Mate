@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -88,7 +89,7 @@ export function MessageTemplatesSection() {
       toast.success(t("saved"));
       qc.invalidateQueries({ queryKey: ["shop_profile"] });
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   const vars = sampleVars(f.shop);
 

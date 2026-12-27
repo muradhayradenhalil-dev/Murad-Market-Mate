@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
@@ -86,7 +87,7 @@ export function PaymentProofDialog({
       done(t("proofRemoved"));
       onOpenChange(false);
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   const busy = attach.isPending || remove.isPending;
   return (

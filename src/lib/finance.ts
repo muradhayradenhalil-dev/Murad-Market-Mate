@@ -25,11 +25,25 @@ export type SaleLike = {
 export type PaymentLike = { customer_id: string; amount: number | string; paid_on: string };
 export type ExpenseLike = { amount: number | string; expense_date: string; category?: string };
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
+/**
+ * Rounds to `places` decimals the way the database does: exact halves go away from zero.
+ * Plain Math.round(n * 100) / 100 turns 1.005 into 1.00, because 1.005 × 100 is 100.49999… in floating point.
+ */
+export function roundTo(n: number, places: number) {
+  if (!Number.isFinite(n)) return n;
+  const factor = 10 ** places;
+  const scaled = Number((Math.abs(n) * factor).toPrecision(15));
+  const rounded = Math.round(scaled) / factor;
+  return n < 0 ? -rounded || 0 : rounded;
+}
+const round2 = (n: number) => roundTo(n, 2);
+/** Stock and weighed quantities keep three decimals (grams of a kilo). */
+const round3 = (n: number) => roundTo(n, 3);
 const num = (v: number | string) => Number(v) || 0;
 
 export function itemsRevenue(items: ItemLike[]) {
-  return round2(items.reduce((s, i) => s + (i.line_total_birr == null ? num(i.quantity_precise ?? i.quantity) * num(i.unit_price) : num(i.line_total_birr)), 0));
+  // Each line is rounded to the cent first, exactly as it is saved and as the customer ledger shows it.
+  return round2(items.reduce((s, i) => s + (i.line_total_birr == null ? round2(num(i.quantity_precise ?? i.quantity) * num(i.unit_price)) : num(i.line_total_birr)), 0));
 }
 
 export function itemsCost(items: ItemLike[]) {
@@ -44,10 +58,11 @@ export function saleProfit(sale: Pick<SaleLike, "sale_items">) {
 export function profitDetails(sales: SaleLike[], expenses: ExpenseLike[]) {
   const lines = sales.flatMap((sale) => sale.sale_items.map((item) => {
     const quantity = num(item.quantity_precise ?? item.quantity);
-    const revenue = item.line_total_birr == null ? quantity * num(item.unit_price) : num(item.line_total_birr);
+    // The line's revenue is what was charged: rounded to the cent before profit is worked out.
+    const revenue = item.line_total_birr == null ? round2(quantity * num(item.unit_price)) : num(item.line_total_birr);
     const cost = quantity * num(item.unit_cost);
     return { item, quantity, sellingPrice: num(item.unit_price), costPrice: num(item.unit_cost),
-      revenue: round2(revenue), cost: round2(cost), profit: round2(revenue - cost) };
+      revenue, cost: round2(cost), profit: round2(revenue - cost) };
   }));
   const summary = summarize(sales, expenses, []);
   const lineProfit = round2(lines.reduce((sum, line) => sum + line.profit, 0));
@@ -243,14 +258,14 @@ export function stockStatus(stock: number | string, alertAt: number | string): S
 
 /** Line total for a weighed or counted item, rounded to cents. */
 export function lineTotal(amount: number | string, unitPrice: number | string) {
-  return Math.round(Number(amount) * Number(unitPrice) * 100) / 100;
+  return round2(Number(amount) * Number(unitPrice));
 }
 
 /** Unit price when the owner states the total for a line ("two for 190 Br"); prices are stored to the cent. */
 /** Amount-based sales use three-decimal base quantities, matching stock precision. */
 export function saleFromAmount(amount: number, price: number, unitsPerBulk = 1) {
   if (![amount, price, unitsPerBulk].every((n) => Number.isFinite(n) && n > 0)) throw new Error("Amount, price and package quantity must be above zero");
-  const quantity = Math.round((amount / price) * unitsPerBulk * 1000) / 1000;
+  const quantity = round3((amount / price) * unitsPerBulk);
   if (quantity <= 0) throw new Error("Quantity is below the supported stock precision");
   return { quantity, unit_price: price / unitsPerBulk, line_total_birr: round2(amount) };
 }
@@ -291,7 +306,7 @@ export function accountDayReport(accounts: AccountLike[], txns: AccountTxnLike[]
 
 /** Convert a bulk purchase (e.g. 3 sacks × 50 kg at 4,500 Br each) into retail units and a per-unit cost. */
 export function bulkToRetail(packs: number, unitsPerPack: number, pricePerPack: number) {
-  const quantity = round2(packs * unitsPerPack);
+  const quantity = round3(packs * unitsPerPack);
   const unitCost = unitsPerPack > 0 ? round2(pricePerPack / unitsPerPack) : 0;
   return { quantity, unitCost, totalCost: round2(packs * pricePerPack) };
 }
@@ -352,7 +367,7 @@ export function batchProfits(batches: BatchIn[], sales: BatchSale[]): BatchProfi
   return rows.map((r) => {
     const cost = round2(r.sold * r.unitCost);
     const revenue = round2(r.revenue);
-    return { ...r, sold: round2(r.sold), left: round2(r.left), revenue, cost, profit: round2(revenue - cost) };
+    return { ...r, sold: round3(r.sold), left: round3(r.left), revenue, cost, profit: round2(revenue - cost) };
   });
 }
 
@@ -464,7 +479,13 @@ export function fixedExpenseDue(lastRecorded: string | null | undefined, frequen
   const d = new Date(`${lastRecorded}T00:00:00Z`);
   if (frequency === "daily") d.setUTCDate(d.getUTCDate() + 1);
   else if (frequency === "weekly") d.setUTCDate(d.getUTCDate() + 7);
-  else d.setUTCMonth(d.getUTCMonth() + 1);
+  else {
+    // Same day next month, clamped to the month's last day (31 January → 28 February, not 3 March).
+    const day = d.getUTCDate();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() + 1);
+    d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+  }
   const next = d.toISOString().slice(0, 10);
   return { next, due: next <= today };
 }

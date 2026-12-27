@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownLeft, ArrowUpRight, Plus, Trash2 } from "lucide-react";
@@ -77,7 +78,7 @@ function GroupCard({ g, entries, onRecord }: { g: EqubGroup; entries: EqubEntry[
       qc.invalidateQueries({ queryKey: ["equb_groups"] });
       qc.invalidateQueries({ queryKey: ["equb_entries"] });
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   return (
     <article className="rounded-2xl border bg-card p-4 shadow-soft">
@@ -157,7 +158,7 @@ function GroupDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
       if (error) throw error;
     },
     onSuccess: () => { toast.success(t("equbSaved")); qc.invalidateQueries({ queryKey: ["equb_groups"] }); onOpenChange(false); },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -232,7 +233,7 @@ function EntryDialog({ target, onClose }: { target: { group: EqubGroup; kind: "c
       if (error) throw error;
     },
     onSuccess: () => { toast.success(t("equbSaved")); qc.invalidateQueries(); onClose(); },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   return (
     <Dialog open={target !== null} onOpenChange={(o) => !o && onClose()}>

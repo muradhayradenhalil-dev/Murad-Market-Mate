@@ -36,9 +36,11 @@ describe("owner profit rule", () => {
     expect(profitDetails([sale], []).lines[0]?.quantity).toBe(0.333);
   });
   it("shows any cent-rounding difference explicitly to match the tapped total", () => {
-    const sale = { ...credit, sale_items: Array.from({ length: 3 }, () => ({ quantity: 0.333, unit_price: 1, unit_cost: 0 })) };
+    const sale = { ...credit, sale_items: Array.from({ length: 3 }, () => ({ quantity: 0.333, unit_price: 1, unit_cost: 0.5 })) };
     const details = profitDetails([sale], []);
-    expect(details.summary.grossProfit).toBe(1);
+    // Each line sells for 0.33 (0.99 in all); the cost of 0.4995 rounds to 0.50 once, not line by line.
+    expect(details.summary.revenue).toBe(0.99);
+    expect(details.summary.grossProfit).toBe(0.49);
     expect(details.rounding).toBe(0.01);
     expect(Math.round((details.lines.reduce((sum, l) => sum + l.profit, 0) + details.rounding) * 100) / 100).toBe(details.summary.grossProfit);
   });

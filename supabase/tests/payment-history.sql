@@ -50,7 +50,7 @@ BEGIN
   DELETE FROM sales WHERE id = sid;
   SELECT old_row INTO j FROM record_history WHERE record_id = sid AND action = 'deleted' AND record_type = 'sale';
   IF j IS NULL OR jsonb_array_length(j->'items') <> 2 OR j::text LIKE '%unit_cost%' THEN RAISE EXCEPTION 'FAIL: sale delete history %', j; END IF;
-  IF (SELECT count(*) FROM record_history WHERE customer_id = cust) <> 3 THEN RAISE EXCEPTION 'FAIL: expected 3 history rows, got %', (SELECT count(*) FROM record_history WHERE customer_id = cust); END IF;
+  IF (SELECT count(*) FROM record_history WHERE customer_id = cust AND action <> 'created') <> 3 THEN RAISE EXCEPTION 'FAIL: expected 3 history rows, got %', (SELECT count(*) FROM record_history WHERE customer_id = cust AND action <> 'created'); END IF;
 
   ok := false;
   BEGIN DELETE FROM record_history WHERE customer_id = cust; EXCEPTION WHEN insufficient_privilege THEN ok := true; END;

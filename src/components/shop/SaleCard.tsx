@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { getRouteApi } from "@tanstack/react-router";
 import { customerSaleReceipt } from "@/lib/customer-sale-output";
 import { canViewOwnerSales } from "@/lib/roles";
@@ -25,7 +26,7 @@ export function SaleCard({ sale, allowDelete }: { sale: SaleWithItems; allowDele
       toast.success(t("deleted"));
       qc.invalidateQueries();
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   const { data: shop } = useQuery(shopProfileQuery());
   const printReceipt = () => {

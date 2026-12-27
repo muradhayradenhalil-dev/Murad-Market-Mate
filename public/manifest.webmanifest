@@ -1,11 +1,21 @@
 {
+  "id": "/dashboard",
   "name": "Murad Shop — ሙራድ ሱቅ",
   "short_name": "Murad Shop",
+  "description": "Daily sales, credit, stock and expenses for the shop, in Amharic and English.",
+  "lang": "am",
+  "dir": "ltr",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#272c3f",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
   "theme_color": "#1f5f4a",
+  "categories": [
+    "business",
+    "finance",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "/icon-192.png",

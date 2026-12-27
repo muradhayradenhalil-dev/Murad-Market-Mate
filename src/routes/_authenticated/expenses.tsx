@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
@@ -46,7 +47,7 @@ function ExpensesPage() {
       toast.success(t("deleted"));
       qc.invalidateQueries();
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
 
   return (

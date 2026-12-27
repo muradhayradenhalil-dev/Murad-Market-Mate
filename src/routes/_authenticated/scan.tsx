@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Camera, Minus, Plus, ReceiptText, ScanLine, Trash2 } from "lucide-react";
@@ -83,7 +84,7 @@ function ScanPage() {
       // An unknown code pauses the camera so the new product can be filled in.
       setCamera("off");
       setDraft({ barcode: code, name: "" });
-    } catch { toast.error(t("somethingWrong")); }
+    } catch (e) { toast.error(explainError(e, t)); }
   }, [add, t]);
 
   async function lookup(e: FormEvent) {
@@ -96,19 +97,24 @@ function ScanPage() {
       const { data, error } = await supabase.from("products_read" as "products").select("id, name, unit, unit_price, unit_cost, stock").ilike("name", `%${q.replace(/[%_,()]/g, " ")}%`).order("name").limit(8);
       if (error) throw error;
       setMatches(data.map(toScan));
-    } catch { toast.error(t("somethingWrong")); }
+    } catch (e) { toast.error(explainError(e, t)); }
   }
 
+  // One request id per list of items: retrying the same list after a dropped connection can never save it twice.
+  const saleRequest = useRef({ key: "", id: "" });
   async function saveSale() {
     const items = saleItems(session.sale);
     if (!items.length || saving) return;
+    const key = JSON.stringify([items, method]);
+    if (saleRequest.current.key !== key) saleRequest.current = { key, id: crypto.randomUUID() };
     setSaving(true);
     try {
-      await createSale({ sale_date: todayISO(), payment_method: method, customer_id: null, note: null, items, account_id: method === "cash" ? null : accountId || null });
+      await createSale({ sale_date: todayISO(), payment_method: method, customer_id: null, note: null, items, account_id: method === "cash" ? null : accountId || null, request_id: saleRequest.current.id });
+      saleRequest.current = { key: "", id: "" };
       setSession((s) => ({ ...s, sale: [] }));
       toast.success(t("saleSaved"));
       qc.invalidateQueries();
-    } catch (e) { toast.error(message(e, t("somethingWrong"))); } finally { setSaving(false); }
+    } catch (e) { toast.error(explainError(e, t)); } finally { setSaving(false); }
   }
 
   async function saveRestock() {

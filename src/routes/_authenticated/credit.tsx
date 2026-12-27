@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, MessageCircle, MessageSquare, Send, CreditCard, HandCoins, Phone, Trash2, TrendingUp, UserPlus, Wallet } from "lucide-react";
@@ -189,7 +190,7 @@ function CustomerRow({
   const limitMut = useMutation({
     mutationFn: (v: number | null) => setCreditLimit(customer.id, v),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["customers"] }),
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   function editLimit() {
     const v = window.prompt(t("creditLimit"), customer.credit_limit ? String(customer.credit_limit) : "");
@@ -209,7 +210,7 @@ function CustomerRow({
       toast.success(t("deleted"));
       qc.invalidateQueries();
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
 
 

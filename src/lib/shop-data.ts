@@ -486,9 +486,23 @@ export type RecordHistoryRow = Tables["record_history"]["Row"];
 export const recordHistoryQuery = (customerId: string) => queryOptions({
   queryKey: ["record_history", customerId],
   queryFn: async () => {
-    const { data, error } = await supabase.from("record_history").select("*").eq("customer_id", customerId).order("changed_at", { ascending: false }).order("id").limit(200);
+    const { data, error } = await supabase.from("record_history").select("*").eq("customer_id", customerId).neq("action", "created").order("changed_at", { ascending: false }).order("id").limit(200);
     if (error) throw error;
     return data;
+  },
+});
+export const AUDIT_PAGE_SIZE = 50;
+export type AuditAction = "created" | "edited" | "deleted";
+/** One page of the shop-wide audit log, newest first; the count covers every matching entry. */
+export const auditLogQuery = (page: number, action?: AuditAction) => queryOptions({
+  queryKey: ["record_history", "audit", page, action ?? "all"],
+  queryFn: async () => {
+    let q = supabase.from("record_history").select("*", { count: "exact" });
+    if (action) q = q.eq("action", action);
+    const from = (page - 1) * AUDIT_PAGE_SIZE;
+    const { data, error, count } = await q.order("changed_at", { ascending: false }).order("id").range(from, from + AUDIT_PAGE_SIZE - 1);
+    if (error) throw error;
+    return { rows: data, total: count ?? 0 };
   },
 });
 /** Saves a payment together with the items it is applied to. */

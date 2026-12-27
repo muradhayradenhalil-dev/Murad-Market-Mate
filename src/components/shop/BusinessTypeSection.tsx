@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ export function BusinessTypeSection() {
   const save = useMutation({
     mutationFn: (business_type: BusinessType) => saveShopProfile({ business_type }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["shop_profile"] }); toast.success(t("saved")); },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   const label = { retail: t("bizRetail"), cafe: t("bizCafe"), restaurant: t("bizRestaurant") };
   return (

@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownLeft, ArrowUpRight, Plus, Trash2 } from "lucide-react";
@@ -80,7 +81,7 @@ function AccountsPage() {
       toast.success(t("deleted"));
       qc.invalidateQueries();
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
 
   return (
@@ -229,7 +230,7 @@ function AccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
       qc.invalidateQueries();
       onOpenChange(false);
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

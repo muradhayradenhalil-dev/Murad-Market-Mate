@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
@@ -211,7 +212,7 @@ function AmharicNameInput({ itemId, initialName }: { itemId: string; initialName
     onSuccess: () => {
       qc.invalidateQueries();
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   return (
     <div className="space-y-1">

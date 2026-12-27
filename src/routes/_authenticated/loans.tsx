@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { getRouteApi, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery, useQuery } from "@tanstack/react-query";
 import { Plus, Printer, Search, Trash2 } from "lucide-react";
@@ -49,7 +50,7 @@ function LoansPage() {
   const del = useMutation({
     mutationFn: (id: string) => deleteRow("loan_repayments", id),
     onSuccess: () => { refresh(); toast.success(t("deleted")); },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   const print = (loan: PersonalLoan, payment?: LoanRepayment) => {
     const p = shop?.profile;

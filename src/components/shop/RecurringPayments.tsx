@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, CalendarClock, CheckCircle2, Pencil, Play, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -35,17 +36,17 @@ export function RecurringPayments() {
       if (error || !data) throw error ?? new Error("Not updated");
     },
     onSuccess: () => qc.invalidateQueries(),
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   const run = useMutation({
     mutationFn: async () => { const { error } = await supabase.rpc("run_my_recurring_payments"); if (error) throw error; },
     onSuccess: () => { qc.invalidateQueries(); toast.success(t("autoLastRun")); },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   const remove = useMutation({
     mutationFn: async (id: string) => { const { error } = await supabase.from("recurring_rules").delete().eq("id", id); if (error) throw error; },
     onSuccess: () => { qc.invalidateQueries(); toast.success(t("ruleDeleted")); },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   const items = rules.data ?? [];
   const busy = action.isPending || run.isPending || remove.isPending;

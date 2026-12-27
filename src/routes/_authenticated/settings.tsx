@@ -1,9 +1,10 @@
+import { explainError } from "@/lib/errors";
 import { SettingsAutomation } from "@/components/shop/SettingsAutomation";
 import { saveShopProfile } from "@/lib/shop-data";
 import { BusinessTypeSection } from "@/components/shop/BusinessTypeSection";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, ImageUp, RefreshCw, Save, Trash2 } from "lucide-react";
+import { Download, History, ImageUp, RefreshCw, Save, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { buildBackupZip, restorePhotosFromBackup } from "@/lib/shop-backup";
 import { toast } from "sonner";
@@ -57,7 +58,7 @@ function SettingsPage() {
       toast.success(t("backupDone").replace("{n}", String(photos)));
       if (missing > 0) toast.warning(t("backupPhotosMissing").replace("{n}", String(missing)));
     },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   const restoreInput = useRef<HTMLInputElement>(null);
   const restore = useMutation({
@@ -80,6 +81,13 @@ function SettingsPage() {
         <div className="rounded-2xl border bg-card p-4 shadow-soft">
           <p className="mb-2 font-semibold">{t("language")}</p>
           <LanguageToggle />
+        </div>
+        <div className="rounded-2xl border bg-card p-4 shadow-soft">
+          <p className="font-semibold">{t("auditLog")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("auditLogHint")}</p>
+          <Button asChild variant="outline" className="mt-3">
+            <Link to="/audit"><History /> {t("openAuditLog")}</Link>
+          </Button>
         </div>
         <div className="rounded-2xl border bg-card p-4 shadow-soft">
           <p className="font-semibold">{t("backup")}</p>

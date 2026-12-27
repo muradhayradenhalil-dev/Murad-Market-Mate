@@ -351,6 +351,13 @@
       "when": 1798361102407,
       "tag": "0049_cashier_sales_credit_only",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798361875454,
+      "tag": "0050_amount_guards_and_audit_log",
+      "breakpoints": true
     }
   ]
 }

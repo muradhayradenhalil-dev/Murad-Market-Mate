@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
@@ -40,7 +41,7 @@ function VenturesPage() {
   const [entry, setEntry] = useState<{ venture: Venture | null; kind: Kind } | null>(null);
   const [newVenture, setNewVenture] = useState(false);
   const refresh = () => { qc.invalidateQueries({ queryKey: ["ventures"] }); qc.invalidateQueries({ queryKey: ["profit_box_entries"] }); };
-  const del = useMutation({ mutationFn: (id: string) => deleteRow("profit_box_entries", id), onSuccess: () => { refresh(); toast.success(t("deleted")); }, onError: () => toast.error(t("somethingWrong")) });
+  const del = useMutation({ mutationFn: (id: string) => deleteRow("profit_box_entries", id), onSuccess: () => { refresh(); toast.success(t("deleted")); }, onError: (e) => toast.error(explainError(e, t)) });
   const name = (id: string | null) => ventures.find((v) => v.id === id)?.name ?? t("profitBox");
   return <div className="space-y-6">
     <PageHeader title={t("ventures")} subtitle={t("venturesSubtitle")} action={<Button variant="hero" onClick={() => setNewVenture(true)}><Plus />{t("addVenture")}</Button>} />
@@ -82,7 +83,7 @@ function EntryDialog({ venture, kind: initial, max, onClose, onSaved }: { ventur
   const save = useMutation({ mutationFn: async () => {
     const { error } = await supabase.from("profit_box_entries").insert({ venture_id: venture?.id ?? null, kind, amount: Number(amount), entry_date: date, note: note.trim() || null });
     if (error) throw error;
-  }, onSuccess: () => { onSaved(); onClose(); toast.success(t("saved")); }, onError: () => toast.error(t("somethingWrong")) });
+  }, onSuccess: () => { onSaved(); onClose(); toast.success(t("saved")); }, onError: (e) => toast.error(explainError(e, t)) });
   const kinds: Kind[] = venture ? VENTURE_KINDS : ["set_aside", "withdraw"];
   return <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent><DialogHeader><DialogTitle>{venture?.name ?? t("profitBox")}</DialogTitle></DialogHeader>
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); const a = Number(amount); if (!(a > 0)) return; if (max != null && initial === kind && a > max) { toast.error(t("notEnoughInBox")); return; } save.mutate(); }}>
@@ -97,7 +98,7 @@ function EntryDialog({ venture, kind: initial, max, onClose, onSaved }: { ventur
 function VentureDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const { t } = useI18n();
   const [name, setName] = useState(""); const [note, setNote] = useState("");
-  const save = useMutation({ mutationFn: async () => { const { error } = await supabase.from("ventures").insert({ name: name.trim(), note: note.trim() || null }); if (error) throw error; }, onSuccess: () => { onSaved(); onClose(); toast.success(t("saved")); }, onError: () => toast.error(t("somethingWrong")) });
+  const save = useMutation({ mutationFn: async () => { const { error } = await supabase.from("ventures").insert({ name: name.trim(), note: note.trim() || null }); if (error) throw error; }, onSuccess: () => { onSaved(); onClose(); toast.success(t("saved")); }, onError: (e) => toast.error(explainError(e, t)) });
   return <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent><DialogHeader><DialogTitle>{t("addVenture")}</DialogTitle></DialogHeader>
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (name.trim()) save.mutate(); }}>
       <div className="space-y-1.5"><Label htmlFor="v-name">{t("name")}</Label><Input id="v-name" required placeholder={t("ventureExample")} value={name} onChange={(e) => setName(e.target.value)} /></div>

@@ -1,3 +1,4 @@
+import { explainError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellRing } from "lucide-react";
 import { useMemo } from "react";
@@ -52,7 +53,7 @@ export function UpcomingPayments() {
       }
     },
     onSuccess: () => { toast.success(t("paymentRecorded")); qc.invalidateQueries(); },
-    onError: () => toast.error(t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
 
   if (items.length === 0) return null;

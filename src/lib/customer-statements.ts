@@ -1,3 +1,4 @@
+import { lineTotal } from "./finance";
 import {
   installmentPlan,
   itemsRevenue,
@@ -19,8 +20,7 @@ export function customerStatement(sales: DebtSaleLike[]) {
         price: Number(i.unit_price),
         total:
           i.line_total_birr == null
-            ? Math.round(Number(i.quantity_precise ?? i.quantity) * Number(i.unit_price) * 100) /
-              100
+            ? lineTotal(i.quantity_precise ?? i.quantity, i.unit_price)
             : Number(i.line_total_birr),
       })),
     );
