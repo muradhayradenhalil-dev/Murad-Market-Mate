@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { itemsCost, itemsRevenue, lineTotal, saleFromAmount, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
+import { itemsCost, itemsRevenue, lineTotal, roundQuantity, roundTo, saleFromAmount, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { createCustomer, createSale, creditSalesQuery, customersQuery, paymentsQuery, type SaleWithItems, type Product } from "@/lib/shop-data";
 import { creditLimitCheck, customerBalances, customerReliability, hasPurchaseCost } from "@/lib/finance";
@@ -73,7 +73,7 @@ export function NewSaleDialog({
   }, [open, defaultDate, sale]);
 
   const parsed = rows.map((r) => {
-    let quantity = Number(r.quantity) || 0;
+    let quantity = roundQuantity(Number(r.quantity) || 0);
     let amountFields: { amount_birr?: number; units_per_bulk?: number; line_total_birr?: number } = {};
     if (r.byAmount) {
       try {
@@ -87,7 +87,7 @@ export function NewSaleDialog({
     if (!r.byAmount && r.originalTotal != null && quantity === r.originalQuantity && Number(r.unit_price) === r.originalPrice) amountFields = { line_total_birr: r.originalTotal };
     return {
       ...(r.id ? { id: r.id } : {}), item_name: r.item_name.trim(), quantity,
-      unit_price: Number(r.unit_price) || 0, unit_cost: Number(r.unit_cost) || 0,
+      unit_price: roundTo(Number(r.unit_price) || 0, 2), unit_cost: roundTo(Number(r.unit_cost) || 0, 2),
       product_id: r.product_id || null, unit: r.unit || null, ...amountFields,
     };
   });

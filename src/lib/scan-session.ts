@@ -1,4 +1,4 @@
-import { itemsRevenue } from "./finance";
+import { itemsRevenue, roundQuantity } from "./finance";
 
 export type ScanProduct = { id: string; name: string; unit: string; unit_price: number; unit_cost: number; stock: number };
 export type ScanLine = { product: ScanProduct; qty: number; cost: number };
@@ -20,7 +20,7 @@ export function setLine(lines: ScanLine[], productId: string, patch: Partial<Pic
 export const validLines = (lines: ScanLine[]) => lines.filter((l) => Number.isFinite(l.qty) && l.qty > 0);
 
 export function saleItems(lines: ScanLine[]) {
-  return validLines(lines).map((l) => ({ item_name: l.product.name, quantity: l.qty, unit_price: Number(l.product.unit_price), unit_cost: Number(l.product.unit_cost), product_id: l.product.id, unit: l.product.unit }));
+  return validLines(lines).map((l) => ({ item_name: l.product.name, quantity: roundQuantity(l.qty), unit_price: Number(l.product.unit_price), unit_cost: Number(l.product.unit_cost), product_id: l.product.id, unit: l.product.unit }));
 }
 export const saleTotal = (lines: ScanLine[]) => itemsRevenue(saleItems(lines));
 export const restockTotal = (lines: ScanLine[]) => Math.round(validLines(lines).reduce((t, l) => t + l.qty * (Number(l.cost) || 0), 0) * 100) / 100;

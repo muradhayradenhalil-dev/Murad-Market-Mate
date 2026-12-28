@@ -379,6 +379,20 @@
       "when": 1798363558052,
       "tag": "0053_supplier_delivery_quantity_positive",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1798436806109,
+      "tag": "0054_atomic_sale_accuracy_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798436870000,
+      "tag": "0055_reject_negative_raw_sale_values",
+      "breakpoints": true
     }
   ]
 }

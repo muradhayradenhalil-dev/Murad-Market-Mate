@@ -38,7 +38,8 @@ export function roundTo(n: number, places: number) {
 }
 const round2 = (n: number) => roundTo(n, 2);
 /** Stock and weighed quantities keep three decimals (grams of a kilo). */
-const round3 = (n: number) => roundTo(n, 3);
+export const roundQuantity = (n: number) => roundTo(n, 3);
+const round3 = roundQuantity;
 const num = (v: number | string) => Number(v) || 0;
 
 export function itemsRevenue(items: ItemLike[]) {
@@ -258,19 +259,23 @@ export function stockStatus(stock: number | string, alertAt: number | string): S
 
 /** Line total for a weighed or counted item, rounded to cents. */
 export function lineTotal(amount: number | string, unitPrice: number | string) {
-  return round2(Number(amount) * Number(unitPrice));
+  return round2(round3(Number(amount)) * round2(Number(unitPrice)));
 }
 
 /** Unit price when the owner states the total for a line ("two for 190 Br"); prices are stored to the cent. */
 /** Amount-based sales use three-decimal base quantities, matching stock precision. */
 export function saleFromAmount(amount: number, price: number, unitsPerBulk = 1) {
   if (![amount, price, unitsPerBulk].every((n) => Number.isFinite(n) && n > 0)) throw new Error("Amount, price and package quantity must be above zero");
+  amount = round2(amount);
+  price = round2(price);
+  if (amount <= 0 || price <= 0) throw new Error("Amount and price must be at least one cent");
   const quantity = round3((amount / price) * unitsPerBulk);
   if (quantity <= 0) throw new Error("Quantity is below the supported stock precision");
   return { quantity, unit_price: price / unitsPerBulk, line_total_birr: round2(amount) };
 }
 
 export function unitPriceFromLineTotal(total: number, quantity: number) {
+  quantity = round3(quantity);
   if (!(quantity > 0)) throw new Error("Quantity must be above zero");
   return round2(total / quantity);
 }

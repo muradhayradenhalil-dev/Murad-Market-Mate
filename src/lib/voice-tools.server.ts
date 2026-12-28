@@ -6,7 +6,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { canUseAdvisor, loadAdvisorSnapshot } from "./advisor.server";
 import { SHOP_AREAS, voiceToolAllowed, type AreaAccess } from "./voice-access";
-import { EXPENSE_CATEGORIES, PAYMENT_METHODS, creditLimitCheck, customerBalances, itemsRevenue, lineTotal, saleFromAmount, unitPriceFromLineTotal } from "./finance";
+import { EXPENSE_CATEGORIES, PAYMENT_METHODS, creditLimitCheck, customerBalances, itemsRevenue, lineTotal, roundQuantity, roundTo, saleFromAmount, unitPriceFromLineTotal } from "./finance";
 
 type Db = SupabaseClient<Database>;
 
@@ -379,7 +379,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void, 
         if (!id) throw new Error("Invalid product");
         return {
           product_id: id,
-          quantity: o["quantity"] == null ? null : pos(o["quantity"], "quantity"),
+          quantity: o["quantity"] == null ? null : roundQuantity(pos(o["quantity"], "quantity")),
           amount_birr: o["amount_birr"] == null ? null : pos(o["amount_birr"], "amount"),
           units_per_bulk: o["units_per_bulk"] == null ? 1 : pos(o["units_per_bulk"], "package quantity"),
           unit_price: o["unit_price"] == null ? null : pos(o["unit_price"], "price"),
@@ -395,8 +395,8 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void, 
           const computed = saleFromAmount(w.amount_birr, w.unit_price ?? Number(p.unit_price) * w.units_per_bulk, w.units_per_bulk);
           return { product_id: p.id, item_name: p.name, ...computed, unit_cost: Number(p.unit_cost), unit: p.unit, line_total: computed.line_total_birr, amount_birr: w.amount_birr, units_per_bulk: w.units_per_bulk };
         }
-        if (w.quantity == null) throw new Error("Specify a quantity or received Birr amount");
-        const unit_price = w.line_total != null ? unitPriceFromLineTotal(w.line_total, w.quantity) : w.unit_price ?? Number(p.unit_price);
+        if (w.quantity == null || w.quantity <= 0) throw new Error("Specify a quantity or received Birr amount");
+        const unit_price = w.line_total != null ? unitPriceFromLineTotal(w.line_total, w.quantity) : roundTo(w.unit_price ?? Number(p.unit_price), 2);
         return { product_id: p.id, item_name: p.name, quantity: w.quantity, unit_price, unit_cost: Number(p.unit_cost), unit: p.unit, line_total: lineTotal(w.quantity, unit_price) };
       });
       const short = items.flatMap((w) => {
