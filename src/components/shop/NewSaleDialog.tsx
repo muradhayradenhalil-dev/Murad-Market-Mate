@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { cashChange, saleStep, stepSaleQuantity, itemsCost, itemsRevenue, lineTotal, roundQuantity, roundTo, saleFromAmount, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { createSale, creditSalesQuery, customersQuery, paymentsQuery, type SaleWithItems, type Product } from "@/lib/shop-data";
-import { creditLimitCheck, customerBalances, customerReliability, hasPurchaseCost } from "@/lib/finance";
+import { creditLimitCheck, customerBalances, uncheckedPaid, customerReliability, hasPurchaseCost } from "@/lib/finance";
 import { todayISO as shopToday } from "@/lib/format";
 import { formatMoney } from "@/lib/format";
 import { AccountPicker } from "./AccountPicker";
@@ -133,9 +133,10 @@ export function NewSaleDialog({
         } else if (customerId) {
           cid = customerId;
           const c = customers.find((x) => x.id === customerId);
-          const bal = customerBalances([customerId], creditSales, allPayments, customers)[customerId]?.balance ?? 0;
+          const bal = (customerBalances([customerId], creditSales, allPayments, customers)[customerId]?.balance ?? 0) + uncheckedPaid(customerId, allPayments);
           const chk = creditLimitCheck(bal - (sale?.customer_id === cid && sale.payment_method === "credit" ? itemsRevenue(sale.sale_items) : 0), c?.credit_limit, total);
-          if (!chk.allowed) throw new Error(`${t("limitExceeded")} ${formatMoney(Math.max(0, chk.remaining), lang)}`);
+          const unchecked = uncheckedPaid(customerId, allPayments);
+          if (!chk.allowed) throw new Error(`${t("limitExceeded")} ${formatMoney(Math.max(0, chk.remaining), lang)}${unchecked > 0 ? `. ${t("checkBlocks").replace("{a}", formatMoney(unchecked, lang))}` : ""}`);
         } else {
           throw new Error(t("customerRequired"));
         }
@@ -294,7 +295,7 @@ export function NewSaleDialog({
               {(() => {
                 const c = customers.find((x) => x.id === customerId);
                 if (!c || !Number(c.credit_limit)) return null;
-                const bal = customerBalances([c.id], creditSales, allPayments, customers)[c.id]?.balance ?? 0;
+                const bal = (customerBalances([c.id], creditSales, allPayments, customers)[c.id]?.balance ?? 0) + uncheckedPaid(c.id, allPayments);
                 const after = bal + total - (sale?.customer_id === c.id && sale.payment_method === "credit" ? itemsRevenue(sale.sale_items) : 0);
                 return after >= Number(c.credit_limit) * 0.8 ? <p role="alert" className="rounded-lg border border-credit p-2 text-sm text-credit">{t("nearCreditLimit")}: <Money value={after} /> / <Money value={Number(c.credit_limit)} /></p> : null;
               })()}

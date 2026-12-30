@@ -43,6 +43,7 @@ export function AuditEntry({ h }: { h: RecordHistoryRow }) {
         <p className="text-right text-sm text-muted-foreground">{historyStamp(h.changed_at, lang)}</p>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">{t("recordedBy")}: {h.changed_by_name || t("ownerLabel")}</p>
+      {old["checked"] === true ? <p className="mt-1 text-sm font-semibold text-profit">{t("checkConfirmed")}</p> : null}
       {old["late_entry"] === true || (!changes && old["synced_at"]) ? (
         <p className="mt-1 flex flex-wrap gap-2 text-sm font-semibold">
           {old["late_entry"] === true ? <span data-testid="late-mark" className="rounded-full bg-credit/25 px-2.5 py-0.5">{t("lateEntry")}</span> : null}

@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RECEIVE_METHODS, type CustomerDebtItem, type ReceiveMethod } from "@/lib/finance";
+import { canSetLimits } from "@/lib/roles";
 import { submitEntry } from "@/lib/outbox";
 import { Money } from "./Money";
 import { formatMoney, todayISO } from "@/lib/format";
@@ -86,7 +87,7 @@ export function PaymentDialog({
 
   /** A payment above the balance is unusual enough to be a typing mistake, so it is asked about once. */
   const overpays = () => Number(amount) > Math.max(balance, 0) + 0.004;
-  const { user } = getRouteApi("/_authenticated").useRouteContext();
+  const { user, role } = getRouteApi("/_authenticated").useRouteContext();
   // The same id for every try of this form, so pressing Save again can never record it twice.
   const [entryId, setEntryId] = useState("");
   const save = useMutation({
@@ -105,7 +106,7 @@ export function PaymentDialog({
     },
     onSuccess: (r) => {
       if (r.status === "waiting") toast(t("keptOnPhone"));
-      else if (r.photoOk) toast.success(t("paymentSaved"));
+      else if (r.photoOk) toast.success(t(canSetLimits(role) ? "paymentSaved" : "checkSaved"));
       else toast.warning(t("proofFailedAfterSave"));
       qc.invalidateQueries();
       onOpenChange(false);

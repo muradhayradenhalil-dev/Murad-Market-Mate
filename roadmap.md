@@ -272,3 +272,7 @@
 
 ## Export to Excel (December 31)
 - [x] Sales, expenses, stock and customer balances in one Excel file, by chosen dates, from Settings → Data and backup
+
+## Security finding: employee payments (December 31)
+- [x] A payment an employee records frees no new credit until the owner or a manager confirms the money
+- [ ] Other deep-scan findings — wait on Murad choosing them; he asked to fix only this one

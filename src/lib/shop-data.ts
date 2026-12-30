@@ -98,6 +98,13 @@ export async function updateCreditDebtItem(itemId: string, itemName: string, uni
   if (error) throw error;
 }
 
+/** Owner or manager: the money from this employee-recorded payment really arrived. */
+export async function confirmPayment(id: string) {
+  const { data, error } = await supabase.from("debt_payments").update({ needs_check: false }).eq("id", id).select("needs_check");
+  if (error) throw error;
+  if (data.length !== 1 || data[0]?.needs_check) throw new Error("not allowed");
+}
+
 type InstallmentFields = { installment_amount?: number | null; installment_frequency?: string | null; installment_start?: string | null };
 export async function createCustomer(input: { name: string; phone?: string | null; note?: string | null; credit_limit?: number | null; credit_due_on?: string | null; title?: string | null } & InstallmentFields) {
   const { data, error } = await supabase

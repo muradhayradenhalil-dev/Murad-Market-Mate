@@ -406,6 +406,7 @@ export type Database = {
           customer_id: string
           id: string
           method: string
+          needs_check: boolean
           note: string | null
           paid_on: string
           proof_path: string | null
@@ -423,6 +424,7 @@ export type Database = {
           customer_id: string
           id?: string
           method?: string
+          needs_check?: boolean
           note?: string | null
           paid_on?: string
           proof_path?: string | null
@@ -439,6 +441,7 @@ export type Database = {
           customer_id?: string
           id?: string
           method?: string
+          needs_check?: boolean
           note?: string | null
           paid_on?: string
           proof_path?: string | null

@@ -6,7 +6,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { canUseAdvisor, loadAdvisorSnapshot } from "./advisor.server";
 import { SHOP_AREAS, voiceToolAllowed, type AreaAccess } from "./voice-access";
-import { EXPENSE_CATEGORIES, PAYMENT_METHODS, creditLimitCheck, customerBalances, itemsRevenue, lineTotal, roundQuantity, roundTo, saleFromAmount, unitPriceFromLineTotal } from "./finance";
+import { EXPENSE_CATEGORIES, PAYMENT_METHODS, creditLimitCheck, customerBalances, uncheckedPaid, itemsRevenue, lineTotal, roundQuantity, roundTo, saleFromAmount, unitPriceFromLineTotal } from "./finance";
 
 type Db = SupabaseClient<Database>;
 
@@ -301,15 +301,15 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void, 
       const id = str(args["customer_id"], 64);
       if (!id) throw new Error("Invalid customer");
       type CSale = { sale_date: string; payment_method: string; customer_id: string | null; sale_items: { quantity: number; quantity_precise: number | null; line_total_birr: number | null; unit_price: number; unit_cost: number; item_name: string }[] };
-      type CPay = { customer_id: string; amount: number; paid_on: string; method: string };
+      type CPay = { needs_check: boolean; customer_id: string; amount: number; paid_on: string; method: string };
       const c = await db.from("customers").select("id, name, phone, credit_limit, balance_adjustment").eq("id", id).maybeSingle();
       if (c.error) throw new Error("Could not load the customer");
       // Every credit sale and payment counts toward the balance; only the spoken preview is cut to five.
       const sales = { data: await fetchAll<CSale>((from, to) => db.from("sales").select("sale_date, payment_method, customer_id, sale_items:sale_items_read(quantity, quantity_precise, line_total_birr, unit_price, unit_cost, item_name)").eq("customer_id", id).eq("payment_method", "credit").order("sale_date", { ascending: false }).order("id").range(from, to)) };
-      const pays = { data: await fetchAll<CPay>((from, to) => db.from("debt_payments").select("customer_id, amount, paid_on, method").eq("customer_id", id).order("paid_on", { ascending: false }).order("id").range(from, to)) };
+      const pays = { data: await fetchAll<CPay>((from, to) => db.from("debt_payments").select("customer_id, amount, paid_on, method, needs_check").eq("customer_id", id).order("paid_on", { ascending: false }).order("id").range(from, to)) };
       if (!c.data) return { error: "Unknown customer; use find_customers" };
       const b = customerBalances([id], (sales.data ?? []).map((s) => ({...s,sale_items:moneyItems(s.sale_items)})), pays.data ?? [], [c.data])[id]!;
-      const limit = creditLimitCheck(b.balance, c.data.credit_limit);
+      const limit = creditLimitCheck(b.balance + uncheckedPaid(id, pays.data), c.data.credit_limit);
       return {
         name: c.data.name,
         phone: c.data.phone,
@@ -317,6 +317,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void, 
         credit_limit_birr: limit.hasLimit ? Number(c.data.credit_limit) : null,
         credit_left_birr: limit.hasLimit ? limit.remaining : null,
         over_limit: limit.over,
+        payments_waiting_for_owner_check_birr: uncheckedPaid(id, pays.data),
         recent_credit_sales: (sales.data ?? []).slice(0, 5).map((s) => ({ date: s.sale_date, total_birr: itemsRevenue(moneyItems(s.sale_items ?? [])), items: (s.sale_items ?? []).map((i) => `${i.quantity} ${i.item_name}`) })),
         recent_payments: (pays.data ?? []).slice(0, 5),
       };

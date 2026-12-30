@@ -22,7 +22,7 @@ export type SaleLike = {
   customer_id: string | null;
   sale_items: ItemLike[];
 };
-export type PaymentLike = { customer_id: string; amount: number | string; paid_on: string };
+export type PaymentLike = { customer_id: string; amount: number | string; paid_on: string; needs_check?: boolean };
 export type ExpenseLike = { amount: number | string; expense_date: string; category?: string };
 
 /**
@@ -332,6 +332,11 @@ export function bulkToRetail(packs: number, unitsPerPack: number, pricePerPack: 
 }
 
 /** Credit limit check: null/0 limit means unlimited. Allowed when balance + new credit stays within the limit. */
+/** Payments an employee recorded that nobody confirmed yet. They lower the balance but free no room for new credit, as the database also decides. */
+export function uncheckedPaid(customerId: string, payments: Pick<PaymentLike, "customer_id" | "amount" | "needs_check">[]) {
+  return round2(payments.reduce((s, p) => s + (p.customer_id === customerId && p.needs_check ? num(p.amount) : 0), 0));
+}
+
 export function creditLimitCheck(balance: number, limit: number | string | null | undefined, newCredit = 0) {
   const l = Number(limit) || 0;
   if (l <= 0) return { hasLimit: false, allowed: true, remaining: Infinity, over: false };

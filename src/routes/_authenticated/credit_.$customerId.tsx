@@ -27,7 +27,7 @@ import { CustomerControls, DeleteCreditSale } from "@/components/shop/CustomerCo
 import { DebtItemsList, QuickDebtForm } from "@/components/shop/DebtItems";
 import { Money } from "@/components/shop/Money";
 import {
-  creditLimitCheck,
+  creditLimitCheck, uncheckedPaid,
   customerBalances,
   customerDebtItems,
   customerLedger,
@@ -111,7 +111,7 @@ function CustomerPage() {
   const proofs = new Set(myPays.filter((p) => p.proof_path).map((p) => p.id));
   const proofPayment = myPays.find((p) => p.id === proofId) ?? null;
   const b = customerBalances([customerId], mySales, myPays, [customer])[customerId]!;
-  const limit = creditLimitCheck(b.balance, customer.credit_limit);
+  const limit = creditLimitCheck(b.balance + uncheckedPaid(customerId, payments.data ?? []), customer.credit_limit);
   const debtItems = customerDebtItems(customerId, mySales, myPays, customer, allocations.data ?? []);
   const paidState = new Map(debtItems.map((i) => [i.itemId, { status: i.status, paid: i.paid }]));
   const status = collectionRows([customer], mySales, myPays, allocations.data ?? [], (promises.data ?? []).filter((p) => p.customer_id === customerId), todayISO())[0]!;
@@ -281,6 +281,7 @@ function CustomerPage() {
                               {t("payment")} · {formatDate(h.date, lang)}
                             </p>
                             <p className="text-muted-foreground">{h.payment.method}</p>
+                            {h.payment.needs_check ? <p className="my-1 inline-block rounded-full bg-credit/25 px-2.5 py-0.5 text-sm font-semibold">{t("checkWaiting")}</p> : null}
                             <p className="text-xs text-muted-foreground">
                               {t("recordedBy")}: {h.payment.recorded_by_name || t("ownerLabel")} · {formatDateTime(h.payment.created_at, lang)}
                             </p>

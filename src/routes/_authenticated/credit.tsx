@@ -7,6 +7,7 @@ import { OverdueChip, PromiseChip, ReliabilityLine, shortDay } from "@/component
 import { CustomerDialog } from "@/components/shop/CustomerDialog";
 import { Money } from "@/components/shop/Money";
 import { PaymentDialog } from "@/components/shop/PaymentDialog";
+import { PaymentsToCheck } from "@/components/shop/PaymentsToCheck";
 import { RemindAllOverdue } from "@/components/shop/RemindDialogs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -85,6 +86,8 @@ function CreditPage() {
         <Total label={t("custFilter_overdue")} note={`${totals.overdueCount} ${t("customersCount")}`} loading={loading}><Money value={totals.overdue} className={cn(totals.overdue > 0 && "text-loss")} /></Total>
         <Total label={t("weekCollected")} note={t("last7DaysNote")} loading={loading}><Money value={week.collected} className="text-profit" /></Total>
       </dl>
+
+      <PaymentsToCheck />
 
       <RemindAllOverdue className="w-full border-credit bg-credit/15" />
 

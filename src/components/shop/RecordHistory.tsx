@@ -38,6 +38,7 @@ export function RecordHistory({ customerId }: { customerId: string }) {
             <p className="text-xs text-muted-foreground">
               {h.changed_by_name || t("ownerLabel")} · {historyStamp(h.changed_at, lang)}
             </p>
+            {old["checked"] === true ? <p className="font-semibold text-profit">{t("checkConfirmed")}</p> : null}
             <p className="mt-1 text-xs font-semibold text-muted-foreground">{t("originalRecord")}</p>
             {lines.map((l, k) => (
               <p key={k} className="num break-words">{l}</p>
