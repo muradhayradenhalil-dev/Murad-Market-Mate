@@ -4,7 +4,7 @@ import { categorySuggestions } from "@/lib/business-presets";
 import { StockAdjustment, StockAudit } from "@/components/shop/StockIntegrity";
 import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, BarChart3, Camera, Package, PackagePlus, Pencil, Plus, Printer, ScanLine, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, BarChart3, Camera, ListOrdered, Package, PackagePlus, Pencil, Plus, Printer, ScanLine, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ProductFilters } from "@/components/shop/ProductCatalog";
 import { BarcodeScanner } from "@/components/shop/BarcodeScanner";
@@ -158,6 +158,7 @@ function InventoryPage() {
         <ProductFilters search={search} onSearch={onSearch} category={cat} onCategory={(v) => { setCat(v); setPage(0); }} categories={categories} />
         <Button variant="outline" onClick={() => setAudit(true)}>{t("stockAudit")}</Button>
         <Button disabled={!permissions.see_profit} variant="outline" onClick={() => setShowReport((v) => !v)} aria-pressed={showReport}><BarChart3 />{t("categoryReport")}</Button>
+        {permissions.see_profit ? <Button asChild variant="outline" className="ml-2"><Link to="/products"><ListOrdered />{t("productRanking")}</Link></Button> : null}
       </div>
       {showReport && report.length > 0 ? (
         <section className="mt-4 print:hidden">
@@ -200,15 +201,10 @@ function InventoryPage() {
               const st = stockStatus(p.stock, p.low_stock_alert);
               return (
                 <li key={p.id} className="flex min-w-0 flex-col rounded-lg border bg-card p-3 shadow-soft">
-                  <Button variant="ghost" disabled={isLoading && !stockPage} className="h-auto min-h-20 min-w-0 items-start justify-start gap-2 whitespace-normal p-0 text-left" onClick={() => permissions.edit_stock && setEditing(p)} aria-label={`${t("editProduct")}: ${p.name}`}>
-                    <Package className="mt-1 text-primary" />
-                    <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 break-words font-semibold">{p.name}</span>
-                    <span className="block truncate text-[11px] text-muted-foreground">{catName(p.category || "")}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      <Money value={Number(p.unit_price)} /> / {t(unitKey(p.unit))}
-                    </span>
-                    </span>
+                  <Button asChild={permissions.see_profit} variant="ghost" disabled={isLoading && !stockPage} className="h-auto min-h-20 min-w-0 items-start justify-start gap-2 whitespace-normal p-0 text-left" {...(permissions.see_profit ? {} : { onClick: () => permissions.edit_stock && setEditing(p), "aria-label": `${t("editProduct")}: ${p.name}` })}>
+                    {permissions.see_profit ? (
+                      <Link to="/products/$productId" params={{ productId: p.id }} aria-label={`${t("productProfit")}: ${p.name}`}><ProductSummary p={p} category={catName(p.category || "")} /></Link>
+                    ) : <ProductSummary p={p} category={catName(p.category || "")} />}
                   </Button>
                   <div className="mt-2 flex-1 border-t pt-2">
                     <p className={`num font-display font-bold ${st !== "ok" ? "text-loss" : ""}`}>
@@ -268,6 +264,20 @@ function InventoryPage() {
       <RestockDialog product={restocking} onClose={() => setRestocking(null)} />
       <BatchDialog product={batchesOf} onClose={() => setBatchesOf(null)} />
     </div>
+  );
+}
+
+function ProductSummary({ p, category }: { p: Product; category: string }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <Package className="mt-1 text-primary" />
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 break-words font-semibold">{p.name}</span>
+        <span className="block truncate text-[11px] text-muted-foreground">{category}</span>
+        <span className="block text-xs text-muted-foreground"><Money value={Number(p.unit_price)} /> / {t(unitKey(p.unit))}</span>
+      </span>
+    </>
   );
 }
 

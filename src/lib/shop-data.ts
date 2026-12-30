@@ -1,3 +1,4 @@
+import type { ProductDay, ProductTotals } from "./finance";
 import { saveSale } from "./sale-save";
 import { fetchAll, STOCK_PAGE_SIZE, stockPageRange } from "./pagination";
 export { fetchAll, STOCK_PAGE_SIZE } from "./pagination";
@@ -515,3 +516,14 @@ export async function setReliabilityOverride(id: string, tag: string | null) {
   const { error } = await supabase.from("customers").update({ reliability_override: tag }).eq("id", id);
   if (error) throw error;
 }
+
+export type ProductTotalsRow = ProductTotals & { product_id: string | null; name: string | null; unit: string | null };
+/** Every product's sales, saved cost and loss for a period; the row without a product holds sale lines not linked to stock. */
+export const productTotalsQuery = (from: string, to: string) => queryOptions({
+  queryKey: ["sales", "product_totals", from, to],
+  queryFn: () => fetchAll<ProductTotalsRow>((a, b) => supabase.rpc("product_profit_totals", { p_from: from, p_to: to }).order("product_id").range(a, b)),
+});
+export const productDailyQuery = (productId: string, from: string, to: string) => queryOptions({
+  queryKey: ["sales", "product_daily", productId, from, to],
+  queryFn: () => fetchAll<ProductDay & { quantity: number; cost: number }>((a, b) => supabase.rpc("product_daily_sales", { p_product: productId, p_from: from, p_to: to }).order("sale_date").range(a, b)),
+});

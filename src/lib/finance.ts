@@ -1104,3 +1104,68 @@ export function periodChange(current: number, previous: number): number | null {
   if (!Number.isFinite(current) || !Number.isFinite(previous) || previous === 0) return null;
   return roundTo(((current - previous) / Math.abs(previous)) * 100, 1);
 }
+
+export type ProductTotals = { unit_price: number | string | null; stock: number | string | null; created_on: string | null; first_sold_on: string | null; last_sold_on: string | null; line_count: number; quantity: number | string; revenue: number | string; cost: number | string; loss: number | string };
+/** A product is slow when its stock would last longer than this at the period's pace, or nothing sold in the last 30 days. */
+export const SLOW_STOCK_DAYS = 60;
+export const UNSOLD_DAYS = 30;
+
+/**
+ * One product's result for a period. Cost is the cost saved with each sale. `loss` is the total lost on the
+ * sales made below cost, even when other sales keep the product in profit. Averages count only the days the
+ * product existed inside the period, so a new product is not diluted by days before it was added.
+ */
+export function productProfit(p: ProductTotals, from: string, to: string, today: string) {
+  const revenue = round2(num(p.revenue)), cost = round2(num(p.cost)), quantity = roundQuantity(num(p.quantity));
+  const profit = round2(num(p.revenue) - num(p.cost));
+  const started = [p.created_on, p.first_sold_on].filter((d): d is string => !!d).sort()[0] ?? from;
+  const start = started > from ? started : from;
+  const end = to < today ? to : today;
+  const days = Math.max(1, daysBetween(start, end) + 1);
+  const perDay = quantity / days, stock = num(p.stock ?? 0);
+  const unsold = !p.last_sold_on || daysBetween(p.last_sold_on, today) >= UNSOLD_DAYS;
+  const stockDays = perDay > 0 && stock > 0 ? Math.ceil(roundTo(stock / perDay, 3)) : null;
+  const isNew = daysBetween(started, today) < UNSOLD_DAYS;
+  return {
+    revenue, cost, quantity, profit, days, stockDays, unsold,
+    sold: p.line_count > 0,
+    margin: revenue > 0 ? roundTo((profit / revenue) * 100, 1) : null,
+    loss: round2(num(p.loss)),
+    dailyRevenue: round2(revenue / days),
+    dailyQuantity: roundQuantity(perDay),
+    slow: stock > 0 && ((unsold && !isNew) || (stockDays != null && stockDays > SLOW_STOCK_DAYS)),
+  };
+}
+
+export const PRODUCT_RANKS = ["most", "least", "loss", "unsold"] as const;
+export type ProductRank = (typeof PRODUCT_RANKS)[number];
+type Ranked = { name: string | null; result: { profit: number; loss: number; sold: boolean; unsold: boolean } };
+/** Products by profit; those with no sale in the period stay listed, after the ones that sold. */
+export function rankProducts<T extends Ranked>(rows: T[], rank: ProductRank): T[] {
+  const list = rows.filter((r) => (rank === "loss" ? r.result.loss > 0 : rank === "unsold" ? r.result.unsold : true));
+  const byName = (a: T, b: T) => (a.name ?? "").localeCompare(b.name ?? "");
+  if (rank === "loss") return list.sort((a, b) => b.result.loss - a.result.loss || byName(a, b));
+  const dir = rank === "least" ? 1 : -1;
+  return list.sort((a, b) => Number(b.result.sold) - Number(a.result.sold) || dir * (a.result.profit - b.result.profit) || byName(a, b));
+}
+
+export type ProductDay = { sale_date: string; revenue: number | string };
+/** Sales per day (per week or 30 days for long periods), each point beside the same point of the previous period. */
+export function productTrend(rows: ProductDay[], from: string, to: string) {
+  const prev = previousPeriod(from, to);
+  const days = daysBetween(from, to) + 1;
+  const size = days <= 31 ? 1 : days <= 183 ? 7 : 30;
+  const count = Math.ceil(days / size);
+  // Counted back from the last day, so only the oldest point can cover fewer days.
+  const points = Array.from({ length: count }, (_, i) => {
+    const offset = Math.min(days - 1, (count - i) * size - 1);
+    return { date: new Date(Date.parse(`${to}T00:00:00Z`) - offset * 86400000).toISOString().slice(0, 10), current: 0, previous: 0 };
+  });
+  for (const r of rows) {
+    const key = r.sale_date >= from && r.sale_date <= to ? "current" : r.sale_date >= prev.from && r.sale_date <= prev.to ? "previous" : null;
+    if (!key) continue;
+    const point = points[count - 1 - Math.floor(daysBetween(r.sale_date, key === "current" ? to : prev.to) / size)];
+    if (point) point[key] = round2(point[key] + num(r.revenue));
+  }
+  return { size, points };
+}

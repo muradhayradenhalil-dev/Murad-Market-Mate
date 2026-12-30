@@ -1880,6 +1880,33 @@ export type Database = {
         Args: { p_kind?: string; p_owner?: string; p_today: string }
         Returns: number
       }
+      product_daily_sales: {
+        Args: { p_from: string; p_product: string; p_to: string }
+        Returns: {
+          cost: number
+          quantity: number
+          revenue: number
+          sale_date: string
+        }[]
+      }
+      product_profit_totals: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          cost: number
+          created_on: string
+          first_sold_on: string
+          last_sold_on: string
+          line_count: number
+          loss: number
+          name: string
+          product_id: string
+          quantity: number
+          revenue: number
+          stock: number
+          unit: string
+          unit_price: number
+        }[]
+      }
       record_debt_payment: {
         Args: {
           p_account_id: string

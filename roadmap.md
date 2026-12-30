@@ -165,3 +165,8 @@
 - [x] Keep existing debt corrections visible (owner confirmed)
 - [x] Historical weight discrepancies remain flagged, unchanged (owner confirmed)
 - [x] Independent review: complete function definitions added; app and database regression checks passed
+
+## Product profit details
+- [x] Product page: periods, figures, speed of sale, chart against the previous period, loss sign
+- [x] Products ranking with four filters
+- [x] Cost and profit for the owner and permitted managers only; saved sale cost used

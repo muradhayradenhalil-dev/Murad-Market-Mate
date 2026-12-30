@@ -18,6 +18,7 @@ export type AppPath =
   | "/ventures"
   | "/settings"
   | "/reorder"
+  | "/products"
   | "/audit"
   | "/more";
 
@@ -30,6 +31,7 @@ const ACCESS: Record<ShopRole, AppPath[]> = {
     "/scan",
     "/inventory",
     "/reorder",
+    "/products",
     "/credit",
     "/expenses",
     "/accounts",
@@ -49,6 +51,7 @@ const ACCESS: Record<ShopRole, AppPath[]> = {
     "/scan",
     "/inventory",
     "/reorder",
+    "/products",
     "/credit",
     "/expenses",
     "/accounts",
@@ -71,7 +74,7 @@ export function asRole(v: unknown): ShopRole {
 
 /** Whether a role may open a page. Database rules enforce the same split on the data itself. */
 export function canOpen(role: ShopRole, path: string, permissions?: RolePermissions) {
-  if (permissions && !permissions.see_profit && (path === "/reports" || path === "/advisor")) return false;
+  if (permissions && !permissions.see_profit && (path === "/reports" || path === "/advisor" || path.startsWith("/products"))) return false;
   if (permissions && !permissions.see_credit && (path === "/credit" || path.startsWith("/credit/"))) return false;
   return ACCESS[role].some((p) => path === p || path.startsWith(`${p}/`));
 }
@@ -90,8 +93,9 @@ export function canUseMoney(role: ShopRole) {
   return role === "owner" || role === "manager" || role === "viewer";
 }
 
-/** Permission switches that never apply to a role, whatever is stored: employees stay on Sales and Credit, viewers stay read-only. */
+/** Permission switches that never apply to a role, whatever is stored: profit is for the owner and managers only, employees stay on Sales and Credit, viewers stay read-only. */
 export function permissionLocked(role: StaffRole, key: keyof RolePermissions) {
+  if (key === "see_profit") return role !== "manager";
   if (role === "cashier") return key === "edit_stock";
   if (role === "viewer") return key === "edit_stock" || key === "delete_records";
   return false;

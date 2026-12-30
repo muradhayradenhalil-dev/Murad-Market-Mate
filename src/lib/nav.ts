@@ -37,5 +37,7 @@ export function bottomTabsFor(role: ShopRole, permissions?: RolePermissions) {
 
 /** Which tab is lit for a path: its own main page, otherwise More. */
 export function activeTab(pathname: string): AppPath {
+  // Product profit pages open from Stock.
+  if (pathname === "/products" || pathname.startsWith("/products/")) return "/inventory";
   return MAIN_TABS.find((n) => pathname === n.to || pathname.startsWith(`${n.to}/`))?.to ?? "/more";
 }

@@ -31,6 +31,8 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSuppliersRouteImport } from './routes/_authenticated/suppliers'
 import { Route as AuthenticatedVenturesRouteImport } from './routes/_authenticated/ventures'
 import { Route as AuthenticatedCreditCustomerIdRouteImport } from './routes/_authenticated/credit_.$customerId'
+import { Route as AuthenticatedProductsIndexRouteImport } from './routes/_authenticated/products.index'
+import { Route as AuthenticatedProductsProductIdRouteImport } from './routes/_authenticated/products.$productId'
 import { Route as ApiPublicJobsDailySummaryRouteImport } from './routes/api/public/jobs/daily-summary'
 import { Route as ApiPublicJobsPaymentRemindersRouteImport } from './routes/api/public/jobs/payment-reminders'
 import { Route as ApiWorkflowsWorkflowIdStepsRouteImport } from './routes/api/workflows/$workflowId/steps'
@@ -145,6 +147,18 @@ const AuthenticatedCreditCustomerIdRoute =
     path: '/credit/$customerId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedProductsIndexRoute =
+  AuthenticatedProductsIndexRouteImport.update({
+    id: '/products/',
+    path: '/products/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedProductsProductIdRoute =
+  AuthenticatedProductsProductIdRouteImport.update({
+    id: '/products/$productId',
+    path: '/products/$productId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicJobsDailySummaryRoute =
   ApiPublicJobsDailySummaryRouteImport.update({
     id: '/api/public/jobs/daily-summary',
@@ -186,6 +200,8 @@ export interface FileRoutesByFullPath {
   '/suppliers': typeof AuthenticatedSuppliersRoute
   '/ventures': typeof AuthenticatedVenturesRoute
   '/credit/$customerId': typeof AuthenticatedCreditCustomerIdRoute
+  '/products/$productId': typeof AuthenticatedProductsProductIdRoute
+  '/products/': typeof AuthenticatedProductsIndexRoute
   '/api/public/jobs/daily-summary': typeof ApiPublicJobsDailySummaryRoute
   '/api/public/jobs/payment-reminders': typeof ApiPublicJobsPaymentRemindersRoute
   '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
@@ -212,6 +228,8 @@ export interface FileRoutesByTo {
   '/suppliers': typeof AuthenticatedSuppliersRoute
   '/ventures': typeof AuthenticatedVenturesRoute
   '/credit/$customerId': typeof AuthenticatedCreditCustomerIdRoute
+  '/products/$productId': typeof AuthenticatedProductsProductIdRoute
+  '/products': typeof AuthenticatedProductsIndexRoute
   '/api/public/jobs/daily-summary': typeof ApiPublicJobsDailySummaryRoute
   '/api/public/jobs/payment-reminders': typeof ApiPublicJobsPaymentRemindersRoute
   '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
@@ -240,6 +258,8 @@ export interface FileRoutesById {
   '/_authenticated/suppliers': typeof AuthenticatedSuppliersRoute
   '/_authenticated/ventures': typeof AuthenticatedVenturesRoute
   '/_authenticated/credit_/$customerId': typeof AuthenticatedCreditCustomerIdRoute
+  '/_authenticated/products/$productId': typeof AuthenticatedProductsProductIdRoute
+  '/_authenticated/products/': typeof AuthenticatedProductsIndexRoute
   '/api/public/jobs/daily-summary': typeof ApiPublicJobsDailySummaryRoute
   '/api/public/jobs/payment-reminders': typeof ApiPublicJobsPaymentRemindersRoute
   '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
@@ -268,6 +288,8 @@ export interface FileRouteTypes {
     | '/suppliers'
     | '/ventures'
     | '/credit/$customerId'
+    | '/products/$productId'
+    | '/products/'
     | '/api/public/jobs/daily-summary'
     | '/api/public/jobs/payment-reminders'
     | '/api/workflows/$workflowId/steps'
@@ -294,6 +316,8 @@ export interface FileRouteTypes {
     | '/suppliers'
     | '/ventures'
     | '/credit/$customerId'
+    | '/products/$productId'
+    | '/products'
     | '/api/public/jobs/daily-summary'
     | '/api/public/jobs/payment-reminders'
     | '/api/workflows/$workflowId/steps'
@@ -321,6 +345,8 @@ export interface FileRouteTypes {
     | '/_authenticated/suppliers'
     | '/_authenticated/ventures'
     | '/_authenticated/credit_/$customerId'
+    | '/_authenticated/products/$productId'
+    | '/_authenticated/products/'
     | '/api/public/jobs/daily-summary'
     | '/api/public/jobs/payment-reminders'
     | '/api/workflows/$workflowId/steps'
@@ -492,6 +518,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCreditCustomerIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/products/': {
+      id: '/_authenticated/products/'
+      path: '/products'
+      fullPath: '/products/'
+      preLoaderRoute: typeof AuthenticatedProductsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/products/$productId': {
+      id: '/_authenticated/products/$productId'
+      path: '/products/$productId'
+      fullPath: '/products/$productId'
+      preLoaderRoute: typeof AuthenticatedProductsProductIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/jobs/daily-summary': {
       id: '/api/public/jobs/daily-summary'
       path: '/api/public/jobs/daily-summary'
@@ -535,6 +575,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSuppliersRoute: typeof AuthenticatedSuppliersRoute
   AuthenticatedVenturesRoute: typeof AuthenticatedVenturesRoute
   AuthenticatedCreditCustomerIdRoute: typeof AuthenticatedCreditCustomerIdRoute
+  AuthenticatedProductsProductIdRoute: typeof AuthenticatedProductsProductIdRoute
+  AuthenticatedProductsIndexRoute: typeof AuthenticatedProductsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -556,6 +598,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSuppliersRoute: AuthenticatedSuppliersRoute,
   AuthenticatedVenturesRoute: AuthenticatedVenturesRoute,
   AuthenticatedCreditCustomerIdRoute: AuthenticatedCreditCustomerIdRoute,
+  AuthenticatedProductsProductIdRoute: AuthenticatedProductsProductIdRoute,
+  AuthenticatedProductsIndexRoute: AuthenticatedProductsIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
