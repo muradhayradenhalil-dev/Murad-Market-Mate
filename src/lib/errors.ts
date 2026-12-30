@@ -1,5 +1,5 @@
 /** Plain-language reasons for a failed save or load. Unknown failures show the message the backend gave. */
-export type ErrorKey = "errOffline" | "errSession" | "errNoPermission" | "errTooLarge" | "errInvalidAmount" | "errDuplicate" | "errInUse" | "errTimeout";
+export type ErrorKey = "errOffline" | "errSession" | "errNoPermission" | "errTooLarge" | "errInvalidAmount" | "errDuplicate" | "errInUse" | "errTimeout" | "errName" | "passwordWeak" | "errSignIn";
 
 export function errorText(error: unknown): string {
   if (typeof error === "string") return error;
@@ -17,10 +17,14 @@ export function errorKey(error: unknown, online = typeof navigator === "undefine
   if (code === "PGRST301" || /jwt expired|invalid jwt|not signed in|sign in to|session.*(expired|missing)/i.test(text)) return "errSession";
   if (code === "42501" || /permission denied|row.level security|access required|read.only|not allowed/i.test(text)) return "errNoPermission";
   if (code === "22003" || /numeric field overflow|out of range/i.test(text)) return "errTooLarge";
+  if (code === "weak_password" || /password.*(weak|leaked|pwned|at least|should)/i.test(text)) return "passwordWeak";
+  if (code === "invalid_credentials" || /invalid login credentials/i.test(text)) return "errSignIn";
+  if (code === "23514" && /_too_large/.test(text)) return "errTooLarge";
+  if (code === "23514" && /_name_filled|borrower_name/.test(text)) return "errName";
   if (code === "23514" && /amount|quantity|positive|contribution|limit|price|cost|stock/i.test(text)) return "errInvalidAmount";
   if (code === "23505" || /duplicate key/i.test(text)) return "errDuplicate";
   if (code === "23503" || /violates foreign key/i.test(text)) return "errInUse";
-  if (code === "57014" || /timed? ?out|gateway|503|502|504/i.test(text)) return "errTimeout";
+  if (code === "57014" || /timed? ?out|gateway|503|502|504/i.test(text)) return "errTimeout" | "errName" | "passwordWeak" | "errSignIn";
   return null;
 }
 

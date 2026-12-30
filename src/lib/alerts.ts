@@ -31,3 +31,10 @@ export function paymentText(p: { customer: string; amount: number | string; meth
   const how = am ? { cash: "ጥሬ ገንዘብ", telebirr: "ቴሌብር", bank: "ባንክ" }[p.method] ?? p.method : p.method;
   return { title: am ? "ክፍያ ተቀብለዋል" : "Payment received", body: `${p.customer} · ${amount} · ${how}${p.by ? ` · ${p.by}` : ""}` };
 }
+
+/** What a signed-in device may be alerted about: the same areas its person can open in the app. No role means the person was removed. */
+export function alertAudience(role: string | undefined, permissions?: { see_credit: boolean; edit_stock: boolean } | null) {
+  if (role === "owner") return { credit: true, money: true, stock: true };
+  if (role === "manager") return { credit: permissions?.see_credit ?? true, money: true, stock: permissions?.edit_stock ?? true };
+  return { credit: false, money: false, stock: false };
+}

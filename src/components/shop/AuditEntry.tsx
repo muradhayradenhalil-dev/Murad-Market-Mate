@@ -13,7 +13,14 @@ const FIELD: Record<string, DictKey> = {
   unit: "unit", unit_price: "unitPrice", unit_cost: "unitCost", kind: "accountKind", opening_balance: "openingBalance", email: "email", display_name: "name", role: "role",
   see_profit: "seeProfit", see_credit: "seeCredit", edit_stock: "editStockPrices", delete_records: "deleteRecords", record_credit: "recordCredit", export_data: "exportData",
   store_name: "storeName", address: "address", tin: "tin", business_type: "businessType", receipt_header: "receiptHeader", receipt_footer: "receiptFooter", payment_methods: "methodsTitle", statement_payment_details: "paymentDetails", show_on_statement: "printOnStatements",
+  amount: "amount", category: "category", description: "description", note: "note", method: "paymentMethod", quantity: "quantity", direction: "auditDirection",
+  expense_date: "date", entry_date: "date", moved_on: "date", txn_date: "date", lent_on: "date", paid_on: "date", due_on: "creditDueDate",
   default_credit_limit: "defaultCreditLimit", large_balance_threshold: "largeBalanceThreshold", message_shop_name: "messageShopName", sms_template: "smsTemplate", chat_template: "telegramTemplate", whatsapp_template: "whatsappTemplate", backup_frequency: "automaticBackup",
+};
+
+const WORD: Record<string, DictKey> = {
+  in: "auditIn", out: "auditOut", adjust: "auditAdjust", delivery: "delivery", contribution: "equbContribution", payout: "equbPayout", payment: "payment",
+  cash: "cash", telebirr: "telebirr", bank: "bank", rent: "cat_rent", utilities: "cat_utilities", salaries: "cat_salaries", transport: "cat_transport", supplies: "cat_supplies", tax: "cat_tax", other: "cat_other",
 };
 
 /** One line of the audit log: what happened, to what, by whom and when; edits show the old and the new value. */
@@ -21,7 +28,7 @@ export function AuditEntry({ h }: { h: RecordHistoryRow }) {
   const { t, lang } = useI18n();
   const old = (h.old_row ?? {}) as Record<string, unknown>;
   const changes = old["changes"] as Record<string, [unknown, unknown]> | undefined;
-  const show = (v: unknown): string => v == null || v === "" ? "—" : v === true ? t("yesWord") : v === false ? t("noWord") : Array.isArray(v) ? v.map((x) => t((x === "credit" ? "creditMethod" : x) as DictKey)).join(", ") : String(v).slice(0, 80);
+  const show = (v: unknown): string => v == null || v === "" ? "—" : v === true ? t("yesWord") : v === false ? t("noWord") : Array.isArray(v) ? v.map((x) => t((x === "credit" ? "creditMethod" : x) as DictKey)).join(", ") : WORD[String(v)] ? t(WORD[String(v)]!) : String(v).slice(0, 80);
   const label = typeof old["label"] === "string" ? old["label"] : "";
   return (
     <li data-action={h.action} className="rounded-2xl border bg-card p-4 shadow-soft">

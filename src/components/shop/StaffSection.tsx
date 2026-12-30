@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { ASSIGNABLE_ROLES, type StaffRole } from "@/lib/roles";
-import { deleteRow, staffQuery } from "@/lib/shop-data";
+import { deleteRow, shopProfileQuery, staffQuery } from "@/lib/shop-data";
+import { StaffInvite } from "./StaffInvite";
 import { RolePermissionSettings } from "./RolePermissionSettings";
 
 /** `brief` is the guided-setup version: adding people only, without the permission switches. */
@@ -17,6 +18,7 @@ export function StaffSection({ brief = false }: { brief?: boolean }) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const { data: staff = [] } = useQuery(staffQuery());
+  const { data: shop } = useQuery(shopProfileQuery());
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [role, setRole] = useState<StaffRole>("cashier");
@@ -35,7 +37,7 @@ export function StaffSection({ brief = false }: { brief?: boolean }) {
       setName("");
       refresh();
     },
-    onError: (e) => toast.error(e instanceof Error && e.message ? e.message : t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   const change = useMutation({
     mutationFn: async (a: { id: string; role: StaffRole }) => {
@@ -105,9 +107,10 @@ export function StaffSection({ brief = false }: { brief?: boolean }) {
                 </p>
               </div>
               <RolePick value={m.role} onChange={(r) => change.mutate({ id: m.id, role: r })} label={t("role")} />
-              <Button size="icon" variant="ghost" aria-label={t("delete")} onClick={() => window.confirm(t("confirmDelete")) && del.mutate(m.id)}>
+              <Button size="icon" variant="ghost" aria-label={`${t("staffRemove")}: ${m.display_name || m.email}`} onClick={() => window.confirm(t("staffRemoveConfirm").replace("{name}", m.display_name || m.email)) && del.mutate(m.id)}>
                 <Trash2 />
               </Button>
+              {m.member_id ? null : <StaffInvite email={m.email} shop={shop?.profile?.store_name || t("myShop")} />}
             </li>
           ))
         )}

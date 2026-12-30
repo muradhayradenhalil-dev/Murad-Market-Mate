@@ -11,6 +11,7 @@ import { RECEIVE_METHODS, type CustomerDebtItem, type ReceiveMethod } from "@/li
 import { recordDebtPayment } from "@/lib/shop-data";
 import { Money } from "./Money";
 import { formatMoney, todayISO } from "@/lib/format";
+import { explainError } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { AccountPicker } from "./AccountPicker";
 import { ProofPicker } from "./PaymentProof";
@@ -84,6 +85,8 @@ export function PaymentDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customer, balance]);
 
+  /** A payment above the balance is unusual enough to be a typing mistake, so it is asked about once. */
+  const overpays = () => Number(amount) > Math.max(balance, 0) + 0.004;
   const announce = useServerFn(notifyPayment);
   const save = useMutation({
     mutationFn: async () => {
@@ -119,7 +122,7 @@ export function PaymentDialog({
       qc.invalidateQueries();
       onOpenChange(false);
     },
-    onError: (e) => toast.error(e instanceof Error && e.message ? e.message : t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
 
   return (
@@ -135,6 +138,7 @@ export function PaymentDialog({
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
+            if (overpays() && !window.confirm(t("overpayConfirm").replace("{a}", formatMoney(Number(amount), lang)).replace("{b}", formatMoney(Math.max(balance, 0), lang)))) return;
             save.mutate();
           }}
         >

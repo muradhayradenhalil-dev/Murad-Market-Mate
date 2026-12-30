@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { lovable } from "@/integrations/lovable/index";
+import { PASSWORD_MIN, strongPassword } from "@/lib/password";
 import { supabase } from "@/integrations/supabase/client";
 import { explainError } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
@@ -58,6 +59,7 @@ function AuthPage() {
         if (error) throw error;
         navigate({ to: "/dashboard", replace: true });
       } else {
+        if (!strongPassword(password)) { toast.error(t("passwordWeak")); return; }
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -75,7 +77,7 @@ function AuthPage() {
         }
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("somethingWrong"));
+      toast.error(explainError(err, t));
     } finally {
       setBusy(false);
     }
@@ -148,11 +150,13 @@ function AuthPage() {
                 id="password"
                 type="password"
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                minLength={6}
+                minLength={mode === "signup" ? PASSWORD_MIN : undefined}
+                aria-describedby={mode === "signup" ? "password-rule" : undefined}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
+              {mode === "signup" ? <p id="password-rule" className="text-sm text-muted-foreground">{t("passwordRule")}</p> : null}
             </div>
             <Button type="submit" size="lg" className="w-full" disabled={busy}>
               {busy ? t("loading") : mode === "signin" ? t("signIn") : t("signUp")}

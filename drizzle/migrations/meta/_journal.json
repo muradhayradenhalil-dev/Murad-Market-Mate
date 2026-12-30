@@ -484,6 +484,13 @@
       "when": 1798660835468,
       "tag": "0068_statement_accounts_and_other_business_type",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798661442548,
+      "tag": "0069_launch_security_hardening",
+      "breakpoints": true
     }
   ]
 }

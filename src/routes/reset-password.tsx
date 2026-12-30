@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { PASSWORD_MIN, strongPassword } from "@/lib/password";
 import { explainError } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 
@@ -34,9 +35,12 @@ function ResetPasswordPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!strongPassword(password)) { toast.error(t("passwordWeak")); return; }
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password });
     setBusy(false);
+    // Someone merely signed in, without a reset link, cannot set a new password here.
+    if (error && /current password/i.test(error.message)) { setReady(false); return; }
     if (error) { toast.error(explainError(error, t)); return; }
     toast.success(t("passwordChanged"));
     navigate({ to: "/dashboard", replace: true });
@@ -58,7 +62,8 @@ function ResetPasswordPage() {
             <form onSubmit={submit} className="mt-6 space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="new-password">{t("newPassword")}</Label>
-                <Input id="new-password" type="password" autoComplete="new-password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} required />
+                <Input id="new-password" type="password" autoComplete="new-password" minLength={PASSWORD_MIN} aria-describedby="password-rule" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                <p id="password-rule" className="text-sm text-muted-foreground">{t("passwordRule")}</p>
               </div>
               <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? t("loading") : t("setNewPassword")}</Button>
             </form>

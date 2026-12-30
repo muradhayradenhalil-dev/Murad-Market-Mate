@@ -4,7 +4,7 @@ import { recurringReminders } from "@/lib/recurring-reminders";
 import { fetchAll } from "@/lib/pagination";
 import { creditDeadlineReminders } from "@/lib/customer-statements";
 import { creditAgePushAlerts, creditAgingReport, customerBalances, promisesToFollow, type DebtPaymentLike, type DebtSaleLike, type PaymentAllocationLike } from "@/lib/finance";
-import { alertState, lowStockText } from "@/lib/alerts";
+import { alertAudience, alertState, lowStockText } from "@/lib/alerts";
 import { emailAppOwner, pushReady, sendPush } from "@/lib/alerts.server";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -17,10 +17,14 @@ export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
         if (authFailure) return authFailure;
         if (!pushReady()) return new Response("Push not configured", { status: 500 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: devices, error } = await supabaseAdmin.from("push_devices").select("id, owner_id, token, lang");
+        const { data: devices, error } = await supabaseAdmin.from("push_devices").select("id, owner_id, user_id, token, lang");
         if (error) throw error;
         const { data: shops, error: shopError } = await supabaseAdmin.from("shop_profile").select("owner_id, notifications");
         if (shopError) throw shopError;
+        const { data: roles, error: roleError } = await supabaseAdmin.from("user_roles").select("user_id, shop_owner_id, role");
+        if (roleError) throw roleError;
+        const { data: managerRules, error: ruleError } = await supabaseAdmin.from("shop_role_permissions").select("owner_id, see_credit, edit_stock").eq("role", "manager");
+        if (ruleError) throw ruleError;
         const alerts = new Map((shops ?? []).map((s) => [s.owner_id, alertState(s.notifications)]));
         const owners = [...new Set([...devices.map((d) => d.owner_id), ...[...alerts].filter(([, a]) => a.overdue_credit.email || a.low_stock.email).map(([id]) => id)])];
         if (!owners.length) return Response.json({ sent: 0 });
@@ -31,8 +35,11 @@ export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
         let sent = 0;
         for (const owner of owners) {
           const on = alerts.get(owner) ?? alertState(null);
-          const mine = devices.filter((d) => d.owner_id === owner);
-          sent += await lowStockAlerts(owner, on.low_stock, mine, today);
+          const mine = devices.filter((d) => d.owner_id === owner).map((d) => ({
+            ...d,
+            may: alertAudience(d.user_id === owner ? "owner" : roles.find((r) => r.user_id === d.user_id && r.shop_owner_id === owner)?.role, managerRules.find((r) => r.owner_id === owner)),
+          }));
+          sent += await lowStockAlerts(owner, on.low_stock, mine.filter((d) => d.may.stock), today);
           const { data: credit, error: creditError } = await supabaseAdmin.rpc("customer_credit_deadlines", { p_today: today, p_owner: owner });
           if (creditError) throw creditError;
           // One complete set of debt records powers both installment reminders and per-customer credit age.
@@ -73,8 +80,10 @@ export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
           ];
           const ownPayments = recurringReminders(rules.filter((r) => r.user_id === owner), today);
           // Rent and Equb reminders have no switch of their own; the switch covers customer credit only.
-          const pushed = message([...(on.overdue_credit.push ? creditItems : []), ...ownPayments]);
-          if (pushed) for (const d of mine) if (await sendPush(d, ...pushed(d.lang === "am"))) sent++;
+          for (const d of mine) {
+            const pushed = message([...(on.overdue_credit.push && d.may.credit ? creditItems : []), ...(d.may.money ? ownPayments : [])]);
+            if (pushed && (await sendPush(d, ...pushed(d.lang === "am")))) sent++;
+          }
           const mailed = on.overdue_credit.email ? message(creditItems, 50) : null;
           if (mailed && (await emailAppOwner(owner, ...mailed(false), `overdue-credit-${owner}-${today}`))) sent++;
         }
