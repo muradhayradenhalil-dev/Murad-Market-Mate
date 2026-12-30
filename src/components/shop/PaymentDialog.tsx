@@ -1,5 +1,4 @@
-import { useServerFn } from "@tanstack/react-start";
-import { notifyPayment } from "@/lib/alerts.functions";
+import { getRouteApi } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -8,15 +7,14 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RECEIVE_METHODS, type CustomerDebtItem, type ReceiveMethod } from "@/lib/finance";
-import { recordDebtPayment } from "@/lib/shop-data";
+import { submitEntry } from "@/lib/outbox";
 import { Money } from "./Money";
 import { formatMoney, todayISO } from "@/lib/format";
 import { explainError } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { AccountPicker } from "./AccountPicker";
 import { ProofPicker } from "./PaymentProof";
-import { attachProof, canHaveProof } from "@/lib/payment-proof";
-import { supabase } from "@/integrations/supabase/client";
+import { canHaveProof } from "@/lib/payment-proof";
 import { MethodPicker } from "./MethodBadge";
 
 /** Values to start from, such as the ones read from a payment SMS. */
@@ -72,6 +70,7 @@ export function PaymentDialog({
 
   useEffect(() => {
     if (customer) {
+      setEntryId(crypto.randomUUID());
       setAmount(prefill ? String(prefill.amount) : balance > 0 ? String(balance) : "");
       setMethod(prefill?.method ?? "cash");
       setDate(prefill?.date ?? todayISO());
@@ -87,37 +86,26 @@ export function PaymentDialog({
 
   /** A payment above the balance is unusual enough to be a typing mistake, so it is asked about once. */
   const overpays = () => Number(amount) > Math.max(balance, 0) + 0.004;
-  const announce = useServerFn(notifyPayment);
+  const { user } = getRouteApi("/_authenticated").useRouteContext();
+  // The same id for every try of this form, so pressing Save again can never record it twice.
+  const [entryId, setEntryId] = useState("");
   const save = useMutation({
+    networkMode: "always",
     mutationFn: async () => {
       const value = Number(amount);
       if (!customer || !(value > 0)) throw new Error(t("amountRequired"));
       if (mode === "items" && picked.length === 0) throw new Error(t("payChooseHint"));
-      const id = await recordDebtPayment({
-        customer_id: customer.id,
-        amount: value,
-        method,
-        paid_on: date,
-        note: note.trim() || null,
-        account_id: method === "telebirr" || method === "bank" ? accountId || null : null,
-        allocations: allocationsFor(value),
+      const r = await submitEntry({
+        kind: "payment", id: entryId, userId: user.id, createdAt: new Date().toISOString(), label: customer.name,
+        ...(photo && canHaveProof(method) ? { photo } : {}),
+        input: { customer_id: customer.id, amount: value, method, paid_on: date, note: note.trim() || null, account_id: method === "telebirr" || method === "bank" ? accountId || null : null, allocations: allocationsFor(value) },
       });
-      onSaved?.(id, { amount: value, method });
-      // Tells the owner when staff take a payment; a failed alert never affects the saved payment.
-      void announce({ data: { paymentId: id } }).catch(() => undefined);
-      if (!photo || !canHaveProof(method)) return true;
-      // The payment is already saved; a failed photo must not look like a failed payment.
-      try {
-        const { data, error } = await supabase.from("debt_payments").select("id, user_id").eq("id", id).single();
-        if (error) throw error;
-        await attachProof(data, photo);
-        return true;
-      } catch {
-        return false;
-      }
+      if (r.status === "saved") onSaved?.(r.id, { amount: value, method });
+      return r;
     },
-    onSuccess: (photoOk) => {
-      if (photoOk) toast.success(t("paymentSaved"));
+    onSuccess: (r) => {
+      if (r.status === "waiting") toast(t("keptOnPhone"));
+      else if (r.photoOk) toast.success(t("paymentSaved"));
       else toast.warning(t("proofFailedAfterSave"));
       qc.invalidateQueries();
       onOpenChange(false);

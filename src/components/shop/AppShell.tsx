@@ -5,6 +5,9 @@ import { LogOut, Settings, Share2 } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { forgetAccess } from "@/lib/access";
+import { clearOfflineLists } from "@/lib/offline-cache";
+import { waitingEntries } from "@/lib/outbox";
 import { deviceName } from "@/lib/devices";
 import { useI18n } from "@/lib/i18n";
 import { activeTab, bottomTabsFor } from "@/lib/nav";
@@ -12,17 +15,15 @@ import { cn } from "@/lib/utils";
 import { canOpen, type RolePermissions, type ShopRole } from "@/lib/roles";
 import { toast } from "sonner";
 import { useModules } from "@/hooks/use-modules";
-import { useOnline } from "@/hooks/use-online";
 import { ClosingReminder } from "./ClosingReminder";
 import { DemoBanner } from "./DemoData";
 import { LanguageToggle } from "./LanguageToggle";
 import { PlanBanner } from "./PlanBanner";
-import { PendingSales } from "./PendingSales";
+import { StatusBanner } from "./StatusBanner";
 import { VoiceAssistant } from "./VoiceAssistant";
 
-export function AppShell({ children, role, permissions }: { children: ReactNode; role: ShopRole; permissions: RolePermissions }) {
+export function AppShell({ children, userId, role, permissions }: { children: ReactNode; userId: string; role: ShopRole; permissions: RolePermissions }) {
   const { t } = useI18n();
-  const online = useOnline();
   const modules = useModules();
   const nav = bottomTabsFor(role, permissions);
   const pathname = useLocation({ select: (l) => l.pathname });
@@ -54,6 +55,10 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
   }
 
   async function signOut() {
+    const left = (await waitingEntries(userId).catch(() => [])).length;
+    if (left && !window.confirm(t("signOutWaiting").replace("{n}", String(left)))) return;
+    await clearOfflineLists();
+    forgetAccess();
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
@@ -112,8 +117,7 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
         </div>
       </header>
 
-      {!online && <p role="status" className="bg-credit/30 px-4 py-2 text-center text-sm font-semibold print:hidden">{t("offlineNotice")}</p>}
-      <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{inSetup ? null : <><PlanBanner role={role} /><DemoBanner role={role} /></>}{!inSetup && pathname !== "/closing" && canOpen(role, "/closing", permissions) ? <ClosingReminder /> : null}<PendingSales />{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-5 md:py-8"><StatusBanner userId={userId} role={role} permissions={permissions} onDashboard={pathname === "/dashboard"} />{inSetup ? null : <><PlanBanner role={role} /><DemoBanner role={role} /></>}{!inSetup && pathname !== "/closing" && canOpen(role, "/closing", permissions) ? <ClosingReminder /> : null}{children}</main>
       {inSetup || !modules.voice ? null : <VoiceAssistant />}
 
       <nav aria-label={t("more")} hidden={inSetup} className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] print:hidden md:hidden">

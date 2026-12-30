@@ -7,12 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
 import { explainError } from "@/lib/errors";
 import { coveredDays, EXPENSE_CATEGORIES, EXPENSE_COVERS, type ExpenseCategory, type ExpenseCovers, type ReceiveMethod } from "@/lib/finance";
 import { formatMoney, todayISO } from "@/lib/format";
 import { translate, useI18n, type DictKey } from "@/lib/i18n";
-import { attachProof } from "@/lib/payment-proof";
+import { submitEntry } from "@/lib/outbox";
 import { recurringRulesQuery } from "@/lib/recurring-payments";
 import { moneyAccountsQuery, saveShopProfile, shopProfileQuery } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
@@ -87,6 +86,8 @@ const CASH: PaidFrom = { method: "cash", accountId: null };
 export function ExpenseDialog({ open, onOpenChange, preset }: { open: boolean; onOpenChange: (o: boolean) => void; preset?: ExpensePreset | null }) {
   const { t, lang } = useI18n();
   const qc = useQueryClient();
+  const { user } = getRouteApi("/_authenticated").useRouteContext();
+  const [entryId, setEntryId] = useState("");
   const amountRef = useRef<HTMLInputElement>(null);
   const [date, setDate] = useState(todayISO());
   const [category, setCategory] = useState<string | null>(null);
@@ -105,6 +106,7 @@ export function ExpenseDialog({ open, onOpenChange, preset }: { open: boolean; o
 
   useEffect(() => {
     if (open) {
+      setEntryId(crypto.randomUUID());
       setDate(preset?.date ?? todayISO());
       setCategory(preset?.category ?? null);
       setDescription(preset?.description ?? "");
@@ -116,25 +118,17 @@ export function ExpenseDialog({ open, onOpenChange, preset }: { open: boolean; o
   }, [open, preset]);
 
   const save = useMutation({
+    networkMode: "always",
     mutationFn: async () => {
       if (!category) throw new Error(t("chooseCategory"));
       const value = Number(amount);
       if (!(value > 0)) throw new Error(t("amountRequired"));
-      const { data, error } = await supabase.from("expenses").insert({
-        expense_date: date,
-        category,
-        description: description.trim() || null,
-        amount: value,
-        method: paid.method,
-        account_id: paid.accountId,
-        spread_days: coveredDays(date, covers),
-      }).select("id, user_id").single();
-      if (error) throw error;
-      // The expense is saved either way; a failed photo can be added again from the list.
-      return photo ? await attachProof({ ...data, kind: "expense" }, photo).then(() => true, () => false) : true;
+      return submitEntry({ kind: "expense", id: entryId, userId: user.id, createdAt: new Date().toISOString(), ...(photo ? { photo } : {}), input: {
+        expense_date: date, category, description: description.trim() || null, amount: value, method: paid.method, account_id: paid.accountId, spread_days: coveredDays(date, covers),
+      } });
     },
-    onSuccess: (photoOk) => {
-      if (photoOk) toast.success(t("expenseSaved")); else toast.warning(t("expensePhotoFailed"));
+    onSuccess: (r) => {
+      if (r.status === "waiting") toast(t("keptOnPhone")); else if (r.photoOk) toast.success(t("expenseSaved")); else toast.warning(t("expensePhotoFailed"));
       void qc.invalidateQueries();
       onOpenChange(false);
     },

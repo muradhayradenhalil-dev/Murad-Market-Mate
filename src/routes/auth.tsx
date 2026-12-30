@@ -11,6 +11,7 @@ import { lovable } from "@/integrations/lovable/index";
 import { PASSWORD_MIN, strongPassword } from "@/lib/password";
 import { supabase } from "@/integrations/supabase/client";
 import { explainError } from "@/lib/errors";
+import { storedUserId } from "@/lib/access";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/auth")({
@@ -40,8 +41,8 @@ function AuthPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard", replace: true });
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (data.session || (error && storedUserId())) navigate({ to: "/dashboard", replace: true });
     });
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_IN" && session) navigate({ to: "/dashboard", replace: true });

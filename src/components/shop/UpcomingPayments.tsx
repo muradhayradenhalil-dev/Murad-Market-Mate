@@ -1,3 +1,4 @@
+import { getRouteApi } from "@tanstack/react-router";
 import { explainError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellRing } from "lucide-react";
@@ -5,6 +6,7 @@ import { useMemo } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { submitEntry } from "@/lib/outbox";
 import { upcomingPayments, type UpcomingPayment } from "@/lib/finance";
 import { formatDate, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -16,6 +18,7 @@ import { Money } from "./Money";
 export function UpcomingPayments() {
   const { t, lang } = useI18n();
   const qc = useQueryClient();
+  const { user } = getRouteApi("/_authenticated").useRouteContext();
   const today = todayISO();
   const fixed = useQuery({
     queryKey: ["fixed_expenses"],
@@ -34,25 +37,24 @@ export function UpcomingPayments() {
   );
 
   const pay = useMutation({
+    networkMode: "always",
     mutationFn: async (p: UpcomingPayment) => {
       if (p.kind === "fixed") {
         const f = fixed.data?.find((x) => x.id === p.id);
-        if (!f) return;
-        const { error } = await supabase.from("expenses").insert({
-          expense_date: today, category: f.category, description: f.name, amount: Number(f.amount),
-          method: f.method, account_id: f.account_id, fixed_expense_id: f.id,
-        });
-        if (error) throw error;
-        const { error: e2 } = await supabase.from("fixed_expenses").update({ last_recorded_on: today }).eq("id", f.id);
-        if (e2) throw e2;
+        if (!f) return "saved" as const;
+        const r = await submitEntry({ kind: "expense", id: crypto.randomUUID(), userId: user.id, createdAt: new Date().toISOString(), input: {
+          expense_date: today, category: f.category, description: f.name, amount: Number(f.amount), method: f.method, account_id: f.account_id, fixed_expense_id: f.id,
+        } });
+        return r.status;
       } else {
         const { error } = await supabase.from("equb_entries").insert({
           group_id: p.id, kind: "contribution", amount: p.amount, entry_date: today, account_id: p.accountId,
         });
         if (error) throw error;
+        return "saved" as const;
       }
     },
-    onSuccess: () => { toast.success(t("paymentRecorded")); qc.invalidateQueries(); },
+    onSuccess: (state) => { if (state === "waiting") toast(t("keptOnPhone")); else toast.success(t("paymentRecorded")); qc.invalidateQueries(); },
     onError: (e) => toast.error(explainError(e, t)),
   });
 

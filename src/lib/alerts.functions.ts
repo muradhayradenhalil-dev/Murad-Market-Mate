@@ -10,8 +10,8 @@ export const notifyPayment = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ paymentId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     // Read as the person who saved it: a payment of another shop is simply not found.
-    const { data: p } = await context.supabase.from("debt_payments").select("id, user_id, amount, method, created_at, recorded_by_name, customers(name)").eq("id", data.paymentId).maybeSingle();
-    if (!p || Date.now() - new Date(p.created_at).getTime() > 10 * 60_000) return { sent: 0 };
+    const { data: p } = await context.supabase.from("debt_payments").select("id, user_id, amount, method, created_at, synced_at, recorded_by_name, customers(name)").eq("id", data.paymentId).maybeSingle();
+    if (!p || Date.now() - new Date(p.synced_at ?? p.created_at).getTime() > 10 * 60_000) return { sent: 0 };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: shop } = await supabaseAdmin.from("shop_profile").select("notifications").eq("owner_id", p.user_id).maybeSingle();
     const on = alertState(shop?.notifications).payment_received;

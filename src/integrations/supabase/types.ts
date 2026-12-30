@@ -256,6 +256,28 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_readings: {
+        Row: {
+          credits: number
+          id: string
+          read_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          credits: number
+          id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Update: {
+          credits?: number
+          id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           archived: boolean
@@ -379,6 +401,7 @@ export type Database = {
         Row: {
           account_id: string | null
           amount: number
+          client_request_id: string | null
           created_at: string
           customer_id: string
           id: string
@@ -388,12 +411,14 @@ export type Database = {
           proof_path: string | null
           recorded_by: string | null
           recorded_by_name: string | null
+          synced_at: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
           account_id?: string | null
           amount: number
+          client_request_id?: string | null
           created_at?: string
           customer_id: string
           id?: string
@@ -403,11 +428,13 @@ export type Database = {
           proof_path?: string | null
           recorded_by?: string | null
           recorded_by_name?: string | null
+          synced_at?: string | null
           user_id?: string
         }
         Update: {
           account_id?: string | null
           amount?: number
+          client_request_id?: string | null
           created_at?: string
           customer_id?: string
           id?: string
@@ -417,6 +444,7 @@ export type Database = {
           proof_path?: string | null
           recorded_by?: string | null
           recorded_by_name?: string | null
+          synced_at?: string | null
           user_id?: string
         }
         Relationships: [
@@ -562,6 +590,7 @@ export type Database = {
           account_id: string | null
           amount: number
           category: string
+          client_request_id: string | null
           created_at: string
           description: string | null
           expense_date: string
@@ -570,6 +599,7 @@ export type Database = {
           method: string
           proof_path: string | null
           spread_days: number
+          synced_at: string | null
           user_id: string
         }
         ComputedFields: never
@@ -577,6 +607,7 @@ export type Database = {
           account_id?: string | null
           amount: number
           category?: string
+          client_request_id?: string | null
           created_at?: string
           description?: string | null
           expense_date?: string
@@ -585,12 +616,14 @@ export type Database = {
           method?: string
           proof_path?: string | null
           spread_days?: number
+          synced_at?: string | null
           user_id?: string
         }
         Update: {
           account_id?: string | null
           amount?: number
           category?: string
+          client_request_id?: string | null
           created_at?: string
           description?: string | null
           expense_date?: string
@@ -599,6 +632,7 @@ export type Database = {
           method?: string
           proof_path?: string | null
           spread_days?: number
+          synced_at?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1519,11 +1553,13 @@ export type Database = {
           created_at: string
           customer_id: string | null
           id: string
+          late_entry: boolean
           note: string | null
           payment_method: string
           recorded_by: string | null
           recorded_by_name: string | null
           sale_date: string
+          synced_at: string | null
           user_id: string
         }
         ComputedFields: never
@@ -1533,11 +1569,13 @@ export type Database = {
           created_at?: string
           customer_id?: string | null
           id?: string
+          late_entry?: boolean
           note?: string | null
           payment_method: string
           recorded_by?: string | null
           recorded_by_name?: string | null
           sale_date?: string
+          synced_at?: string | null
           user_id?: string
         }
         Update: {
@@ -1546,11 +1584,13 @@ export type Database = {
           created_at?: string
           customer_id?: string | null
           id?: string
+          late_entry?: boolean
           note?: string | null
           payment_method?: string
           recorded_by?: string | null
           recorded_by_name?: string | null
           sale_date?: string
+          synced_at?: string | null
           user_id?: string
         }
         Relationships: [
@@ -2545,6 +2585,16 @@ export type Database = {
       run_my_recurring_payments: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      save_entry: {
+        Args: {
+          p_data: Json
+          p_kind: string
+          p_late?: boolean
+          p_made_at?: string
+          p_request_id: string
+        }
+        Returns: string
       }
       save_sale: {
         Args: {

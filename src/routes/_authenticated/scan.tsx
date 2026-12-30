@@ -21,7 +21,7 @@ import { todayISO } from "@/lib/format";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { canOpen } from "@/lib/roles";
 import { addScanned, parseScanSession, restockTotal, saleItems, saleTotal, setLine, validLines, type ScanLine as Line, type ScanMode, type ScanProduct, type ScanSession } from "@/lib/scan-session";
-import { queueSale } from "@/lib/pending-sales";
+import { submitEntry } from "@/lib/outbox";
 import { isTransientSaleError } from "@/lib/sale-save-errors";
 import { addStock, createSale, findBarcode, PRODUCT_UNITS, saveProduct, type ProductUnit } from "@/lib/shop-data";
 
@@ -113,21 +113,13 @@ function ScanPage() {
     setSaving(true);
     const input = { sale_date: todayISO(), payment_method: method, customer_id: null, note: null, items, account_id: method === "cash" ? null : accountId || null, request_id: saleRequest.current.id };
     try {
-      await createSale(input);
+      const r = await submitEntry({ kind: "sale", id: input.request_id, userId: user.id, createdAt: new Date().toISOString(), input });
       saleRequest.current = { key: "", id: "" };
-      setSession((s) => ({ ...s, sale: [] }));
-      toast.success(t("saleSaved"));
+      setSession((x) => ({ ...x, sale: [] }));
+      if (r.status === "saved") toast.success(t("saleSaved")); else toast(t("keptOnPhone"));
       qc.invalidateQueries();
     } catch (e) {
-      if (isTransientSaleError(e)) {
-        // Kept on this phone under the same request id and retried automatically, like a sale typed in by hand.
-        try {
-          await queueSale({ id: input.request_id, userId: user.id, input, createdAt: new Date().toISOString() });
-          saleRequest.current = { key: "", id: "" };
-          setSession((s) => ({ ...s, sale: [] }));
-          toast.error(t("saleConnectionProblem"));
-        } catch { toast.error(explainError(e, t)); }
-      } else toast.error(explainError(e, t));
+      toast.error(explainError(e, t));
     } finally { setSaving(false); }
   }
 

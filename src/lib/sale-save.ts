@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withStatus } from "./failure";
 import type { Database } from "@/integrations/supabase/types";
 
 export type SaleSaveInput = {
@@ -32,7 +33,7 @@ export function saleSaveArgs(input: SaleSaveInput) {
  * and a repeated request_id returns the first sale instead of saving a second one.
  */
 export async function saveSale(db: SupabaseClient<Database>, input: SaleSaveInput) {
-  const { data, error } = await db.rpc("save_sale", saleSaveArgs(input));
-  if (error) throw error;
+  const { data, error, status } = await db.rpc("save_sale", saleSaveArgs(input));
+  if (error) throw withStatus(error, status);
   return data;
 }

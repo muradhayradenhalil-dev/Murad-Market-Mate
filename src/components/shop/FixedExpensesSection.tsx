@@ -1,3 +1,4 @@
+import { getRouteApi } from "@tanstack/react-router";
 import { explainError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
@@ -8,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { submitEntry } from "@/lib/outbox";
 import { EXPENSE_CATEGORIES, fixedExpenseDue, RECEIVE_METHODS, type ReceiveMethod } from "@/lib/finance";
 import { todayISO } from "@/lib/format";
 import { useI18n, type DictKey } from "@/lib/i18n";
@@ -23,6 +25,7 @@ const selectCls = "h-10 w-full rounded-md border border-input bg-background px-3
 export function FixedExpensesSection() {
   const { t } = useI18n();
   const qc = useQueryClient();
+  const { user } = getRouteApi("/_authenticated").useRouteContext();
   const [open, setOpen] = useState(false);
   const today = todayISO();
   const { data: items = [] } = useQuery({
@@ -36,16 +39,14 @@ export function FixedExpensesSection() {
   const { data: accounts = [] } = useQuery(moneyAccountsQuery());
 
   const record = useMutation({
+    networkMode: "always",
     mutationFn: async (f: (typeof items)[number]) => {
-      const { error } = await supabase.from("expenses").insert({
-        expense_date: today, category: f.category, description: f.name, amount: Number(f.amount),
-        method: f.method, account_id: f.account_id, fixed_expense_id: f.id,
-      });
-      if (error) throw error;
-      const { error: e2 } = await supabase.from("fixed_expenses").update({ last_recorded_on: today }).eq("id", f.id);
-      if (e2) throw e2;
+      const r = await submitEntry({ kind: "expense", id: crypto.randomUUID(), userId: user.id, createdAt: new Date().toISOString(), input: {
+          expense_date: today, category: f.category, description: f.name, amount: Number(f.amount), method: f.method, account_id: f.account_id, fixed_expense_id: f.id,
+        } });
+        return r.status;
     },
-    onSuccess: () => { toast.success(t("expenseSaved")); qc.invalidateQueries(); },
+    onSuccess: (state) => { if (state === "waiting") toast(t("keptOnPhone")); else toast.success(t("expenseSaved")); qc.invalidateQueries(); },
     onError: (e) => toast.error(explainError(e, t)),
   });
   const del = useMutation({

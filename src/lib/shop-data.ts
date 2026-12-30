@@ -1,3 +1,5 @@
+import { failureKind, withStatus } from "./failure";
+import { getTrouble } from "./system-status";
 import type { DayState } from "./day-closing";
 import { spreadExpenses } from "./finance";
 import { addDays } from "./format";
@@ -520,13 +522,34 @@ function filteredStock(search: string, category: string | null, low = false, sou
 }
 export const salePickQuery = (page: number, search: string, category: string | null) => queryOptions({
   queryKey: ["products", "pick", page, search, category], staleTime: 60_000,
-  queryFn: async () => {
+  // The kept product list answers while the service is away, so selling never stops at an empty list.
+  networkMode: "always", retry: false,
+  queryFn: async ({ client }) => {
+    const kept = () => client.getQueryData<Product[]>(saleCatalogQuery().queryKey);
     const range = stockPageRange(page);
-    const { data, error, count } = await filteredStock(search, category, false, "sale_products").range(range.from, range.to);
-    if (error) throw error;
+    const local = kept();
+    if (local && getTrouble()) return pickFromCatalog(local, page, search, category);
+    const { data, error, count, status } = await filteredStock(search, category, false, "sale_products").range(range.from, range.to);
+    if (error) {
+      const list = kept();
+      if (list && failureKind({ ...error, status }, navigator.onLine)) return pickFromCatalog(list, page, search, category);
+      throw withStatus(error, status);
+    }
     return { rows: data ?? [], total: count ?? 0 };
   },
 });
+/** Every product, best sellers first, kept on the phone for selling while the service is away. */
+export const saleCatalogQuery = () => queryOptions({
+  queryKey: ["products", "catalog"], staleTime: 6 * 3600_000, gcTime: Infinity,
+  queryFn: () => fetchAll<Product>((a, b) => filteredStock("", null, false, "sale_products").range(a, b)),
+});
+/** The same page, search and category as the backend query, on the kept list. */
+export function pickFromCatalog(list: Product[], page: number, search: string, category: string | null) {
+  const term = search.trim().toLowerCase();
+  const hits = list.filter((p) => (!term || p.name.toLowerCase().includes(term) || p.barcode === search.trim()) && (category === null || (p.category ?? "") === category));
+  const range = stockPageRange(page);
+  return { rows: hits.slice(range.from, range.to + 1), total: hits.length };
+}
 export const stockPageQuery = (page: number, search: string, category: string | null, low = false) => queryOptions({
   queryKey: ["products", "page", page, search, category, low], staleTime: 60_000,
   queryFn: async () => {
@@ -590,20 +613,6 @@ export const auditLogQuery = (page: number, action?: AuditAction) => queryOption
     return { rows: data, total: count ?? 0 };
   },
 });
-/** Saves a payment together with the items it is applied to. */
-export async function recordDebtPayment(input: { customer_id: string; amount: number; method: string; paid_on: string; note: string | null; account_id: string | null; allocations: { item_id: string; amount: number }[] }) {
-  const { data, error } = await supabase.rpc("record_debt_payment", {
-    p_customer_id: input.customer_id,
-    p_amount: input.amount,
-    p_method: input.method,
-    p_paid_on: input.paid_on,
-    p_note: input.note ?? "",
-    p_account_id: input.account_id as string,
-    p_allocations: input.allocations,
-  });
-  if (error) throw error;
-  return data as string;
-}
 export async function addPromise(input: { customer_id: string; amount: number; promised_on: string; made_on: string; note: string | null }) {
   const { error } = await supabase.from("payment_promises").insert(input);
   if (error) throw error;

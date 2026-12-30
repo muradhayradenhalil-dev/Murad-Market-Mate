@@ -18,7 +18,7 @@ describe("one way to save a sale", () => {
     const read = (f: string) => readFileSync(f, "utf8");
     expect(read("src/lib/shop-data.ts")).toContain("saveSale(supabase, input)");
     expect(read("src/lib/voice-tools.server.ts")).toContain("saveSale(db,");
-    for (const f of ["src/lib/shop-data.ts", "src/lib/voice-tools.server.ts", "src/routes/_authenticated/scan.tsx", "src/components/shop/NewSaleDialog.tsx", "src/lib/pending-sales.ts"])
+    for (const f of ["src/lib/shop-data.ts", "src/lib/voice-tools.server.ts", "src/routes/_authenticated/scan.tsx", "src/components/shop/NewSaleDialog.tsx", "src/lib/outbox.ts"])
       expect(read(f)).not.toContain('rpc("save_sale"');
   });
 });

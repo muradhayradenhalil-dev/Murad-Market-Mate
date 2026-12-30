@@ -16,6 +16,7 @@ const FIELD: Record<string, DictKey> = {
   store_name: "storeName", address: "address", tin: "tin", business_type: "businessType", receipt_header: "receiptHeader", receipt_footer: "receiptFooter", payment_methods: "methodsTitle", statement_payment_details: "paymentDetails", show_on_statement: "printOnStatements",
   amount: "amount", category: "category", description: "description", note: "note", method: "paymentMethod", quantity: "quantity", direction: "auditDirection",
   expense_date: "date", entry_date: "date", moved_on: "date", txn_date: "date", transfer_date: "date", lent_on: "date", paid_on: "date", due_on: "creditDueDate",
+  synced_at: "savedLater",
   closing_date: "date", opening_cash: "closingOpening", expected_cash: "closingExpected", counted_cash: "closingCounted", difference: "closingDifference",
   default_credit_limit: "defaultCreditLimit", large_balance_threshold: "largeBalanceThreshold", message_shop_name: "messageShopName", sms_template: "smsTemplate", chat_template: "telegramTemplate", whatsapp_template: "whatsappTemplate", backup_frequency: "automaticBackup",
 };
@@ -30,7 +31,7 @@ export function AuditEntry({ h }: { h: RecordHistoryRow }) {
   const { t, lang } = useI18n();
   const old = (h.old_row ?? {}) as Record<string, unknown>;
   const changes = old["changes"] as Record<string, [unknown, unknown]> | undefined;
-  const show = (v: unknown): string => v == null || v === "" ? "—" : v === true ? t("yesWord") : v === false ? t("noWord") : Array.isArray(v) ? v.map((x) => t((x === "credit" ? "creditMethod" : x) as DictKey)).join(", ") : WORD[String(v)] ? t(WORD[String(v)]!) : String(v).slice(0, 80);
+  const show = (v: unknown): string => typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) ? historyStamp(v, lang) : v == null || v === "" ? "—" : v === true ? t("yesWord") : v === false ? t("noWord") : Array.isArray(v) ? v.map((x) => t((x === "credit" ? "creditMethod" : x) as DictKey)).join(", ") : WORD[String(v)] ? t(WORD[String(v)]!) : String(v).slice(0, 80);
   const label = typeof old["label"] === "string" ? old["label"] : "";
   return (
     <li data-action={h.action} className="rounded-2xl border bg-card p-4 shadow-soft">
@@ -42,6 +43,12 @@ export function AuditEntry({ h }: { h: RecordHistoryRow }) {
         <p className="text-right text-sm text-muted-foreground">{historyStamp(h.changed_at, lang)}</p>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">{t("recordedBy")}: {h.changed_by_name || t("ownerLabel")}</p>
+      {old["late_entry"] === true || (!changes && old["synced_at"]) ? (
+        <p className="mt-1 flex flex-wrap gap-2 text-sm font-semibold">
+          {old["late_entry"] === true ? <span data-testid="late-mark" className="rounded-full bg-credit/25 px-2.5 py-0.5">{t("lateEntry")}</span> : null}
+          {!changes && old["synced_at"] ? <span className="rounded-full bg-muted px-2.5 py-0.5">{t("madeAt")}: {historyStamp(old["created_at"], lang)}</span> : null}
+        </p>
+      ) : null}
       {changes ? (
         <ul className="mt-2 space-y-0.5">
           {Object.entries(changes).map(([k, [a, b]]) => (

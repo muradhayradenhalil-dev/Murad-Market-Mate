@@ -1,19 +1,20 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { canViewOwnerSales, canSeeCosts } from "@/lib/roles";
-import { queueSale, removePendingSale } from "@/lib/pending-sales";
-import { saleErrorText, saleErrorKey, isTransientSaleError } from "@/lib/sale-save-errors";
+import { submitEntry, type SaleEntry, type SaleInput } from "@/lib/outbox";
+import { saleErrorText, isTransientSaleError } from "@/lib/sale-save-errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useDeferredValue, useEffect, useState } from "react";
 import { searchCustomers } from "@/lib/customer-search";
 import { toast } from "sonner";
+import { explainError, explainReason } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cashChange, saleStep, stepSaleQuantity, itemsCost, itemsRevenue, lineTotal, roundQuantity, roundTo, saleFromAmount, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
 import { useI18n, type DictKey } from "@/lib/i18n";
-import { createCustomer, createSale, creditSalesQuery, customersQuery, paymentsQuery, type SaleWithItems, type Product } from "@/lib/shop-data";
+import { createSale, creditSalesQuery, customersQuery, paymentsQuery, type SaleWithItems, type Product } from "@/lib/shop-data";
 import { creditLimitCheck, customerBalances, customerReliability, hasPurchaseCost } from "@/lib/finance";
 import { todayISO as shopToday } from "@/lib/format";
 import { formatMoney } from "@/lib/format";
@@ -31,17 +32,22 @@ export function NewSaleDialog({
   onOpenChange,
   defaultDate,
   sale,
+  waiting,
+  late = false,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   defaultDate: string;
   sale?: SaleWithItems;
+  /** A sale kept on this phone that was refused and is being corrected. */
+  waiting?: SaleEntry;
+  /** Paper sales: the form stays open and keeps its date after each sale. */
+  late?: boolean;
 }) {
   const { t, lang } = useI18n();
   const qc = useQueryClient();
   const { role, permissions, user } = getRouteApi("/_authenticated").useRouteContext();
-  const [queueSaving, setQueueSaving] = useState(false);
-  const [queued, setQueued] = useState(false);
+  const [added, setAdded] = useState(0);
   const [saveReason, setSaveReason] = useState("");
 
   const [requestId, setRequestId] = useState("");
@@ -61,8 +67,21 @@ export function NewSaleDialog({
 
   useEffect(() => {
     if (open) {
-      setQueued(false); setSaveReason("");
-      setRequestId(crypto.randomUUID());
+      setSaveReason(waiting?.error ? waitingReason(waiting.error) : "");
+      setAdded(0);
+      setRequestId(waiting?.id ?? crypto.randomUUID());
+      if (waiting) {
+        const w = waiting.input;
+        setDate(w.sale_date);
+        setRows(w.items.map((i) => ({ ...emptyRow(), item_name: i.item_name, quantity: String(i.quantity), unit_price: String(i.unit_price), unit_cost: String(i.unit_cost), product_id: i.product_id ?? "", unit: i.unit ?? "", ...(i.amount_birr != null ? { byAmount: true, amount: String(i.amount_birr), bulk: (i.units_per_bulk ?? 1) > 1, pack: String((i.units_per_bulk ?? 1) > 1 ? i.units_per_bulk : 12) } : {}) })));
+        setMethod(w.payment_method as PaymentMethod);
+        setAccountId(w.account_id ?? "");
+        setCustomerId(w.new_customer ? "" : w.customer_id ?? "");
+        setNewCustomer(w.new_customer?.name ?? "");
+        setNote(w.note ?? "");
+        setReceived("");
+        return;
+      }
       setDate(sale?.sale_date ?? defaultDate);
       setRows(sale ? sale.sale_items.map((i) => ({ ...emptyRow(), id: i.id, originalTotal: i.line_total_birr ?? lineTotal(Number(i.quantity_precise ?? i.quantity), Number(i.unit_price)), originalQuantity: Number(i.quantity_precise ?? i.quantity), originalPrice: Number(i.unit_price), item_name: i.item_name, quantity: String(i.quantity_precise ?? i.quantity), unit_price: String(i.unit_price), unit_cost: String(i.unit_cost), product_id: i.product_id ?? "", unit: i.unit ?? "" })) : []);
       setMethod((sale?.payment_method as PaymentMethod) ?? "cash");
@@ -72,7 +91,8 @@ export function NewSaleDialog({
       setNote(sale?.note ?? "");
       setReceived("");
     }
-  }, [open, defaultDate, sale]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, defaultDate, sale, waiting]);
 
   const parsed = rows.map((r) => {
     let quantity = roundQuantity(Number(r.quantity) || 0);
@@ -103,11 +123,13 @@ export function NewSaleDialog({
       if (valid.length !== rows.filter((r) => r.item_name.trim()).length || valid.length === 0) throw new Error(t("itemsRequired"));
       if (rows.some((r) => r.item_name.trim() && !hasPurchaseCost(r.unit_cost))) throw new Error(t("purchaseCostRequired"));
       let cid: string | null = null;
+      let person: SaleInput["new_customer"] = null;
+      if (late && date > shopToday()) throw new Error(t("lateFuture"));
       if (method === "credit") {
         if (newCustomer.trim()) {
-          const c = await createCustomer({ name: newCustomer.trim() });
-          cid = c.id;
-          setCustomerId(c.id); setNewCustomer("");
+          // Saved together with the sale, so a new name works without a connection too.
+          person = { id: waiting?.input.new_customer?.id ?? crypto.randomUUID(), name: newCustomer.trim() };
+          cid = person.id;
         } else if (customerId) {
           cid = customerId;
           const c = customers.find((x) => x.id === customerId);
@@ -118,31 +140,24 @@ export function NewSaleDialog({
           throw new Error(t("customerRequired"));
         }
       }
-      const input = { ...(sale ? { sale_id: sale.id } : {}), request_id: requestId, sale_date: date, payment_method: method, customer_id: cid, note: note.trim() || null, items: valid, account_id: method === "telebirr" || method === "bank" ? accountId : null };
-
-      try { await createSale(input); } catch (e) {
-        if (isTransientSaleError(e) && !sale) {
-          await queueSale({ id: requestId, userId: user.id, input, createdAt: new Date().toISOString() });
-          setQueued(true);
-        }
-        throw e;
-      }
+      const input: SaleInput = { ...(sale ? { sale_id: sale.id } : {}), request_id: requestId, sale_date: date, payment_method: method, customer_id: cid, note: note.trim() || null, items: valid, account_id: method === "telebirr" || method === "bank" ? accountId : null, ...(person ? { new_customer: person } : {}), ...(late || waiting?.input.late_entry ? { late_entry: true } : {}) };
+      // A change to a saved sale is not kept on the phone: the saved sale is still there.
+      if (sale) { await createSale(input); return "saved" as const; }
+      const label = person?.name ?? customers.find((c) => c.id === cid)?.name;
+      return (await submitEntry({ kind: "sale", id: requestId, userId: user.id, createdAt: waiting?.createdAt ?? new Date().toISOString(), ...(label ? { label } : {}), input }, !!waiting)).status;
     },
-    onSuccess: () => {
-      toast.success(t("saleSaved"));
+    onSuccess: (state) => {
+      if (state === "saved") toast.success(t("saleSaved")); else toast(t("keptOnPhone"));
       qc.invalidateQueries();
-      onOpenChange(false);
+      if (!late) return onOpenChange(false);
+      // Ready for the next line of the paper list: same date and payment method, nothing else.
+      setAdded((n) => n + 1);
+      setRequestId(crypto.randomUUID());
+      setRows([]); setCustomerId(""); setNewCustomer(""); setCustomerSearch(""); setNote(""); setReceived(""); setSaveReason("");
     },
-    onError: (e) => { const reason = isTransientSaleError(e) ? t("saleConnectionProblem") : saleErrorKey(e) ? t(saleErrorKey(e)!) : saleErrorText(e); setSaveReason(reason); toast.error(reason); },
+    onError: (e) => { const reason = isTransientSaleError(e) ? explainError(e, t) : waitingReason(saleErrorText(e)); setSaveReason(reason); toast.error(reason); },
   });
-
-  useEffect(() => {
-    const saved = (e: Event) => { if ((e as CustomEvent<string>).detail === requestId) { setQueued(false); onOpenChange(false); } };
-    const attempting = (e: Event) => { const d = (e as CustomEvent<{id:string;active:boolean}>).detail; if(d.id===requestId) setQueueSaving(d.active); };
-    window.addEventListener("pending-sale-attempt", attempting);
-    window.addEventListener("pending-sale-saved", saved);
-    return () => { window.removeEventListener("pending-sale-attempt", attempting); window.removeEventListener("pending-sale-saved", saved); };
-  }, [requestId, onOpenChange]);
+  function waitingReason(text: string) { return explainReason(text, t); }
 
   const update = (i: number, patch: Partial<Row>) =>
     setRows((rs) => rs.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
@@ -159,7 +174,7 @@ export function NewSaleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
         <DialogHeader className="border-b px-5 py-4">
-          <DialogTitle className="font-display text-xl">{t(sale ? "editSale" : "newSale")}</DialogTitle>
+          <DialogTitle className="font-display text-xl">{t(sale ? "editSale" : waiting ? "waitingFix" : late ? "lateEntry" : "newSale")}</DialogTitle>
         </DialogHeader>
 
         <form
@@ -170,7 +185,15 @@ export function NewSaleDialog({
           }}
         >
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          <fieldset disabled={queued || save.isPending} className="min-w-0 space-y-5">
+          <fieldset disabled={save.isPending} className="min-w-0 space-y-5">
+          {late ? (
+            <div className="space-y-2 rounded-2xl border border-credit bg-credit/15 p-3">
+              <Label htmlFor="late-date" className="text-base">{t("lateDate")}</Label>
+              <Input id="late-date" type="date" required max={shopToday()} value={date} onChange={(e) => setDate(e.target.value)} className="h-12 bg-card text-lg" />
+              <p className="text-sm">{t("lateHint")}</p>
+              {added ? <p role="status" className="font-bold">{t("lateAdded").replace("{n}", String(added))}</p> : null}
+            </div>
+          ) : null}
           {open && <SaleProductPicker onPick={pickProduct} picked={Object.fromEntries(rows.flatMap((r, i) => r.product_id ? [[r.product_id, `× ${parsed[i]?.quantity ?? 0}`]] : []))} />}
           <div className="space-y-3">
             {rows.map((r, i) => (
@@ -298,10 +321,10 @@ export function NewSaleDialog({
           ) : null}
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
+            {late ? null : <div className="space-y-1.5">
               <Label htmlFor="sale-date">{t("date")}</Label>
               <Input id="sale-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-            </div>
+            </div>}
             <div className="space-y-1.5">
               <Label htmlFor="sale-note">{t("note")}</Label>
               <Input id="sale-note" value={note} onChange={(e) => setNote(e.target.value)} />
@@ -312,7 +335,6 @@ export function NewSaleDialog({
           </div>
           <div className="space-y-3 border-t bg-card px-5 py-3" data-testid="sale-footer">
           {saveReason && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">{saveReason}</p>}
-          {queued && <div role="status" className="rounded-lg border border-credit p-3"><p>{t("saleQueued")}</p><Button type="button" disabled={queueSaving} variant="outline" onClick={async () => { await removePendingSale(requestId); setQueued(false); setRequestId(crypto.randomUUID()); setSaveReason(""); }}>{t("cancelQueuedEdit")}</Button></div>}
           <div className="flex items-end justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm text-muted-foreground">{t("total")} · <span className="num">{valid.length}</span> {t("saleItemsCount")}</p>
@@ -324,8 +346,8 @@ export function NewSaleDialog({
             </div>}
           </div>
           <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
-            <Button type="button" variant="outline" size="lg" onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
-            <Button type="submit" variant="hero" size="lg" disabled={save.isPending || queued}>{save.isPending ? t("loading") : t("save")}</Button>
+            <Button type="button" variant="outline" size="lg" onClick={() => onOpenChange(false)}>{t(late && added ? "lateDone" : "cancel")}</Button>
+            <Button type="submit" variant="hero" size="lg" disabled={save.isPending}>{save.isPending ? t("loading") : t(late ? "lateNext" : "save")}</Button>
           </div>
           </div>
         </form>

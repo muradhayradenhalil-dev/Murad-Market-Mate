@@ -251,3 +251,12 @@
 - [x] A closed day is locked; only the owner reopens it, saved in the audit log
 - [x] Closings history with a filter by cashier
 - [x] Reminder at a time the owner chooses when the day is not closed
+
+## When the system stops: tell the reason, never lose a sale (December 30)
+- [x] Status banner on every page: real reason and next step, both languages
+- [x] Sales, payments and expenses wait safely on the phone; banner shows the count
+- [x] Automatic saving in order with original date and time; "7 entries saved"
+- [x] A refused entry is shown with its reason and can be fixed, never dropped
+- [x] Late entry mode for paper sales, marked in the audit log
+- [x] Early warning before credits run out
+- [x] Daily check: saved today against waiting, on the Dashboard only when they differ

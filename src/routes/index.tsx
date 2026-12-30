@@ -5,6 +5,7 @@ import { LanguageToggle } from "@/components/shop/LanguageToggle";
 import { MethodBadge } from "@/components/shop/MethodBadge";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { storedUserId } from "@/lib/access";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
@@ -32,8 +33,8 @@ function Index() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard", replace: true });
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (data.session || (error && storedUserId())) navigate({ to: "/dashboard", replace: true });
     });
   }, [navigate]);
 

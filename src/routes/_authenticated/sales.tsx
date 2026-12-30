@@ -4,7 +4,7 @@ import { canViewOwnerSales } from "@/lib/roles";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, ScanLine } from "lucide-react";
+import { History, Plus, ScanLine } from "lucide-react";
 import { canOpen } from "@/lib/roles";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/shop/AppShell";
@@ -16,7 +16,7 @@ import { SaleCard } from "@/components/shop/SaleCard";
 import { ProfitDetails } from "@/components/shop/ProfitDetails";
 import { Button } from "@/components/ui/button";
 import { PAYMENT_METHODS, summarize } from "@/lib/finance";
-import { todayISO } from "@/lib/format";
+import { addDays, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { spreadExpensesQuery, salesRangeQuery } from "@/lib/shop-data";
 
@@ -45,6 +45,7 @@ function SalesPage() {
   const { role, permissions } = getRouteApi("/_authenticated").useRouteContext();
   const [day, setDay] = useState(todayISO());
   const [open, setOpen] = useState(false);
+  const [lateOpen, setLateOpen] = useState(false);
   const [view, setView] = useState("sales");
   const [profitMode, setProfitMode] = useState<"gross" | "net" | null>(null);
   const { data = [], isLoading } = useQuery(salesRangeQuery(day, day));
@@ -65,6 +66,9 @@ function SalesPage() {
             ) : null}
             <Button disabled={role === "viewer"} variant="hero" size="lg" onClick={() => setOpen(true)}>
               <Plus /> {t("newSale")}
+            </Button>
+            <Button disabled={role === "viewer"} variant="outline" size="lg" onClick={() => setLateOpen(true)}>
+              <History /> {t("lateEntry")}
             </Button>
           </div>
         }
@@ -147,6 +151,7 @@ function SalesPage() {
       </Tabs>
 
       <NewSaleDialog open={open} onOpenChange={setOpen} defaultDate={day} />
+      <NewSaleDialog late open={lateOpen} onOpenChange={setLateOpen} defaultDate={day < todayISO() ? day : addDays(todayISO(), -1)} />
       {canViewOwnerSales(role, permissions.see_profit) && <ProfitDetails mode={profitMode} onClose={() => setProfitMode(null)} day={day} sales={data} expenses={expenses.data ?? []} total={profitMode === "net" ? summary.netProfit : summary.grossProfit} />}
     </div>
   );

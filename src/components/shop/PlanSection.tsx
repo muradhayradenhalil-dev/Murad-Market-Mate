@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { creditOutlook, creditReadingsQuery, noteCredits } from "@/lib/credit-notes";
 import { errorKey, explainError } from "@/lib/errors";
 import { formatDate, formatBirr, shopDateISO, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -134,6 +135,7 @@ function PlanAdmin({ settings, payments }: { settings: PlanSettings; payments: P
           </>
         )}
       </section>
+      <CreditNotes />
       <PlanDetails settings={settings} />
       <section className={card}>
         <h2 className="text-lg font-bold">{t("planShops")}</h2>
@@ -153,6 +155,32 @@ function PlanAdmin({ settings, payments }: { settings: PlanSettings; payments: P
       </section>
       {decided.length ? <section className={card}><h2 className="text-lg font-bold">{t("planHistory")}</h2><ul className="divide-y">{decided.map((p) => <li key={p.id} className="py-3"><PaymentLine p={p} shop={name(p.owner_id)} /></li>)}</ul></section> : null}
     </>
+  );
+}
+
+/** Lovable's balance cannot be read by the app, so the app owner notes it and the app works out the days left. */
+function CreditNotes() {
+  const { t, lang } = useI18n();
+  const qc = useQueryClient();
+  const notes = useQuery(creditReadingsQuery());
+  const [credits, setCredits] = useState("");
+  const o = creditOutlook(notes.data ?? []);
+  const save = useMutation({
+    mutationFn: () => noteCredits(Number(credits)),
+    onSuccess: () => { toast.success(t("saved")); setCredits(""); qc.invalidateQueries({ queryKey: ["credit_readings"] }); },
+    onError: (e) => toast.error(explainError(e, t)),
+  });
+  return (
+    <section className={card} data-testid="credit-notes">
+      <h2 className="text-lg font-bold">{t("creditTitle")}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{t("creditHint")}</p>
+      {o ? <p className="mt-2 font-semibold">{t("creditLast").replace("{n}", String(o.left)).replace("{d}", formatDate(shopDateISO(new Date(o.readAt)), lang))}{o.daysLeft != null ? ` · ${t("creditDays").replace("{d}", String(o.daysLeft))}` : ""}</p> : null}
+      <form className="mt-3 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        <div className="min-w-0 flex-1 space-y-1.5"><Label htmlFor="credits-left">{t("creditField")}</Label><Input id="credits-left" type="number" inputMode="decimal" min="0" step="any" required value={credits} onChange={(e) => setCredits(e.target.value)} className="num" /></div>
+        <Button type="submit" variant="hero" disabled={save.isPending}><Save /> {t("save")}</Button>
+      </form>
+      <p className="mt-3 text-sm text-muted-foreground">{t("creditAlertTip")}</p>
+    </section>
   );
 }
 

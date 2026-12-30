@@ -16,7 +16,7 @@ import { closers, sumOf, type DayState } from "@/lib/day-closing";
 import { closingResult, roundTo } from "@/lib/finance";
 import { formatDate, formatMoney, todayISO } from "@/lib/format";
 import { useI18n, type DictKey } from "@/lib/i18n";
-import { pendingSales } from "@/lib/pending-sales";
+import { entryDate, waitingEntries } from "@/lib/outbox";
 import { closeDay, dayClosingsQuery, dayStateQuery, reopenDayClosing, type DayClosing } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
 
@@ -142,7 +142,7 @@ function CloseForm({ day, state, userId, fixed }: { day: string; state: DayState
     mutationFn: async () => {
       if (!hasCount) throw new Error(t("closingEnterCount"));
       if (tooMuch) throw new Error(t("closingTakenTooMuch"));
-      if ((await pendingSales(userId)).some((s) => s.input.sale_date === day)) throw new Error(t("closingPending"));
+      if ((await waitingEntries(userId)).some((e) => entryDate(e) === day)) throw new Error(t("closingPending"));
       // Counting takes minutes: the database refuses when a record came in meanwhile.
       await closeDay({ day, opening: amount(opening), counted: amount(counted), taken: amount(taken), note: note.trim(), state });
     },

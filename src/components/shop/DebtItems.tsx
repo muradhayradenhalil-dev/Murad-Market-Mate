@@ -1,3 +1,5 @@
+import { getRouteApi } from "@tanstack/react-router";
+import { submitEntry } from "@/lib/outbox";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
 import { useState } from "react";
@@ -23,24 +25,27 @@ export function QuickDebtForm({ customerId }: { customerId: string }) {
   const [cost, setCost] = useState("");
   const [date, setDate] = useState(todayISO());
 
+  const { user } = getRouteApi("/_authenticated").useRouteContext();
   const save = useMutation({
+    networkMode: "always",
     mutationFn: async () => {
       const value = Number(amount);
       if (!name.trim()) throw new Error(t("nameRequired"));
       if (!(Number(quantity) > 0)) throw new Error(t("quantity"));
       if (!(value > 0)) throw new Error(t("amountRequired"));
       if (!hasPurchaseCost(cost)) throw new Error(t("purchaseCostRequired"));
-      await createSale({
+      const r = await submitEntry({ kind: "sale", id: crypto.randomUUID(), userId: user.id, createdAt: new Date().toISOString(), input: {
         sale_date: date,
         payment_method: "credit",
         customer_id: customerId,
         note: null,
         items: [{ item_name: name.trim(), quantity: Number(quantity), unit_price: value / Number(quantity), line_total_birr: value, unit_cost: Number(cost), product_id: productId || null, unit: unit || null }],
         account_id: null,
-      });
+      } });
+      return r.status;
     },
-    onSuccess: () => {
-      toast.success(t("debtItemSaved"));
+    onSuccess: (state) => {
+      if (state === "waiting") toast(t("keptOnPhone")); else toast.success(t("debtItemSaved"));
       setName(""); setQuantity("1"); setProductId("");
       setAmount("");
       setCost("");
