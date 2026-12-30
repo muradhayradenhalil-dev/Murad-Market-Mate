@@ -1,6 +1,6 @@
 {
   "manifestVersion": 1,
-  "sdkVersion": "1.4.0",
+  "sdkVersion": "1.4.1",
   "workflowId": "shop-backups",
   "description": "Saves private shop records and payment receipt photos daily, or on Sundays for weekly backups, according to the owner's setting.",
   "workflowVersion": "v1",

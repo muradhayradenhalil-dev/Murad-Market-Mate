@@ -1,0 +1,97 @@
+{
+  "manifestVersion": 1,
+  "sdkVersion": "1.4.1",
+  "workflowId": "closing-reminders",
+  "description": "Reminds a shop on the phone to close the day, from the hour its owner chose, when today is not closed yet.",
+  "workflowVersion": "v1",
+  "triggers": [
+    {
+      "id": "closing-reminders-hourly",
+      "schedule": {
+        "cadence": {
+          "daily": {
+            "hours": [
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23
+            ]
+          }
+        },
+        "timeZone": "Africa/Addis_Ababa",
+        "enabled": true,
+        "overlapPolicy": "skip",
+        "input": {}
+      }
+    }
+  ],
+  "graph": {
+    "source": "inferred",
+    "scope": "handler",
+    "complete": true,
+    "nodes": [
+      {
+        "id": "node-0",
+        "label": "reminder-time",
+        "now": {
+          "stepId": "reminder-time",
+          "description": "Uses today's date and hour in Ethiopia."
+        }
+      },
+      {
+        "id": "node-1",
+        "label": "Find shops still open",
+        "step": {
+          "stepId": "find-open-shops",
+          "description": "Reads the shops that still have to close today.\n- Takes shops whose owner chose a reminder hour that has come.\n- Skips shops that closed today and shops already reminded today.\n- Stops with an error above 500 shops.",
+          "executionPolicy": {
+            "maxAttempts": 1,
+            "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+            "retryBaseMs": 500,
+            "hasCustomShouldRetry": false
+          }
+        }
+      },
+      {
+        "id": "node-2",
+        "label": "Shops to remind",
+        "parallel": {
+          "groupId": "shops",
+          "step": {
+            "stepIdTemplate": "remind-{shop.id}",
+            "description": "Alerts the phones of the owner, managers and cashiers of one shop that turned on alerts, at most once a day. When no alert could be sent, the next hour tries again.",
+            "executionPolicy": {
+              "maxAttempts": 1,
+              "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+              "retryBaseMs": 500,
+              "hasCustomShouldRetry": false
+            }
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "source": "node-0",
+        "target": "node-1",
+        "order": {}
+      },
+      {
+        "source": "node-1",
+        "target": "node-2",
+        "order": {}
+      }
+    ],
+    "diagnostics": []
+  },
+  "current": true,
+  "routePath": "/api/workflows"
+}
