@@ -46,7 +46,7 @@ export function SaleCard({ sale, allowDelete }: { sale: SaleWithItems; allowDele
   return (
     <article className="animate-rise rounded-xl border bg-card p-4 shadow-soft">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <button type="button" disabled={role === "viewer"} aria-label={t("editPayment")} onClick={() => setEditing(true)} className="rounded-md underline decoration-dotted underline-offset-4"><MethodBadge method={sale.payment_method} /></button>
           {sale.customers?.name ? (
             <button type="button" disabled={role === "viewer"} aria-label={t("editCustomer")} onClick={() => setEditing(true)} className="text-sm font-semibold underline decoration-dotted underline-offset-4">{sale.customers.name}</button>
@@ -70,16 +70,16 @@ export function SaleCard({ sale, allowDelete }: { sale: SaleWithItems; allowDele
       <ul className="mt-3 divide-y divide-dashed border-t border-dashed text-sm">
         {sale.sale_items.map((i) => (
           <li key={i.id} className="flex justify-between gap-3 py-1.5">
-            <span className="truncate">{i.item_name}</span>
+            <span className="min-w-0 break-words">{i.item_name}</span>
             <span className="num shrink-0 text-muted-foreground">
               {Number(i.quantity_precise ?? i.quantity)} × <Money value={Number(i.unit_price)} />
             </span>
           </li>
         ))}
       </ul>
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <p className="min-w-0 text-xs text-muted-foreground">{sale.note}</p>
-        <div className="flex shrink-0 gap-1">
+      <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+        {sale.note ? <p className="min-w-0 flex-1 basis-32 break-words text-xs text-muted-foreground">{sale.note}</p> : null}
+        <div className="flex flex-wrap justify-end gap-1">
           <Button variant="ghost" size="sm" onClick={printReceipt}>
             <Printer /> {t("printReceipt")}
           </Button>

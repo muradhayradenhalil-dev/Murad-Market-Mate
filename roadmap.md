@@ -183,3 +183,15 @@
 - [x] Murad Market Mate on the sign-in page, app icon and page titles
 - [ ] Barcode scanning on a physical phone (waits on the owner's phone)
 - [ ] Email-and-password staff sign-up with a real inbox (waits on a real employee email)
+
+## Section list (December 30)
+- [x] Settings split into pages
+- [x] Section 15: End-of-day closing
+- [x] Section 19: Product profit details (done earlier)
+- [x] Section 16: first-time setup (done earlier)
+- [x] Phone-size check of every main page; sale cards no longer wider than the screen
+- [ ] Section 10: New sale page — best sellers first, one tap adds an item with plus/minus, total and Save always visible, cash change calculator; kg and Birr entry unchanged
+- [ ] Payment SMS matching — waits on the owner's choice of how SMS reach the app and a sample message
+- [ ] Section 18: plans and payment for the app — waits on plan prices and how shops pay
+- [ ] Sections 11, 12, 13, 20 (Credit, Stock, Money and Expenses, Receipts) — wait on section text
+- [ ] Section 17: business types — later, after real shop owners test (owner's decision)

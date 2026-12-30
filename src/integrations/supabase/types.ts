@@ -199,6 +199,64 @@ export type Database = {
         }
         Relationships: []
       }
+      day_closings: {
+        Row: {
+          cash_in: number
+          cash_out: number
+          closed_by: string | null
+          closed_by_name: string | null
+          closing_date: string
+          counted_cash: number
+          created_at: string
+          difference: number | null
+          expected_cash: number | null
+          id: string
+          left_cash: number | null
+          note: string | null
+          opening_cash: number
+          reopened_at: string | null
+          taken_out: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cash_in: number
+          cash_out: number
+          closed_by?: string | null
+          closed_by_name?: string | null
+          closing_date: string
+          counted_cash: number
+          created_at?: string
+          difference?: never
+          expected_cash?: never
+          id?: string
+          left_cash?: never
+          note?: string | null
+          opening_cash: number
+          reopened_at?: string | null
+          taken_out?: number
+          user_id?: string
+        }
+        Update: {
+          cash_in?: number
+          cash_out?: number
+          closed_by?: string | null
+          closed_by_name?: string | null
+          closing_date?: string
+          counted_cash?: number
+          created_at?: string
+          difference?: never
+          expected_cash?: never
+          id?: string
+          left_cash?: never
+          note?: string | null
+          opening_cash?: number
+          reopened_at?: string | null
+          taken_out?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       debt_payments: {
         Row: {
           account_id: string | null

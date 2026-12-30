@@ -421,6 +421,20 @@
       "when": 1798656744866,
       "tag": "0059_sample_data_business_type",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798658529865,
+      "tag": "0060_day_closings",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798658713431,
+      "tag": "0061_day_closings_lock_edits",
+      "breakpoints": true
     }
   ]
 }

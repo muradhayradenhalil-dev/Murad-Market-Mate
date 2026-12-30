@@ -235,6 +235,7 @@ const BACKUP_TABLES = [
   "stock_movements",
   "money_accounts",
   "account_transactions",
+  "day_closings",
   "suppliers",
   "supplier_entries",
   "personal_loans",
@@ -579,4 +580,40 @@ export async function importProducts(rows: ImportRow[]) {
   });
   if (error) throw error;
   return data as { added: number; skipped: string[] };
+}
+
+export type DayClosing = Tables["day_closings"]["Row"];
+export const dayClosingsQuery = () => queryOptions({
+  queryKey: ["day_closings"],
+  queryFn: () => fetchAll<DayClosing>((a, b) => supabase.from("day_closings").select("*").order("closing_date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(a, b)),
+});
+
+/** Every record that can move cash on one day, complete and always fresh. */
+export const dayCashQuery = (day: string) => queryOptions({
+  queryKey: ["day_cash", day],
+  staleTime: 0,
+  queryFn: async () => {
+    const [sales, payments, expenses, supplierEntries, equbEntries, loans, loanRepayments, accountTxns, accounts] = await Promise.all([
+      fetchAll<SaleWithItems>((a, b) => supabase.from("sales").select(SALE_SELECT).eq("sale_date", day).order("id").range(a, b)),
+      fetchAll<DebtPayment>((a, b) => supabase.from("debt_payments").select("*").eq("paid_on", day).order("id").range(a, b)),
+      fetchAll<Expense>((a, b) => supabase.from("expenses").select("*").eq("expense_date", day).order("id").range(a, b)),
+      fetchAll<SupplierEntry>((a, b) => supabase.from("supplier_entries").select("*").eq("entry_date", day).order("id").range(a, b)),
+      fetchAll<EqubEntry>((a, b) => supabase.from("equb_entries").select("*").eq("entry_date", day).order("id").range(a, b)),
+      fetchAll<PersonalLoan>((a, b) => supabase.from("personal_loans").select("*").eq("lent_on", day).order("id").range(a, b)),
+      fetchAll<LoanRepayment>((a, b) => supabase.from("loan_repayments").select("*").eq("paid_on", day).order("id").range(a, b)),
+      fetchAll<AccountTxn>((a, b) => supabase.from("account_transactions").select("*").eq("txn_date", day).order("id").range(a, b)),
+      fetchAll<MoneyAccount>((a, b) => supabase.from("money_accounts").select("*").order("id").range(a, b)),
+    ]);
+    return { sales, payments, expenses, supplierEntries, equbEntries, loans, loanRepayments, accountTxns, accounts };
+  },
+});
+
+export async function saveDayClosing(row: Pick<DayClosing, "closing_date" | "opening_cash" | "cash_in" | "cash_out" | "counted_cash" | "taken_out" | "note">) {
+  const { error } = await supabase.from("day_closings").insert(row);
+  if (error) throw error;
+}
+export async function reopenDayClosing(id: string) {
+  const { data, error } = await supabase.from("day_closings").update({ reopened_at: new Date().toISOString() }).eq("id", id).select("id");
+  if (error) throw error;
+  if (!data.length) throw new Error("not allowed");
 }

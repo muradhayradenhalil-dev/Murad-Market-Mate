@@ -10,8 +10,8 @@ describe("bottom bar and More page", () => {
   it("never shows more than five items for any role", () => {
     for (const r of ["owner", ...STAFF_ROLES] as const) expect(bottomTabsFor(r).length).toBeLessThanOrEqual(5);
   });
-  it("lists the eight More pages for the owner, in order", () => {
-    expect(moreItemsFor("owner").map((n) => n.to)).toEqual(["/expenses", "/accounts", "/suppliers", "/equb", "/loans", "/reports", "/advisor", "/settings"]);
+  it("lists the nine More pages for the owner, in order", () => {
+    expect(moreItemsFor("owner").map((n) => n.to)).toEqual(["/expenses", "/accounts", "/closing", "/suppliers", "/equb", "/loans", "/reports", "/advisor", "/settings"]);
   });
   it("keeps Scan out of the bar and lights More for its pages", () => {
     expect(bottomTabsFor("cashier").map((n) => n.to)).toEqual(["/sales", "/credit"]);

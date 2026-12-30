@@ -32,3 +32,5 @@
 - Report comparisons use `previousPeriod` and `periodChange` in finance.ts (same number of days just before; null when nothing earlier). Why: one tested rule for every "vs previous" figure.
 - Scan sales that fail for connection or service reasons are queued with `queueSale` under their request id, like New Sale; `isTransientSaleError` decides. Why: no entry path may lose a sale.
 - Guided setup (`/setup`, shop-setup.ts) derives step completion from real records and reuses the Settings forms; sample rows are listed in `demo_records` and only `load_demo_data`/`remove_demo_data` write them. Why: Settings and setup cannot disagree, and removing samples never guesses.
+- End-of-day closing: drawer cash comes from `dayCash` in finance.ts (entries paid from a non-cash account never count); `day_closings` rows are append-only, with expected/difference/left as generated columns and reopening as the only (owner) change. Why: a closing is evidence and must not be quietly rewritten (`supabase/tests/day_closing.sql`).
+- Settings pages are declared in `settings-pages.ts` and rendered by `settings.$page.tsx`. Why: one list drives the menu and valid addresses.

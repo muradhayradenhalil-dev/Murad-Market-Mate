@@ -1,4 +1,4 @@
-import { BarChart3, CreditCard, HandCoins, LayoutDashboard, Menu, Package, PiggyBank, ReceiptText, Settings, ShoppingBasket, Sparkles, Truck, Wallet, type LucideIcon } from "lucide-react";
+import { BarChart3, Calculator, CreditCard, HandCoins, LayoutDashboard, Menu, Package, PiggyBank, ReceiptText, Settings, ShoppingBasket, Sparkles, Truck, Wallet, type LucideIcon } from "lucide-react";
 import type { DictKey } from "./i18n";
 import { canOpen, type AppPath, type RolePermissions, type ShopRole } from "./roles";
 
@@ -17,6 +17,7 @@ export const MORE_TAB: NavItem = { to: "/more", key: "more", icon: Menu };
 export const MORE_ITEMS: NavItem[] = [
   { to: "/expenses", key: "expenses", icon: ReceiptText },
   { to: "/accounts", key: "accounts", icon: Wallet },
+  { to: "/closing", key: "dayClosingTitle", icon: Calculator },
   { to: "/suppliers", key: "suppliers", icon: Truck },
   { to: "/equb", key: "equb", icon: PiggyBank },
   { to: "/loans", key: "loans", icon: HandCoins },

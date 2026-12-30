@@ -10,6 +10,7 @@ export type AppPath =
   | "/credit"
   | "/expenses"
   | "/accounts"
+  | "/closing"
   | "/suppliers"
   | "/equb"
   | "/loans"
@@ -36,6 +37,7 @@ const ACCESS: Record<ShopRole, AppPath[]> = {
     "/credit",
     "/expenses",
     "/accounts",
+    "/closing",
     "/suppliers",
     "/equb",
     "/loans",
@@ -57,6 +59,7 @@ const ACCESS: Record<ShopRole, AppPath[]> = {
     "/credit",
     "/expenses",
     "/accounts",
+    "/closing",
     "/suppliers",
     "/equb",
     "/loans",
@@ -78,6 +81,8 @@ export function asRole(v: unknown): ShopRole {
 export function canOpen(role: ShopRole, path: string, permissions?: RolePermissions) {
   if (permissions && !permissions.see_profit && (path === "/reports" || path === "/advisor" || path.startsWith("/products"))) return false;
   if (permissions && !permissions.see_credit && (path === "/credit" || path.startsWith("/credit/"))) return false;
+  // The drawer total needs every cash record: customer payments (credit) and supplier payments (stock).
+  if (permissions && path === "/closing" && !(permissions.see_credit && permissions.edit_stock)) return false;
   return ACCESS[role].some((p) => path === p || path.startsWith(`${p}/`));
 }
 

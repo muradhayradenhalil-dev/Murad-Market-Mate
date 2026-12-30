@@ -16,6 +16,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAccountsRouteImport } from './routes/_authenticated/accounts'
 import { Route as AuthenticatedAdvisorRouteImport } from './routes/_authenticated/advisor'
 import { Route as AuthenticatedAuditRouteImport } from './routes/_authenticated/audit'
+import { Route as AuthenticatedClosingRouteImport } from './routes/_authenticated/closing'
 import { Route as AuthenticatedCreditRouteImport } from './routes/_authenticated/credit'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedEqubRouteImport } from './routes/_authenticated/equb'
@@ -27,13 +28,14 @@ import { Route as AuthenticatedReorderRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/sales'
 import { Route as AuthenticatedScanRouteImport } from './routes/_authenticated/scan'
-import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
 import { Route as AuthenticatedSuppliersRouteImport } from './routes/_authenticated/suppliers'
 import { Route as AuthenticatedVenturesRouteImport } from './routes/_authenticated/ventures'
 import { Route as AuthenticatedCreditCustomerIdRouteImport } from './routes/_authenticated/credit_.$customerId'
 import { Route as AuthenticatedProductsIndexRouteImport } from './routes/_authenticated/products.index'
 import { Route as AuthenticatedProductsProductIdRouteImport } from './routes/_authenticated/products.$productId'
+import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings.index'
+import { Route as AuthenticatedSettingsPageRouteImport } from './routes/_authenticated/settings.$page'
 import { Route as ApiPublicJobsDailySummaryRouteImport } from './routes/api/public/jobs/daily-summary'
 import { Route as ApiPublicJobsPaymentRemindersRouteImport } from './routes/api/public/jobs/payment-reminders'
 import { Route as ApiWorkflowsWorkflowIdStepsRouteImport } from './routes/api/workflows/$workflowId/steps'
@@ -70,6 +72,11 @@ const AuthenticatedAdvisorRoute = AuthenticatedAdvisorRouteImport.update({
 const AuthenticatedAuditRoute = AuthenticatedAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedClosingRoute = AuthenticatedClosingRouteImport.update({
+  id: '/closing',
+  path: '/closing',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedCreditRoute = AuthenticatedCreditRouteImport.update({
@@ -127,11 +134,6 @@ const AuthenticatedScanRoute = AuthenticatedScanRouteImport.update({
   path: '/scan',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedSetupRoute = AuthenticatedSetupRouteImport.update({
   id: '/setup',
   path: '/setup',
@@ -165,6 +167,18 @@ const AuthenticatedProductsProductIdRoute =
     path: '/products/$productId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSettingsIndexRoute =
+  AuthenticatedSettingsIndexRouteImport.update({
+    id: '/settings/',
+    path: '/settings/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSettingsPageRoute =
+  AuthenticatedSettingsPageRouteImport.update({
+    id: '/settings/$page',
+    path: '/settings/$page',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicJobsDailySummaryRoute =
   ApiPublicJobsDailySummaryRouteImport.update({
     id: '/api/public/jobs/daily-summary',
@@ -191,6 +205,7 @@ export interface FileRoutesByFullPath {
   '/accounts': typeof AuthenticatedAccountsRoute
   '/advisor': typeof AuthenticatedAdvisorRoute
   '/audit': typeof AuthenticatedAuditRoute
+  '/closing': typeof AuthenticatedClosingRoute
   '/credit': typeof AuthenticatedCreditRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/equb': typeof AuthenticatedEqubRoute
@@ -202,13 +217,14 @@ export interface FileRoutesByFullPath {
   '/reports': typeof AuthenticatedReportsRoute
   '/sales': typeof AuthenticatedSalesRoute
   '/scan': typeof AuthenticatedScanRoute
-  '/settings': typeof AuthenticatedSettingsRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/suppliers': typeof AuthenticatedSuppliersRoute
   '/ventures': typeof AuthenticatedVenturesRoute
   '/credit/$customerId': typeof AuthenticatedCreditCustomerIdRoute
   '/products/$productId': typeof AuthenticatedProductsProductIdRoute
+  '/settings/$page': typeof AuthenticatedSettingsPageRoute
   '/products/': typeof AuthenticatedProductsIndexRoute
+  '/settings/': typeof AuthenticatedSettingsIndexRoute
   '/api/public/jobs/daily-summary': typeof ApiPublicJobsDailySummaryRoute
   '/api/public/jobs/payment-reminders': typeof ApiPublicJobsPaymentRemindersRoute
   '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
@@ -220,6 +236,7 @@ export interface FileRoutesByTo {
   '/accounts': typeof AuthenticatedAccountsRoute
   '/advisor': typeof AuthenticatedAdvisorRoute
   '/audit': typeof AuthenticatedAuditRoute
+  '/closing': typeof AuthenticatedClosingRoute
   '/credit': typeof AuthenticatedCreditRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/equb': typeof AuthenticatedEqubRoute
@@ -231,13 +248,14 @@ export interface FileRoutesByTo {
   '/reports': typeof AuthenticatedReportsRoute
   '/sales': typeof AuthenticatedSalesRoute
   '/scan': typeof AuthenticatedScanRoute
-  '/settings': typeof AuthenticatedSettingsRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/suppliers': typeof AuthenticatedSuppliersRoute
   '/ventures': typeof AuthenticatedVenturesRoute
   '/credit/$customerId': typeof AuthenticatedCreditCustomerIdRoute
   '/products/$productId': typeof AuthenticatedProductsProductIdRoute
+  '/settings/$page': typeof AuthenticatedSettingsPageRoute
   '/products': typeof AuthenticatedProductsIndexRoute
+  '/settings': typeof AuthenticatedSettingsIndexRoute
   '/api/public/jobs/daily-summary': typeof ApiPublicJobsDailySummaryRoute
   '/api/public/jobs/payment-reminders': typeof ApiPublicJobsPaymentRemindersRoute
   '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
@@ -251,6 +269,7 @@ export interface FileRoutesById {
   '/_authenticated/accounts': typeof AuthenticatedAccountsRoute
   '/_authenticated/advisor': typeof AuthenticatedAdvisorRoute
   '/_authenticated/audit': typeof AuthenticatedAuditRoute
+  '/_authenticated/closing': typeof AuthenticatedClosingRoute
   '/_authenticated/credit': typeof AuthenticatedCreditRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/equb': typeof AuthenticatedEqubRoute
@@ -262,13 +281,14 @@ export interface FileRoutesById {
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/sales': typeof AuthenticatedSalesRoute
   '/_authenticated/scan': typeof AuthenticatedScanRoute
-  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/setup': typeof AuthenticatedSetupRoute
   '/_authenticated/suppliers': typeof AuthenticatedSuppliersRoute
   '/_authenticated/ventures': typeof AuthenticatedVenturesRoute
   '/_authenticated/credit_/$customerId': typeof AuthenticatedCreditCustomerIdRoute
   '/_authenticated/products/$productId': typeof AuthenticatedProductsProductIdRoute
+  '/_authenticated/settings/$page': typeof AuthenticatedSettingsPageRoute
   '/_authenticated/products/': typeof AuthenticatedProductsIndexRoute
+  '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
   '/api/public/jobs/daily-summary': typeof ApiPublicJobsDailySummaryRoute
   '/api/public/jobs/payment-reminders': typeof ApiPublicJobsPaymentRemindersRoute
   '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
@@ -282,6 +302,7 @@ export interface FileRouteTypes {
     | '/accounts'
     | '/advisor'
     | '/audit'
+    | '/closing'
     | '/credit'
     | '/dashboard'
     | '/equb'
@@ -293,13 +314,14 @@ export interface FileRouteTypes {
     | '/reports'
     | '/sales'
     | '/scan'
-    | '/settings'
     | '/setup'
     | '/suppliers'
     | '/ventures'
     | '/credit/$customerId'
     | '/products/$productId'
+    | '/settings/$page'
     | '/products/'
+    | '/settings/'
     | '/api/public/jobs/daily-summary'
     | '/api/public/jobs/payment-reminders'
     | '/api/workflows/$workflowId/steps'
@@ -311,6 +333,7 @@ export interface FileRouteTypes {
     | '/accounts'
     | '/advisor'
     | '/audit'
+    | '/closing'
     | '/credit'
     | '/dashboard'
     | '/equb'
@@ -322,13 +345,14 @@ export interface FileRouteTypes {
     | '/reports'
     | '/sales'
     | '/scan'
-    | '/settings'
     | '/setup'
     | '/suppliers'
     | '/ventures'
     | '/credit/$customerId'
     | '/products/$productId'
+    | '/settings/$page'
     | '/products'
+    | '/settings'
     | '/api/public/jobs/daily-summary'
     | '/api/public/jobs/payment-reminders'
     | '/api/workflows/$workflowId/steps'
@@ -341,6 +365,7 @@ export interface FileRouteTypes {
     | '/_authenticated/accounts'
     | '/_authenticated/advisor'
     | '/_authenticated/audit'
+    | '/_authenticated/closing'
     | '/_authenticated/credit'
     | '/_authenticated/dashboard'
     | '/_authenticated/equb'
@@ -352,13 +377,14 @@ export interface FileRouteTypes {
     | '/_authenticated/reports'
     | '/_authenticated/sales'
     | '/_authenticated/scan'
-    | '/_authenticated/settings'
     | '/_authenticated/setup'
     | '/_authenticated/suppliers'
     | '/_authenticated/ventures'
     | '/_authenticated/credit_/$customerId'
     | '/_authenticated/products/$productId'
+    | '/_authenticated/settings/$page'
     | '/_authenticated/products/'
+    | '/_authenticated/settings/'
     | '/api/public/jobs/daily-summary'
     | '/api/public/jobs/payment-reminders'
     | '/api/workflows/$workflowId/steps'
@@ -423,6 +449,13 @@ declare module '@tanstack/react-router' {
       path: '/audit'
       fullPath: '/audit'
       preLoaderRoute: typeof AuthenticatedAuditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/closing': {
+      id: '/_authenticated/closing'
+      path: '/closing'
+      fullPath: '/closing'
+      preLoaderRoute: typeof AuthenticatedClosingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/credit': {
@@ -502,13 +535,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedScanRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/settings': {
-      id: '/_authenticated/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/setup': {
       id: '/_authenticated/setup'
       path: '/setup'
@@ -551,6 +577,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProductsProductIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/settings/': {
+      id: '/_authenticated/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AuthenticatedSettingsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/settings/$page': {
+      id: '/_authenticated/settings/$page'
+      path: '/settings/$page'
+      fullPath: '/settings/$page'
+      preLoaderRoute: typeof AuthenticatedSettingsPageRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/jobs/daily-summary': {
       id: '/api/public/jobs/daily-summary'
       path: '/api/public/jobs/daily-summary'
@@ -579,6 +619,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountsRoute: typeof AuthenticatedAccountsRoute
   AuthenticatedAdvisorRoute: typeof AuthenticatedAdvisorRoute
   AuthenticatedAuditRoute: typeof AuthenticatedAuditRoute
+  AuthenticatedClosingRoute: typeof AuthenticatedClosingRoute
   AuthenticatedCreditRoute: typeof AuthenticatedCreditRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedEqubRoute: typeof AuthenticatedEqubRoute
@@ -590,19 +631,21 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedSalesRoute: typeof AuthenticatedSalesRoute
   AuthenticatedScanRoute: typeof AuthenticatedScanRoute
-  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedSetupRoute: typeof AuthenticatedSetupRoute
   AuthenticatedSuppliersRoute: typeof AuthenticatedSuppliersRoute
   AuthenticatedVenturesRoute: typeof AuthenticatedVenturesRoute
   AuthenticatedCreditCustomerIdRoute: typeof AuthenticatedCreditCustomerIdRoute
   AuthenticatedProductsProductIdRoute: typeof AuthenticatedProductsProductIdRoute
+  AuthenticatedSettingsPageRoute: typeof AuthenticatedSettingsPageRoute
   AuthenticatedProductsIndexRoute: typeof AuthenticatedProductsIndexRoute
+  AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountsRoute: AuthenticatedAccountsRoute,
   AuthenticatedAdvisorRoute: AuthenticatedAdvisorRoute,
   AuthenticatedAuditRoute: AuthenticatedAuditRoute,
+  AuthenticatedClosingRoute: AuthenticatedClosingRoute,
   AuthenticatedCreditRoute: AuthenticatedCreditRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedEqubRoute: AuthenticatedEqubRoute,
@@ -614,13 +657,14 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedSalesRoute: AuthenticatedSalesRoute,
   AuthenticatedScanRoute: AuthenticatedScanRoute,
-  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedSetupRoute: AuthenticatedSetupRoute,
   AuthenticatedSuppliersRoute: AuthenticatedSuppliersRoute,
   AuthenticatedVenturesRoute: AuthenticatedVenturesRoute,
   AuthenticatedCreditCustomerIdRoute: AuthenticatedCreditCustomerIdRoute,
   AuthenticatedProductsProductIdRoute: AuthenticatedProductsProductIdRoute,
+  AuthenticatedSettingsPageRoute: AuthenticatedSettingsPageRoute,
   AuthenticatedProductsIndexRoute: AuthenticatedProductsIndexRoute,
+  AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
