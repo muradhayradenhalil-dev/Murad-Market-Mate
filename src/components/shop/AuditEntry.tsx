@@ -14,7 +14,7 @@ const FIELD: Record<string, DictKey> = {
   see_profit: "seeProfit", see_credit: "seeCredit", edit_stock: "editStockPrices", delete_records: "deleteRecords", record_credit: "recordCredit", export_data: "exportData",
   store_name: "storeName", address: "address", tin: "tin", business_type: "businessType", receipt_header: "receiptHeader", receipt_footer: "receiptFooter", payment_methods: "methodsTitle", statement_payment_details: "paymentDetails", show_on_statement: "printOnStatements",
   amount: "amount", category: "category", description: "description", note: "note", method: "paymentMethod", quantity: "quantity", direction: "auditDirection",
-  expense_date: "date", entry_date: "date", moved_on: "date", txn_date: "date", lent_on: "date", paid_on: "date", due_on: "creditDueDate",
+  expense_date: "date", entry_date: "date", moved_on: "date", txn_date: "date", transfer_date: "date", lent_on: "date", paid_on: "date", due_on: "creditDueDate",
   default_credit_limit: "defaultCreditLimit", large_balance_threshold: "largeBalanceThreshold", message_shop_name: "messageShopName", sms_template: "smsTemplate", chat_template: "telegramTemplate", whatsapp_template: "whatsappTemplate", backup_frequency: "automaticBackup",
 };
 

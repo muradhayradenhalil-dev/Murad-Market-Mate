@@ -13,7 +13,7 @@ import { todayISO } from "@/lib/format";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { moneyAccountsQuery } from "@/lib/shop-data";
 import { AccountPicker } from "./AccountPicker";
-import { catKey } from "./ExpenseDialog";
+import { catName } from "./ExpenseDialog";
 import { MethodPicker } from "./MethodBadge";
 import { Money } from "./Money";
 
@@ -78,7 +78,7 @@ export function FixedExpensesSection() {
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{f.name} · <Money value={Number(f.amount)} /></p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {t(catKey(f.category))} · {t(`freq_${f.frequency}` as DictKey)} · {acc?.name ?? t("noWalletLink")} ·{" "}
+                    {catName(t, f.category)} · {t(`freq_${f.frequency}` as DictKey)} · {acc?.name ?? t("noWalletLink")} ·{" "}
                     <span className={d.due ? "font-semibold text-destructive" : ""}>{d.due ? t("dueNow") : `${t("nextDue")} ${d.next}`}</span>
                   </p>
                 </div>
@@ -110,7 +110,7 @@ function FixedExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenChang
       const value = Number(amount);
       if (!(value > 0)) throw new Error(t("amountRequired"));
       const { error } = await supabase.from("fixed_expenses").insert({
-        name: name.trim() || t(catKey(category)), category, amount: value, frequency, method, account_id: accountId || null,
+        name: name.trim() || catName(t, category), category, amount: value, frequency, method, account_id: accountId || null,
       });
       if (error) throw error;
     },
@@ -134,7 +134,7 @@ function FixedExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             <div className="space-y-1.5">
               <Label htmlFor="fx-cat">{t("category")}</Label>
               <select id="fx-cat" className={selectCls} value={category} onChange={(e) => setCategory(e.target.value)}>
-                {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{t(catKey(c))}</option>)}
+                {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{catName(t, c)}</option>)}
               </select>
             </div>
             <div className="space-y-1.5">

@@ -505,6 +505,27 @@
       "when": 1798661788413,
       "tag": "0071_protect_limits_and_costs",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798662978322,
+      "tag": "0072_transfers_loans_bank_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1798663220323,
+      "tag": "0073_expense_receipt_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798663477099,
+      "tag": "0074_expense_spread_categories_and_history_delete",
+      "breakpoints": true
     }
   ]
 }

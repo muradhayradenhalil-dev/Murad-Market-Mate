@@ -16,13 +16,14 @@ const input: DayCashInput = {
     { account_id: "box", direction: "out", amount: 15 },
     { account_id: "box", direction: "out", amount: 5, expense_id: "x" },
     { account_id: "bank", direction: "in", amount: 1000 },
+    { account_id: "box", direction: "in", amount: 40, transfer_id: "t" },
   ],
 };
 
 describe("end-of-day closing", () => {
   it("counts only money that really passed through the cash drawer", () => {
     const r = dayCash(input);
-    expect(r.cashIn).toBe(510.3); // 300.30 cash sales + 200 debt payment + 10 loan repaid
+    expect(r.cashIn).toBe(550.3); // 300.30 cash sales + 200 debt payment + 10 loan repaid + 40 moved in from the bank
     expect(r.cashOut).toBe(200.25); // 55.25 expenses + 80 supplier + 30 Equb + 20 loan + 15 other
   });
   it("names a shortage, a surplus and what is left for tomorrow", () => {

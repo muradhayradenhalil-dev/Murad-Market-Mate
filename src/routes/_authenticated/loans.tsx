@@ -5,6 +5,7 @@ import { Plus, Printer, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
+import { AccountPicker } from "@/components/shop/AccountPicker";
 import { Money } from "@/components/shop/Money";
 import { MethodBadge } from "@/components/shop/MethodBadge";
 import { useMethods } from "@/components/shop/MethodBadge";
@@ -47,7 +48,7 @@ function LoansPage() {
   const [filter, setFilter] = useState<LoanStatus | "all">("all");
   const today = todayISO();
   const summaries = loans.map((l) => ({ loan: l, ...loanSummary(l, repayments, today) }));
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["personal_loans"] }); qc.invalidateQueries({ queryKey: ["loan_repayments"] }); };
+  const refresh = () => { void qc.invalidateQueries(); };
   const del = useMutation({
     mutationFn: (id: string) => deleteRow("loan_repayments", id),
     onSuccess: () => { refresh(); toast.success(t("deleted")); },
@@ -100,16 +101,17 @@ function LoanDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
   const { t } = useI18n();
   const {data:customers=[]}=useQuery(customersQuery()); const [customerId,setCustomerId]=useState("");
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [amount, setAmount] = useState('');
-  const [date, setDate] = useState(todayISO()); const [due, setDue] = useState(() => addDays(todayISO(), 30)); const [dueTouched, setDueTouched] = useState(false); const [note, setNote] = useState('');
+  const [date, setDate] = useState(todayISO()); const [due, setDue] = useState(() => addDays(todayISO(), 30)); const [dueTouched, setDueTouched] = useState(false); const [note, setNote] = useState(''); const [accountId, setAccountId] = useState('');
   const save = useMutation({ mutationFn: async () => {
-    const { error } = await supabase.from('personal_loans').insert({ customer_id:customerId||null, borrower_name: name.trim(), phone: phone.trim() || null, amount: Number(amount), lent_on: date, due_on: due || null, note: note.trim() || null }); if (error) throw error;
-  }, onSuccess: () => { onSaved(); onClose(); toast.success(t('loanSaved')); }, onError: () => toast.error(t('somethingWrong')) });
+    const { error } = await supabase.from('personal_loans').insert({ customer_id:customerId||null, borrower_name: name.trim(), phone: phone.trim() || null, amount: Number(amount), lent_on: date, due_on: due || null, note: note.trim() || null, account_id: accountId || null }); if (error) throw error;
+  }, onSuccess: () => { onSaved(); onClose(); toast.success(t('loanSaved')); }, onError: (e) => toast.error(explainError(e, t)) });
   return <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent><DialogHeader><DialogTitle>{t('addLoan')}</DialogTitle></DialogHeader><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (due && due < date) { toast.error(t('invalidLoanDate')); return; } if (name.trim() && Number(amount) > 0) save.mutate(); }}>
     <Select value={customerId||"none"} onValueChange={(v)=>{setCustomerId(v==="none"?"":v);const c=customers.find((c)=>c.id===v);if(c){setName(c.name);setPhone(c.phone??"");}}}><SelectTrigger aria-label={t("customer")}><SelectValue/></SelectTrigger><SelectContent><SelectItem value="none">{t("borrower")}</SelectItem>{customers.filter((c)=>!c.archived).map((c)=><SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>
     <Field id="loan-name" label={t('borrower')}><Input id="loan-name" required value={name} onChange={(e) => setName(e.target.value)} /></Field>
     <Field id="loan-phone" label={t('phone')}><Input id="loan-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
     <Field id="loan-amount" label={t('amount')}><Input id="loan-amount" type="number" min="0.01" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
     <div className="grid gap-3 sm:grid-cols-2"><Field id="loan-date" label={t('lentOn')}><Input id="loan-date" type="date" required value={date} onChange={(e) => { setDate(e.target.value); if (!dueTouched && e.target.value) setDue(addDays(e.target.value, 30)); }} /></Field><Field id="loan-due" label={t('dueOn')}><Input id="loan-due" type="date" min={date} value={due} onChange={(e) => { setDueTouched(true); setDue(e.target.value); }} /></Field></div>
+    <AccountPicker id="loan-account" value={accountId} onChange={setAccountId} label={t("loanFromAccount")} />
     <Field id="loan-note" label={t('note')}><Input id="loan-note" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
     <DialogFooter><Button type="button" variant="outline" onClick={onClose}>{t('cancel')}</Button><Button type="submit" disabled={save.isPending}>{t(save.isPending ? 'loading' : 'save')}</Button></DialogFooter>
   </form></DialogContent></Dialog>;
@@ -117,12 +119,13 @@ function LoanDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
 
 function RepaymentDialog({ loan, balance, onClose, onSaved }: { loan: PersonalLoan; balance: number; onClose: () => void; onSaved: () => void }) {
   const methods = useMethods(RECEIVE_METHODS);
-  const { t } = useI18n(); const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO()); const [method, setMethod] = useState<ReceiveMethod>(() => methods[0] ?? 'cash'); const [note, setNote] = useState('');
-  const save = useMutation({ mutationFn: async () => { const { error } = await supabase.from('loan_repayments').insert({ loan_id: loan.id, amount: Number(amount), paid_on: date, method, note: note.trim() || null }); if (error) throw error; }, onSuccess: () => { onSaved(); onClose(); toast.success(t('paymentSaved')); }, onError: () => toast.error(t('somethingWrong')) });
+  const { t } = useI18n(); const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO()); const [method, setMethod] = useState<ReceiveMethod>(() => methods[0] ?? 'cash'); const [note, setNote] = useState(''); const [accountId, setAccountId] = useState('');
+  const save = useMutation({ mutationFn: async () => { const { error } = await supabase.from('loan_repayments').insert({ loan_id: loan.id, amount: Number(amount), paid_on: date, method, note: note.trim() || null, account_id: accountId || null }); if (error) throw error; }, onSuccess: () => { onSaved(); onClose(); toast.success(t('paymentSaved')); }, onError: (e) => toast.error(explainError(e, t)) });
   return <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent><DialogHeader><DialogTitle>{t('recordPayment')} · {loan.borrower_name}</DialogTitle></DialogHeader><p className="text-sm">{t('balance')}: <Money value={balance} /></p><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (Number(amount) > balance) { toast.error(t('repaymentTooMuch')); return; } if (date < loan.lent_on) { toast.error(t('invalidLoanDate')); return; } if (Number(amount) > 0) save.mutate(); }}>
     <Field id="repay-amount" label={t('amount')}><Input id="repay-amount" type="number" min="0.01" max={balance} step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
     <Field id="repay-date" label={t('date')}><Input id="repay-date" type="date" required min={loan.lent_on} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-    <div className="space-y-2"><Label>{t('paymentMethod')}</Label><div className="flex flex-wrap gap-2">{methods.map((m) => <Button key={m} type="button" variant={method === m ? 'secondary' : 'outline'} aria-pressed={method === m} onClick={() => setMethod(m)}>{t(m)}</Button>)}</div></div>
+    <div className="space-y-2"><Label>{t('paymentMethod')}</Label><div className="flex flex-wrap gap-2">{methods.map((m) => <Button key={m} type="button" variant={method === m ? 'secondary' : 'outline'} aria-pressed={method === m} onClick={() => { setMethod(m); setAccountId(''); }}>{t(m)}</Button>)}</div></div>
+    <AccountPicker id="repay-account" kind={method} value={accountId} onChange={setAccountId} label={t("loanToAccount")} />
     <Field id="repay-note" label={t('note')}><Input id="repay-note" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
     <DialogFooter><Button type="button" variant="outline" onClick={onClose}>{t('cancel')}</Button><Button type="submit" disabled={save.isPending}>{t(save.isPending ? 'loading' : 'save')}</Button></DialogFooter>
   </form></DialogContent></Dialog>;

@@ -1,3 +1,5 @@
+import { spreadExpenses } from "./finance";
+import { addDays } from "./format";
 import type { ProductDay, ProductTotals } from "./finance";
 import type { ImportRow } from "./product-import";
 import { saveSale } from "./sale-save";
@@ -46,6 +48,16 @@ export const paymentsRangeQuery = (from: string, to: string) => queryOptions({
 export const expensesRangeQuery = (from: string, to: string) => queryOptions({
   queryKey: ["expenses", from, to],
   queryFn: () => fetchAll<Expense>((a, b) => supabase.from("expenses").select("*").gte("expense_date", from).lte("expense_date", to).order("expense_date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(a, b)),
+});
+
+/** Expenses for profit: the days' own entries and earlier ones that still cover them, each cut to its share of the days. */
+export const spreadExpensesQuery = (from: string, to: string) => queryOptions({
+  queryKey: ["expenses", from, to, "spread"],
+  queryFn: async () => {
+    const early = addDays(from, -3660);
+    const rows = await fetchAll<Expense>((a, b) => supabase.from("expenses").select("*").gte("expense_date", early).lte("expense_date", to).or(`expense_date.gte.${from},spread_days.gt.1`).order("expense_date", { ascending: false }).order("id").range(a, b));
+    return spreadExpenses(rows, from, to);
+  },
 });
 
 export type NewSaleItem = {
@@ -237,6 +249,48 @@ export const accountTxnsQuery = () =>
         .range(from, to)),
   });
 
+/** One day's movements with the record each came from, newest first. */
+export type DayMovement = AccountTxn & {
+  sales: { customers: { name: string } | null; sale_items: { item_name: string | null }[] } | null;
+  debt_payments: { id: string; user_id: string; amount: number; paid_on: string; method: string; proof_path: string | null; note: string | null; customer_id: string; customers: { name: string } | null } | null;
+  supplier_entries: { note: string | null; suppliers: { name: string } | null } | null;
+  equb_entries: { kind: string; note: string | null; equb_groups: { name: string } | null } | null;
+  expenses: { id: string; user_id: string; amount: number; expense_date: string; method: string; proof_path: string | null; category: string; description: string | null } | null;
+  personal_loans: { borrower_name: string; note: string | null } | null;
+  loan_repayments: { note: string | null; personal_loans: { borrower_name: string } | null } | null;
+  account_transfers: { from_account_id: string; to_account_id: string; note: string | null } | null;
+};
+export const accountDayQuery = (day: string) => queryOptions({
+  queryKey: ["account_day", day],
+  queryFn: () => fetchAll<DayMovement>((a, b) => supabase
+    .from("account_transactions")
+    .select("*, sales(customers(name), sale_items:sale_items_read(item_name)), debt_payments(id, user_id, amount, paid_on, method, proof_path, note, customer_id, customers(name)), supplier_entries(note, suppliers(name)), equb_entries(kind, note, equb_groups(name)), expenses(id, user_id, amount, expense_date, method, proof_path, category, description), personal_loans(borrower_name, note), loan_repayments(note, personal_loans(borrower_name)), account_transfers(from_account_id, to_account_id, note)" as "*")
+    .eq("txn_date", day).order("created_at", { ascending: false }).order("id").range(a, b) as unknown as PromiseLike<{ data: DayMovement[] | null; error: Error | null }>),
+});
+export async function addTransfer(input: { from_account_id: string; to_account_id: string; amount: number; transfer_date: string; note: string | null }) {
+  const { error } = await supabase.from("account_transfers").insert(input);
+  if (error) throw error;
+}
+export async function deleteMovement(x: Pick<AccountTxn, "id" | "transfer_id">) {
+  const { data, error } = x.transfer_id
+    ? await supabase.from("account_transfers").delete().eq("id", x.transfer_id).select("id")
+    : await supabase.from("account_transactions").delete().eq("id", x.id).select("id");
+  if (error) throw error;
+  if (!data.length) throw new Error("not allowed");
+}
+export const accountChecksQuery = (day: string) => queryOptions({
+  queryKey: ["account_checks", day],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("account_checks").select("*").eq("check_date", day).order("id");
+    if (error) throw error;
+    return data;
+  },
+});
+export async function saveAccountCheck(input: { account_id: string; check_date: string; real_balance: number }) {
+  const { error } = await supabase.from("account_checks").upsert(input, { onConflict: "account_id,check_date" });
+  if (error) throw error;
+}
+
 export async function updateCustomer(id: string, fields: { name: string; phone: string | null; credit_limit: number | null; note?: string | null; credit_due_on?: string | null; title?: string | null } & InstallmentFields) {
   const { error } = await supabase.from("customers").update(fields).eq("id", id);
   if (error) throw error;
@@ -257,7 +311,9 @@ const BACKUP_TABLES = [
   "products",
   "stock_movements",
   "money_accounts",
+  "account_transfers",
   "account_transactions",
+  "account_checks",
   "day_closings",
   "payment_sms",
   "suppliers",

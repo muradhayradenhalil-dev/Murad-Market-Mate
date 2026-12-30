@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { PAYMENT_METHODS, summarize } from "@/lib/finance";
 import { todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { expensesRangeQuery, salesRangeQuery } from "@/lib/shop-data";
+import { spreadExpensesQuery, salesRangeQuery } from "@/lib/shop-data";
 
 export const Route = createFileRoute("/_authenticated/sales")({
   head: () => ({
@@ -48,7 +48,7 @@ function SalesPage() {
   const [view, setView] = useState("sales");
   const [profitMode, setProfitMode] = useState<"gross" | "net" | null>(null);
   const { data = [], isLoading } = useQuery(salesRangeQuery(day, day));
-  const expenses = useQuery({ ...expensesRangeQuery(day, day), enabled: canViewOwnerSales(role, permissions.see_profit) });
+  const expenses = useQuery({ ...spreadExpensesQuery(day, day), enabled: canViewOwnerSales(role, permissions.see_profit) });
   const modules = useModules();
   const summary = useMemo(() => summarize(data, expenses.data ?? [], []), [data, expenses.data]);
 

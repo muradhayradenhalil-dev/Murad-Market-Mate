@@ -281,8 +281,9 @@ export function unitPriceFromLineTotal(total: number, quantity: number) {
 }
 
 export type AccountLike = { id: string; opening_balance: number | string };
-export type AccountTxnLike = { account_id: string; direction: string; amount: number | string; txn_date: string };
-export type AccountDay = { accountId: string; opening: number; inflow: number; outflow: number; closing: number; current: number };
+export type AccountTxnLike = { account_id: string; direction: string; amount: number | string; txn_date: string; transfer_id?: string | null };
+/** `moved…` is the part of the day's money in and out that only changed place between the shop's own accounts. */
+export type AccountDay = { accountId: string; opening: number; inflow: number; outflow: number; closing: number; current: number; movedIn: number; movedOut: number };
 
 /**
  * Per-account report for one day: opening = starting balance + all movements before the day,
@@ -292,7 +293,7 @@ export function accountDayReport(accounts: AccountLike[], txns: AccountTxnLike[]
   const out: Record<string, AccountDay> = {};
   for (const a of accounts) {
     const o = num(a.opening_balance);
-    out[a.id] = { accountId: a.id, opening: o, inflow: 0, outflow: 0, closing: o, current: o };
+    out[a.id] = { accountId: a.id, opening: o, inflow: 0, outflow: 0, closing: o, current: o, movedIn: 0, movedOut: 0 };
   }
   for (const t of txns) {
     const row = out[t.account_id];
@@ -303,10 +304,24 @@ export function accountDayReport(accounts: AccountLike[], txns: AccountTxnLike[]
     else if (t.txn_date === date) {
       if (signed > 0) row.inflow = round2(row.inflow + signed);
       else row.outflow = round2(row.outflow - signed);
+      if (t.transfer_id && signed > 0) row.movedIn = round2(row.movedIn + signed);
+      if (t.transfer_id && signed < 0) row.movedOut = round2(row.movedOut - signed);
     }
   }
   for (const r of Object.values(out)) r.closing = round2(r.opening + r.inflow - r.outflow);
   return out;
+}
+
+/** The day for all accounts together. A transfer between them is neither money in nor money out of the shop. */
+export function accountDayTotals(rows: AccountDay[]) {
+  const sum = (pick: (r: AccountDay) => number) => round2(rows.reduce((s, r) => s + pick(r), 0));
+  return { opening: sum((r) => r.opening), inflow: sum((r) => r.inflow - r.movedIn), outflow: sum((r) => r.outflow - r.movedOut), closing: sum((r) => r.closing), current: sum((r) => r.current) };
+}
+
+/** Compares a day's closing with the recorded balance (they differ only by entries dated later) and with the balance the bank itself shows. */
+export function closingCheck(day: { closing: number; current: number }, real?: number | string | null) {
+  const later = round2(day.current - day.closing);
+  return { later, matches: later === 0, bankDifference: real == null ? null : round2(num(real) - day.closing) };
 }
 
 /** Convert a bulk purchase (e.g. 3 sacks × 50 kg at 4,500 Br each) into retail units and a per-unit cost. */
@@ -1104,9 +1119,12 @@ export function customerProfit(lines: OwnerSalesLineLike[], customerId: string) 
   };
 }
 
-export type AccountTxnLinks = { sale_id?: string | null; expense_id?: string | null; equb_entry_id?: string | null; debt_payment_id?: string | null; supplier_entry_id?: string | null };
+export type AccountTxnLinks = { sale_id?: string | null; expense_id?: string | null; equb_entry_id?: string | null; debt_payment_id?: string | null; supplier_entry_id?: string | null; transfer_id?: string | null; loan_id?: string | null; loan_repayment_id?: string | null };
+export type AccountTxnSource = "sale" | "expense" | "equb" | "payment" | "supplier" | "transfer" | "loan";
 /** Where an account movement was recorded; null for a manual Money In / Money Out, the only kind that may be deleted directly. */
-export function accountTxnSource(x: AccountTxnLinks): "sale" | "expense" | "equb" | "payment" | "supplier" | null {
+export function accountTxnSource(x: AccountTxnLinks): AccountTxnSource | null {
+  if (x.transfer_id) return "transfer";
+  if (x.loan_id || x.loan_repayment_id) return "loan";
   if (x.sale_id) return "sale";
   if (x.expense_id) return "expense";
   if (x.equb_entry_id) return "equb";
@@ -1225,7 +1243,8 @@ export function dayCash(input: DayCashInput) {
   const cashAccounts = new Set(input.accounts.filter((a) => a.kind === "cash").map((a) => a.id));
   const inDrawer = (x: CashEntry) => (x.method == null || x.method === "cash") && (!x.account_id || cashAccounts.has(x.account_id));
   const sum = (xs: CashEntry[]) => round2(xs.filter(inDrawer).reduce((s, x) => s + num(x.amount), 0));
-  const standalone = input.accountTxns.filter((x) => cashAccounts.has(x.account_id) && accountTxnSource(x) === null);
+  // A transfer moves cash into or out of the drawer and has no other record in this list.
+  const standalone = input.accountTxns.filter((x) => cashAccounts.has(x.account_id) && [null, "transfer"].includes(accountTxnSource(x)));
   // An Equb payout sent straight to a supplier never passes through the drawer, on either side.
   const inLines: DayCashLine[] = [
     { key: "sales", amount: summarize(input.sales, [], []).byMethod.cash },
@@ -1272,4 +1291,67 @@ export function stepSaleQuantity(quantity: number | string, unit: string, direct
 export function cashChange(total: number, received: number) {
   const diff = round2(received - total);
   return { change: Math.max(0, diff), missing: Math.max(0, -diff) };
+}
+
+// ---------- Expenses page: rent, tax and other fixed costs ----------
+
+export type FixedCostRule = { kind: string; name: string; category: string; amount: number | string; frequency: string; every_n: number; next_on: string; end_on: string | null; enabled: boolean; authorized: boolean; last_status: string };
+export type FixedCost = {
+  category: string; name: string; amount: number; frequency: string;
+  paid: number; paidTimes: number; lastPaid: string | null;
+  /** Dates that have come but are not recorded yet. */
+  due: { since: string; times: number; amount: number } | null;
+  next: string | null;
+  /** Nothing records this cost any more: the last day it ran, or null when it was switched off or never approved. */
+  stopped: { on: string | null } | null;
+};
+
+/** For each fixed cost: what was recorded in the given expenses, what is due by today, and whether its schedule still runs. */
+export function fixedCosts(rules: FixedCostRule[], expenses: ExpenseLike[], today: string): FixedCost[] {
+  const mine = rules.filter((r) => r.kind === "expense");
+  const running = (r: FixedCostRule) => r.enabled && r.authorized && r.last_status !== "finished" && (!r.end_on || r.next_on <= r.end_on);
+  return [...new Set(mine.map((r) => r.category))].map((category) => {
+    const all = mine.filter((r) => r.category === category);
+    const active = all.filter(running);
+    const paid = expenses.filter((e) => e.category === category && e.expense_date <= today);
+    const dues = active.flatMap((r) => {
+      const until = r.end_on && r.end_on < today ? r.end_on : today;
+      const at = (k: number) => (r.frequency === "monthly" || r.frequency === "yearly" ? installmentDate(r.next_on, "monthly", k * r.every_n * (r.frequency === "yearly" ? 12 : 1)) : isoAddDays(r.next_on, k * r.every_n * (r.frequency === "weekly" ? 7 : 1)));
+      let times = 0;
+      while (times < 400 && at(times) <= until) times++;
+      return times ? [{ since: r.next_on, times, amount: times * num(r.amount) }] : [];
+    });
+    const since = dues.map((d) => d.since).sort()[0];
+    const due = since ? { since, times: dues.reduce((s, d) => s + d.times, 0), amount: round2(dues.reduce((s, d) => s + d.amount, 0)) } : null;
+    const shown = active[0] ?? all[0]!;
+    return {
+      category, name: shown.name, amount: num(shown.amount), frequency: shown.frequency,
+      paid: round2(paid.reduce((s, e) => s + num(e.amount), 0)), paidTimes: paid.length, lastPaid: paid.map((e) => e.expense_date).sort().pop() ?? null,
+      due, next: active.map((r) => r.next_on).filter((d) => d > today).sort()[0] ?? null,
+      stopped: active.length ? null : { on: all.map((r) => r.end_on).filter((d): d is string => !!d && d < today).sort().pop() ?? null },
+    };
+  });
+}
+
+export const EXPENSE_COVERS = ["daily", "weekly", "monthly", "yearly"] as const;
+export type ExpenseCovers = (typeof EXPENSE_COVERS)[number];
+/** How many days one payment covers, counted from its date to the same day of the next period. */
+export function coveredDays(date: string, covers: ExpenseCovers) {
+  if (covers === "daily") return 1;
+  return covers === "weekly" ? 7 : daysBetween(date, installmentDate(date, "monthly", covers === "yearly" ? 12 : 1));
+}
+
+/**
+ * The part of each expense that belongs to the days from `from` to `to`. A monthly rent counts a little
+ * every day; the shares of all its days always add up to exactly what was paid.
+ */
+export function spreadExpenses<T extends ExpenseLike & { spread_days?: number | null }>(expenses: T[], from: string, to: string): (Omit<T, "amount"> & { amount: number })[] {
+  return expenses.flatMap((e) => {
+    const n = Math.max(1, e.spread_days ?? 1);
+    const first = Math.max(0, daysBetween(e.expense_date, from));
+    const last = Math.min(n - 1, daysBetween(e.expense_date, to));
+    if (last < first) return [];
+    const upTo = (day: number) => round2((num(e.amount) * day) / n);
+    return [{ ...e, amount: round2(upTo(last + 1) - upTo(first)) }];
+  });
 }

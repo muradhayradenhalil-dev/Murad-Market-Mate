@@ -37,6 +37,14 @@ describe("receipt photos in the shop backup", () => {
     expect(plan.noPayment).toBe(1);
   });
 
+  it("keeps expense photos in their own folder, there and back", () => {
+    const path = `${OWNER}/expenses/${P1}/1700.jpg`;
+    const [entry] = backupPhotoEntries([{ id: P1, user_id: OWNER, proof_path: path }], "expense-photos");
+    expect(entry?.zipName).toBe(`expense-photos/${P1}/1700.jpg`);
+    expect(planPhotoRestore([entry!.zipName], [{ id: P1, user_id: OWNER, proof_path: null }], "expense-photos").steps[0]?.path).toBe(path);
+    expect(planPhotoRestore([entry!.zipName], [{ id: P1, user_id: OWNER, proof_path: null }]).steps).toEqual([]);
+  });
+
   it("never replaces a newer photo already on the payment", () => {
     const plan = planPhotoRestore(
       [`receipt-photos/${P1}/1700.jpg`],

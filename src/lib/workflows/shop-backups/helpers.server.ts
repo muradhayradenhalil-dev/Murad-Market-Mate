@@ -1,4 +1,4 @@
-const TABLES = ["customers","sales","sale_items","debt_payments","payment_allocations","payment_promises","expenses","products","stock_movements","money_accounts","account_transactions","day_closings","payment_sms","suppliers","supplier_entries","personal_loans","loan_repayments","equb_groups","equb_entries","fixed_expenses","recurring_rules","recurring_payment_events","ventures","profit_box_entries","record_history","reorder_items","shop_role_permissions","shop_profile"] as const;
+const TABLES = ["customers","sales","sale_items","debt_payments","payment_allocations","payment_promises","expenses","products","stock_movements","money_accounts","account_transfers","account_transactions","account_checks","day_closings","payment_sms","suppliers","supplier_entries","personal_loans","loan_repayments","equb_groups","equb_entries","fixed_expenses","recurring_rules","recurring_payment_events","ventures","profit_box_entries","record_history","reorder_items","shop_role_permissions","shop_profile"] as const;
 export type BackupPage = { table: string; path: string };
 export type BackupPhoto = { path: string; source: string; zipName: string };
 export async function backupOwners(day:string) {
@@ -32,7 +32,7 @@ export async function copyBackupPage(task:BackupTask) {
  }
  const path=`${task.folder}/records/${task.table}-${task.page}.json`;
  const upload=await db.storage.from("shop-backups").upload(path,new Blob([JSON.stringify(rows)],{type:"application/json"}),{upsert:true,contentType:"application/json"});if(upload.error)throw upload.error;
- const photos:BackupPhoto[]=task.table==="debt_payments"?rows.flatMap((r)=>{const source=typeof r["proof_path"]==="string"?r["proof_path"]:"";const id=String(r["id"]);const file=source.split("/").pop();return source.startsWith(`${task.owner}/${id}/`)&&file?[{source,path:`${task.folder}/receipt-photos/${id}/${file}`,zipName:`receipt-photos/${id}/${file}`}]:[];}):[];
+ const expense=task.table==="expenses";const folder=expense?"expense-photos":"receipt-photos";const photos:BackupPhoto[]=task.table==="debt_payments"||expense?rows.flatMap((r)=>{const source=typeof r["proof_path"]==="string"?r["proof_path"]:"";const id=String(r["id"]);const file=source.split("/").pop();return source.startsWith(`${task.owner}/${expense?"expenses/":""}${id}/`)&&file?[{source,path:`${task.folder}/${folder}/${id}/${file}`,zipName:`${folder}/${id}/${file}`}]:[];}):[];
  return {page:{table:task.table,path},photos,next:rows.length===500?{...task,id:`${task.owner}-${task.table}-${task.page+1}`,page:task.page+1}:null};
 }
 export async function copyBackupPhoto(photo:BackupPhoto) {

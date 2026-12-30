@@ -8,9 +8,13 @@ export function canHaveProof(method: string | null | undefined) {
   return method === "bank" || method === "telebirr";
 }
 
+/** Expense photos have a folder of their own, open only to people who may see Money. */
+export type ProofKind = "payment" | "expense";
+const TABLE = { payment: "debt_payments", expense: "expenses" } as const;
+
 /** Each photo lives under the shop owner's folder and the payment it proves. */
-export function proofPath(ownerId: string, paymentId: string, stamp: number) {
-  return `${ownerId}/${paymentId}/${stamp}.jpg`;
+export function proofPath(ownerId: string, recordId: string, stamp: number, kind: ProofKind = "payment") {
+  return `${ownerId}/${kind === "expense" ? "expenses/" : ""}${recordId}/${stamp}.jpg`;
 }
 
 /** The size to draw a photo at so its longer side is at most `max`, never enlarging it. */
@@ -37,15 +41,15 @@ export async function compressPhoto(file: File): Promise<Blob> {
   );
 }
 
-type PaymentRef = { id: string; user_id: string; proof_path?: string | null };
+type PaymentRef = { id: string; user_id: string; proof_path?: string | null; kind?: ProofKind };
 
 /** Uploads the photo and links it to the payment. An earlier photo is replaced, never silently lost: the change is logged. */
 export async function attachProof(payment: PaymentRef, file: File) {
   const blob = await compressPhoto(file);
-  const path = proofPath(payment.user_id, payment.id, Date.now());
+  const path = proofPath(payment.user_id, payment.id, Date.now(), payment.kind);
   const { error: upErr } = await supabase.storage.from(PROOF_BUCKET).upload(path, blob, { contentType: "image/jpeg" });
   if (upErr) throw upErr;
-  const { error } = await supabase.from("debt_payments").update({ proof_path: path }).eq("id", payment.id);
+  const { error } = await supabase.from(TABLE[payment.kind ?? "payment"]).update({ proof_path: path }).eq("id", payment.id);
   if (error) throw error;
   return path;
 }
@@ -53,7 +57,7 @@ export async function attachProof(payment: PaymentRef, file: File) {
 /** Owner only: unlinks the photo and deletes the file. */
 export async function removeProof(payment: PaymentRef) {
   if (!payment.proof_path) return;
-  const { error } = await supabase.from("debt_payments").update({ proof_path: null }).eq("id", payment.id);
+  const { error } = await supabase.from(TABLE[payment.kind ?? "payment"]).update({ proof_path: null }).eq("id", payment.id);
   if (error) throw error;
   const { error: rmErr } = await supabase.storage.from(PROOF_BUCKET).remove([payment.proof_path]);
   if (rmErr) throw rmErr;

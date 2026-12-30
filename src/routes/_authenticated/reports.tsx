@@ -5,14 +5,14 @@ import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { PageHeader } from "@/components/shop/AppShell";
-import { catKey } from "@/components/shop/ExpenseDialog";
+import { catName } from "@/components/shop/ExpenseDialog";
 import { Money } from "@/components/shop/Money";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cashFlowSummary, periodChange, previousPeriod, priceSuggestions, profitAndLoss, revenueForecast, type DatedItem } from "@/lib/finance";
 import { addDays, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { equbEntriesQuery, expensesRangeQuery, loanRepaymentsQuery, loansQuery, paymentsRangeQuery, productsQuery, salesRangeQuery, supplierEntriesQuery, type SaleWithItems } from "@/lib/shop-data";
+import { equbEntriesQuery, expensesRangeQuery, loanRepaymentsQuery, loansQuery, paymentsRangeQuery, productsQuery, salesRangeQuery, spreadExpensesQuery, supplierEntriesQuery, type SaleWithItems } from "@/lib/shop-data";
 
 export const Route = createFileRoute("/_authenticated/reports")({
   head: () => ({ meta: [
@@ -35,11 +35,13 @@ function ReportsPage() {
   const [to, setTo] = useState(today);
   const sales = useQuery(salesRangeQuery(from, to));
   const expenses = useQuery(expensesRangeQuery(from, to));
-  const pl = sales.data && expenses.data ? profitAndLoss(sales.data, expenses.data) : null;
+  // Profit counts each day's share of a monthly or yearly cost; cash flow below counts what was really paid.
+  const shares = useQuery(spreadExpensesQuery(from, to));
+  const pl = sales.data && shares.data ? profitAndLoss(sales.data, shares.data) : null;
   // The same number of days just before the chosen period, for the comparison beside each figure.
   const prev = previousPeriod(from, to);
   const prevSales = useQuery(salesRangeQuery(prev.from, prev.to));
-  const prevExpenses = useQuery(expensesRangeQuery(prev.from, prev.to));
+  const prevExpenses = useQuery(spreadExpensesQuery(prev.from, prev.to));
   const before = prevSales.data && prevExpenses.data ? profitAndLoss(prevSales.data, prevExpenses.data) : null;
   const periods = [["period7", 6], ["period30", 29], ["period12m", 364]] as const;
   const debts = useQuery(paymentsRangeQuery(from, to));
@@ -69,12 +71,12 @@ function ReportsPage() {
         <div className="space-y-1"><Label htmlFor="pl-from">{t("fromDate")}</Label><Input id="pl-from" type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></div>
         <div className="space-y-1"><Label htmlFor="pl-to">{t("toDate")}</Label><Input id="pl-to" type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} /></div>
       </div>
-      {!pl ? <p className="text-muted-foreground">{sales.isError || expenses.isError ? t("somethingWrong") : t("loading")}</p> : <div className="max-w-xl rounded-xl border bg-card p-4 shadow-soft">
+      {!pl ? <p className="text-muted-foreground">{sales.isError || shares.isError ? t("somethingWrong") : t("loading")}</p> : <div className="max-w-xl rounded-xl border bg-card p-4 shadow-soft">
         <dl className="divide-y">
           <Line label={t("revenue")} value={pl.revenue} strong prev={before?.revenue} />
           <Line label={t("costOfItems")} value={-pl.cost} prev={before ? -before.cost : undefined} goodWhen="down" />
           <Line label={t("grossProfit")} value={pl.grossProfit} strong prev={before?.grossProfit} />
-          {pl.byCategory.map(([c, v]) => <Line key={c} label={t(catKey(c))} value={-v} indent />)}
+          {pl.byCategory.map(([c, v]) => <Line key={c} label={catName(t, c)} value={-v} indent />)}
           <Line label={t("expenses")} value={-pl.expenses} prev={before ? -before.expenses : undefined} goodWhen="down" />
           <Line label={pl.netProfit >= 0 ? t("netProfit") : t("netLoss")} value={pl.netProfit} strong tone={pl.netProfit >= 0 ? "profit" : "loss"} prev={before?.netProfit} />
         </dl>

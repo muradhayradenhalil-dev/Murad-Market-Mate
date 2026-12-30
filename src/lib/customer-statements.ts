@@ -6,6 +6,7 @@ import {
   type CustomerBalance,
   type LedgerRow,
 } from "./finance";
+import { accountName } from "./account-brand";
 import { addDays } from "./format";
 
 /** Customer-facing statement data intentionally has no purchase costs or profit fields. */
@@ -120,7 +121,7 @@ export type StatementAccount = { kind: string; nickname: string | null; number: 
 export function statementAccountLines(accounts: StatementAccount[]) {
   return accounts.map((a) => {
     const kind = a.kind === "telebirr" ? "ቴሌብር" : "ባንክ";
-    const nick = a.nickname?.trim();
+    const nick = accountName(a, "am");
     return `${kind}፦ ${nick && nick !== kind ? `${nick} · ` : ""}${a.number.trim()}`;
   });
 }

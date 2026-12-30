@@ -229,3 +229,17 @@
 - [x] Remind (WhatsApp or SMS), Remind all overdue, promised date pauses reminders
 - [x] Customer card with limit bar, history, payment and PDF; reason behind the reliability label
 - [x] Customer lists removed from the Dashboard; only counts that open the Credit page
+
+## Money page (December 30)
+- [x] Account names with icons, clear transaction list with source and receipt photo, transfers, closing check against the bank, loans in accounts
+
+## Expenses page (December 30)
+- [x] Faster to add: tap a category, type the amount, save
+- [x] Totals by category for this week and this month
+- [x] Receipt photo on each expense
+- [x] Rent and tax: what is due and what is already paid
+- [x] Recurring rules: daily, weekly, monthly, yearly; rent 20,000 monthly on the 17th
+- [x] "Allow automatic recording" instead of authorization, explained in one line; the switch is not on while waiting
+- [x] Add expense: Cash or an account, date, optional photo; the owner adds own categories
+- [x] Recent recurring payments folded, with Delete that asks first
+- [x] Dashboard net profit for the day with monthly costs spread across days

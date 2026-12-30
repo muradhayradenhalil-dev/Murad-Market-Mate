@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ChevronDown, ChevronRight, HandCoins, Plus, ReceiptText, ScanLine, type LucideIcon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useAccountName } from "@/components/shop/AccountTitle";
 import { ExpenseDialog } from "@/components/shop/ExpenseDialog";
 import { methodIcon, methodLabelKey } from "@/components/shop/MethodBadge";
 import { Money } from "@/components/shop/Money";
@@ -22,9 +23,10 @@ import { canOpen } from "@/lib/roles";
 import {
   accountTxnsQuery,
   equbEntriesQuery,
-  expensesRangeQuery,
   moneyAccountsQuery,
   salesRangeQuery,
+  shopProfileQuery,
+  spreadExpensesQuery,
   stockOverviewQuery,
 } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
@@ -54,13 +56,14 @@ function Dashboard() {
   const [saleOpen, setSaleOpen] = useState(false);
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
-  const [profitOpen, setProfitOpen] = useState(false);
+  const [profitMode, setProfitMode] = useState<"gross" | "net" | null>(null);
   const seeCredit = permissions.see_credit;
   const modules = useModules();
+  const accName = useAccountName();
   const seeMoney = canOpen(role, "/accounts", permissions);
 
   const sales = useQuery(salesRangeQuery(from, day));
-  const expenses = useQuery(expensesRangeQuery(from, day));
+  const expenses = useQuery(spreadExpensesQuery(day, day));
   const stockList = useQuery(stockOverviewQuery());
   const equbList = useQuery({ ...equbEntriesQuery(), enabled: seeMoney });
   const accounts = useQuery({ ...moneyAccountsQuery(), enabled: seeMoney });
@@ -77,7 +80,9 @@ function Dashboard() {
 
   const loading = sales.isLoading || expenses.isLoading;
   const daySales = useMemo(() => (sales.data ?? []).filter((s) => s.sale_date === day), [sales.data, day]);
-  const dayExpenses = useMemo(() => (expenses.data ?? []).filter((e) => e.expense_date === day), [expenses.data, day]);
+  const dayExpenses = useMemo(() => expenses.data ?? [], [expenses.data]);
+  const { data: shop } = useQuery(shopProfileQuery());
+  const showNet = permissions.see_profit && canOpen(role, "/expenses", permissions) && (shop?.profile?.daily_net_profit ?? false);
   const summary = useMemo(() => summarize(daySales, dayExpenses, []), [daySales, dayExpenses]);
   const overview = useMemo(() => shopOverview(stockList.data ?? [], equbList.data ?? []), [stockList.data, equbList.data]);
 
@@ -87,7 +92,7 @@ function Dashboard() {
 
   const balances = useMemo(() => {
     const report = accountDayReport(accounts.data ?? [], txns.data ?? [], day);
-    return (accounts.data ?? []).map((a) => ({ id: a.id, name: a.name, current: report[a.id]?.current ?? 0 }));
+    return (accounts.data ?? []).map((a) => ({ id: a.id, account: a, current: report[a.id]?.current ?? 0 }));
   }, [accounts.data, txns.data, day]);
   const balanceTotal = balances.reduce((s, a) => s + a.current, 0);
 
@@ -123,9 +128,15 @@ function Dashboard() {
         <p className="num mt-1 text-5xl font-extrabold tracking-tight" data-testid="today-sales">{loading ? "…" : formatMoney(summary.revenue, lang)}</p>
         <p className="mt-1 text-base opacity-85">{summary.salesCount} {t("salesCount")}</p>
         {permissions.see_profit ? (
-          <button type="button" disabled={loading} onClick={() => setProfitOpen(true)} aria-label={t("grossProfitDetails")} className="mt-4 flex w-full items-baseline justify-between gap-3 rounded-2xl bg-primary-foreground/12 px-4 py-3 text-left">
+          <button type="button" disabled={loading} onClick={() => setProfitMode("gross")} aria-label={t("grossProfitDetails")} className="mt-4 flex w-full items-baseline justify-between gap-3 rounded-2xl bg-primary-foreground/12 px-4 py-3 text-left">
             <span className="text-base font-semibold">{t("grossProfit")}</span>
             <span className="num text-2xl font-bold underline decoration-dotted underline-offset-4" data-testid="today-profit">{loading ? "…" : formatMoney(summary.grossProfit, lang)}</span>
+          </button>
+        ) : null}
+        {showNet ? (
+          <button type="button" disabled={loading} onClick={() => setProfitMode("net")} aria-label={t("netProfitDetails")} className="mt-2 w-full rounded-2xl bg-primary-foreground/12 px-4 py-3 text-left">
+            <span className="flex items-baseline justify-between gap-3"><span className="text-base font-semibold">{t("netProfit")}</span><span className="num text-xl font-bold underline decoration-dotted underline-offset-4" data-testid="today-net">{loading ? "…" : formatMoney(summary.netProfit, lang)}</span></span>
+            <span className="mt-0.5 block text-sm opacity-85">{t("todaysCosts")}: {loading ? "…" : formatMoney(summary.expenses, lang)}</span>
           </button>
         ) : null}
         <ul className="mt-3 grid grid-cols-4 gap-2" aria-label={t("byPaymentMethod")}>
@@ -204,7 +215,7 @@ function Dashboard() {
               <ul className="mt-2 divide-y">
                 {balances.map((a) => (
                   <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 py-2.5">
-                    <span className="truncate">{a.name}</span>
+                    <span className="min-w-0"><span className="block truncate font-semibold">{accName(a.account)}</span><span className="num block truncate text-sm text-muted-foreground">{a.account.number}</span></span>
                     <Money value={a.current} className="text-lg font-bold" />
                   </li>
                 ))}
@@ -268,7 +279,7 @@ function Dashboard() {
       <NewSaleDialog open={saleOpen} onOpenChange={setSaleOpen} defaultDate={day} />
       <ExpenseDialog open={expenseOpen} onOpenChange={setExpenseOpen} />
       {seeCredit ? <ReceivePaymentDialog open={payOpen} onOpenChange={setPayOpen} /> : null}
-      {permissions.see_profit && <ProfitDetails mode={profitOpen ? "gross" : null} onClose={() => setProfitOpen(false)} day={day} sales={daySales} expenses={dayExpenses} total={summary.grossProfit} />}
+      {permissions.see_profit && <ProfitDetails mode={profitMode} onClose={() => setProfitMode(null)} day={day} sales={daySales} expenses={dayExpenses} total={profitMode === "net" ? summary.netProfit : summary.grossProfit} />}
     </div>
   );
 }

@@ -1,14 +1,14 @@
-import { accountTxnSource } from "@/lib/finance";
 import { explainError } from "@/lib/errors";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, MessageSquareText, Plus, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CheckCircle2, Info, MessageSquareText, Paperclip, Pencil, Plus, Scale } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
 import { AccountForm } from "@/components/shop/AccountForm";
 import { DateNav } from "@/components/shop/DateNav";
-import { methodBg, methodIcon } from "@/components/shop/MethodBadge";
+import { BankCheckDialog, MovementDialog, TransferDialog, useMovementText } from "@/components/shop/AccountDialogs";
+import { AccountTitle, useAccountName } from "@/components/shop/AccountTitle";
 import { Money } from "@/components/shop/Money";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,20 +16,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import { accountDayReport } from "@/lib/finance";
-import { todayISO } from "@/lib/format";
-import { useI18n, type DictKey } from "@/lib/i18n";
+import { accountDayReport, accountDayTotals, closingCheck } from "@/lib/finance";
+import { formatDate, todayISO } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import {
-  ACCOUNT_KINDS,
+  accountChecksQuery,
+  accountDayQuery,
   accountTxnsQuery,
   moneyAccountsQuery,
-  type AccountKind,
-  type MoneyAccount,
+  type MoneyAccountRow,
 } from "@/lib/shop-data";
 import { canOpen } from "@/lib/roles";
 import { cn } from "@/lib/utils";
-
-const SOURCE_KEY = { sale: "txnFromSale", expense: "txnFromExpense", equb: "txnFromEqub", payment: "txnFromPayment", supplier: "txnFromSupplier" } as const;
 
 export const Route = createFileRoute("/_authenticated/accounts")({
   head: () => ({
@@ -45,178 +43,141 @@ export const Route = createFileRoute("/_authenticated/accounts")({
   component: AccountsPage,
 });
 
-const kindKey = (k: string) => `kind_${k}` as DictKey;
-
-function KindChip({ kind }: { kind: string }) {
-  const { t } = useI18n();
-  const k = (ACCOUNT_KINDS as string[]).includes(kind) ? (kind as AccountKind) : "bank";
-  const Icon = methodIcon[k];
-  return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-on-method", methodBg[k])}>
-      <Icon className="size-3" aria-hidden />
-      {t(kindKey(k))}
-    </span>
-  );
-}
-
 function AccountsPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { role, permissions } = Route.useRouteContext();
-  const qc = useQueryClient();
   const [date, setDate] = useState(todayISO());
   const [accOpen, setAccOpen] = useState(false);
   const [txnDir, setTxnDir] = useState<"in" | "out" | null>(null);
-  const { data: accounts = [], isLoading } = useQuery(moneyAccountsQuery());
-  const { data: txns = [] } = useQuery(accountTxnsQuery());
+  const [transferring, setTransferring] = useState(false);
+  const [checking, setChecking] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
+  const accountList = useQuery(moneyAccountsQuery());
+  const txnList = useQuery(accountTxnsQuery());
+  const day = useQuery(accountDayQuery(date));
+  const { data: checks = [] } = useQuery(accountChecksQuery(date));
+  const accounts = useMemo(() => accountList.data ?? [], [accountList.data]);
+  const text = useMovementText();
+  const accName = useAccountName();
+  const canWrite = role !== "viewer";
 
-  const report = useMemo(() => accountDayReport(accounts, txns, date), [accounts, txns, date]);
-  const rows = Object.values(report);
-  const totals = rows.reduce(
-    (s, r) => ({ opening: s.opening + r.opening, in: s.in + r.inflow, out: s.out + r.outflow, closing: s.closing + r.closing }),
-    { opening: 0, in: 0, out: 0, closing: 0 },
-  );
-  const dayTxns = txns.filter((x) => x.txn_date === date);
-  const accName = (id: string) => accounts.find((a) => a.id === id);
-
-  const del = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("account_transactions").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success(t("deleted"));
-      qc.invalidateQueries();
-    },
-    onError: (e) => toast.error(explainError(e, t)),
-  });
+  const report = useMemo(() => accountDayReport(accounts, txnList.data ?? [], date), [accounts, txnList.data, date]);
+  const totals = accountDayTotals(Object.values(report));
+  const totalCheck = closingCheck(totals);
+  const balances = Object.fromEntries(Object.values(report).map((r) => [r.accountId, r.current]));
+  // A transfer is one line: its "in" side is the same entry seen from the other account.
+  const movements = (day.data ?? []).filter((x) => !(x.transfer_id && x.direction === "in"));
+  const open = movements.find((x) => x.id === opened);
+  const checked = accounts.find((a) => a.id === checking);
+  const loading = accountList.isPending || txnList.isPending;
+  const error = accountList.error ?? txnList.error;
 
   return (
-    <div>
+    <div className="mx-auto max-w-4xl space-y-5">
       <PageHeader
         title={t("moneyAccounts")}
-        action={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setAccOpen(true)}>
-              <Plus /> {t("addAccount")}
-            </Button>
-            <Button variant="hero" disabled={!accounts.length} onClick={() => setTxnDir("in")}>
-              <ArrowDownLeft /> {t("moneyIn")}
-            </Button>
-            <Button variant="outline" disabled={!accounts.length} onClick={() => setTxnDir("out")}>
-              <ArrowUpRight /> {t("moneyOut")}
-            </Button>
-          </div>
-        }
+        action={canWrite ? <Button variant="outline" onClick={() => setAccOpen(true)}><Plus /> {t("addAccount")}</Button> : null}
       />
-      {canOpen(role, "/payment-sms", permissions) ? (
-        <Link to="/payment-sms" className="mb-5 grid min-h-14 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-2xl border bg-card p-4 shadow-soft active:bg-muted">
-          <MessageSquareText className="size-6 text-primary" aria-hidden />
-          <span className="min-w-0"><span className="block font-semibold">{t("paymentSms")}</span><span className="block text-sm text-muted-foreground">{t("paymentSmsSub")}</span></span>
-        </Link>
-      ) : null}
-      <div className="mb-5 max-w-sm">
-        <DateNav value={date} onChange={setDate} />
-      </div>
-
-      {accounts.length === 0 ? (
-        <p className="rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground">
-          {isLoading ? t("loading") : t("noAccounts")}
-        </p>
+      {error ? <p role="alert" className="rounded-2xl border border-destructive p-4 text-destructive">{explainError(error, t)}</p> : loading ? <p className="p-6 text-center text-muted-foreground">{t("loading")}</p> : accounts.length === 0 ? (
+        <p className="rounded-2xl border bg-card p-8 text-center text-muted-foreground">{t("noAccounts")}</p>
       ) : (
         <>
-          <section className="relative overflow-hidden rounded-2xl surface-hero p-5">
-            <p className="text-sm font-semibold opacity-80">{t("dailySummary")} · {t("allAccounts")}</p>
-            <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {([
-                ["dayOpening", totals.opening],
-                ["moneyIn", totals.in],
-                ["moneyOut", totals.out],
-                ["dayClosing", totals.closing],
-              ] as const).map(([k, v]) => (
-                <div key={k}>
-                  <p className="text-xs opacity-80">{t(k)}</p>
-                  <Money value={v} className="font-display text-xl font-bold" />
-                </div>
-              ))}
+          {canWrite ? (
+            <div className="grid grid-cols-3 gap-2">
+              <Button variant="outline" className="h-auto min-h-16 flex-col whitespace-normal px-1 py-2" onClick={() => setTxnDir("in")}><ArrowDownLeft className="text-profit" /> {t("moneyIn")}</Button>
+              <Button variant="outline" className="h-auto min-h-16 flex-col whitespace-normal px-1 py-2" onClick={() => setTxnDir("out")}><ArrowUpRight className="text-loss" /> {t("moneyOut")}</Button>
+              <Button variant="hero" className="h-auto min-h-16 flex-col whitespace-normal px-1 py-2" disabled={accounts.length < 2} onClick={() => setTransferring(true)}><ArrowLeftRight /> {t("transferShort")}</Button>
             </div>
-            <p className="mt-3 text-sm">
-              {t("netMovement")}: <Money value={totals.in - totals.out} className="font-bold" />
+          ) : null}
+          <div className="max-w-sm"><DateNav value={date} onChange={setDate} /></div>
+
+          <section aria-label={t("dailySummary")} className="relative overflow-hidden rounded-2xl surface-hero p-5 pb-7">
+            <p className="font-semibold opacity-85">{t("dailySummary")} · {t("allAccounts")}</p>
+            <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {([["dayOpening", totals.opening], ["moneyIn", totals.inflow], ["moneyOut", totals.outflow], ["dayClosing", totals.closing]] as const).map(([k, v]) => (
+                <div key={k} className="min-w-0"><dt className="text-sm opacity-85">{t(k)}</dt><dd><Money value={v} className="text-lg font-bold sm:text-xl" /></dd></div>
+              ))}
+            </dl>
+            <p data-testid="closing-check" className="mt-4 flex items-start gap-2 text-sm font-semibold">
+              {totalCheck.matches ? <><CheckCircle2 className="size-5 shrink-0" aria-hidden /> {t("closingMatches")}</> : <><Info className="size-5 shrink-0" aria-hidden /> <span>{t("closingLater")} <Money value={totalCheck.later} signed />. {t("currentBalance")}: <Money value={totals.current} /></span></>}
             </p>
             <div className="tibeb absolute inset-x-0 bottom-0" aria-hidden />
           </section>
 
-          <section className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-4 sm:grid-cols-2" data-testid="account-cards">
             {accounts.map((a) => {
               const r = report[a.id];
               if (!r) return null;
+              const real = checks.find((c) => c.account_id === a.id)?.real_balance;
+              const check = closingCheck(r, real);
               return (
-                <div key={a.id} className="rounded-2xl border bg-card p-4 shadow-soft">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="truncate font-bold">{a.name}</p>
-                    <KindChip kind={a.kind} />
+                <li key={a.id} className="space-y-3 rounded-2xl border bg-card p-4 shadow-soft">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                    <AccountTitle account={a} />
+                    {canOpen(role, "/settings", permissions) ? <Button asChild variant="ghost" size="icon"><Link to="/settings/$page" params={{ page: "payment" }} aria-label={`${t("edit")}: ${accName(a)}`}><Pencil /></Link></Button> : null}
                   </div>
-                  <p className="mt-2 text-xs text-muted-foreground">{t("currentBalance")}</p>
-                  <Money value={r.current} className="font-display text-2xl font-bold" />
-                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-                    <dt className="text-muted-foreground">{t("dayOpening")}</dt>
-                    <dd className="text-right"><Money value={r.opening} /></dd>
-                    <dt className="text-muted-foreground">{t("moneyIn")}</dt>
-                    <dd className="text-right text-profit">+<Money value={r.inflow} /></dd>
-                    <dt className="text-muted-foreground">{t("moneyOut")}</dt>
-                    <dd className="text-right text-loss">−<Money value={r.outflow} /></dd>
-                    <dt className="font-semibold">{t("dayClosing")}</dt>
-                    <dd className="text-right font-semibold"><Money value={r.closing} /></dd>
+                  <div><p className="text-sm text-muted-foreground">{t("currentBalance")}</p><Money value={r.current} className={cn("text-2xl font-bold", r.current < 0 && "text-loss")} /></div>
+                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+                    <dt className="text-muted-foreground">{t("dayOpening")}</dt><dd className="text-right"><Money value={r.opening} /></dd>
+                    <dt className="text-muted-foreground">{t("moneyIn")}</dt><dd className="text-right text-profit">+<Money value={r.inflow} /></dd>
+                    <dt className="text-muted-foreground">{t("moneyOut")}</dt><dd className="text-right text-loss">−<Money value={r.outflow} /></dd>
+                    <dt className="font-semibold">{t("dayClosing")}</dt><dd className="text-right font-semibold"><Money value={r.closing} /></dd>
                   </dl>
-                </div>
+                  <div className="space-y-2 border-t pt-3 text-sm">
+                    {check.matches ? null : <p>{t("closingLater")} <Money value={check.later} signed className="font-semibold" /></p>}
+                    {check.bankDifference === null ? (r.current < 0 ? <p className="font-semibold text-loss">{t("balanceBelowZero")}</p> : null)
+                      : check.bankDifference === 0 ? <p className="flex items-center gap-2 font-semibold text-profit"><CheckCircle2 className="size-5 shrink-0" aria-hidden /> {t("bankMatches")}</p>
+                      : <p className="font-semibold text-loss">{t(check.bankDifference > 0 ? "bankShowsMore" : "bankShowsLess")} <Money value={Math.abs(check.bankDifference)} /></p>}
+                    {canWrite ? <Button variant="outline" className="w-full" onClick={() => setChecking(a.id)}><Scale /> {t("bankCheck")}</Button> : null}
+                  </div>
+                </li>
               );
             })}
-          </section>
+          </ul>
 
-          <div className="mt-6 overflow-hidden rounded-2xl border bg-card shadow-soft">
-            <h2 className="border-b p-4 text-lg font-bold">{t("dayTransactions")}</h2>
-            {dayTxns.length === 0 ? (
-              <p className="p-8 text-center text-sm text-muted-foreground">{t("noTransactions")}</p>
+          <section className="overflow-hidden rounded-2xl border bg-card shadow-soft">
+            <h2 className="border-b p-4 text-lg font-bold">{t("dayTransactions")} · {formatDate(date, lang)}</h2>
+            {day.error ? <p role="alert" className="p-4 text-destructive">{explainError(day.error, t)}</p> : day.isPending ? <p className="p-6 text-center text-muted-foreground">{t("loading")}</p> : movements.length === 0 ? (
+              <p className="p-8 text-center text-muted-foreground">{t("noTransactions")}</p>
             ) : (
-              <ul className="divide-y">
-                {dayTxns.map((x) => {
-                  const acc = accName(x.account_id);
+              <ul className="divide-y" data-testid="movements">
+                {movements.map((x) => {
+                  const m = text(x, accounts);
                   const isIn = x.direction === "in";
-                  const source = accountTxnSource(x);
+                  const moved = m.source === "transfer";
                   return (
-                    <li key={x.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 p-4">
-                      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full bg-muted", isIn ? "text-profit" : "text-loss")}>
-                        {isIn ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold">{acc?.name ?? "—"}</p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {t(isIn ? "moneyIn" : "moneyOut")}
-                          {x.description ? ` · ${x.description}` : ""}
-                        </p>
-                        {source ? <p className="text-xs text-muted-foreground">{t(SOURCE_KEY[source])}</p> : null}
-                      </div>
-                      <Money value={isIn ? Number(x.amount) : -Number(x.amount)} signed className="shrink-0 text-right font-display text-sm font-bold" />
-                      {source ? <span aria-hidden /> : (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={t("delete")}
-                          onClick={() => window.confirm(t("confirmDelete")) && del.mutate(x.id)}
-                        >
-                          <Trash2 />
-                        </Button>
-                      )}
+                    <li key={x.id}>
+                      <button type="button" onClick={() => setOpened(x.id)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 p-4 text-left active:bg-muted">
+                        <span className={cn("flex size-9 items-center justify-center rounded-full bg-muted", moved ? "text-primary" : isIn ? "text-profit" : "text-loss")} aria-hidden>
+                          {moved ? <ArrowLeftRight className="size-4" /> : isIn ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="line-clamp-2 break-words font-semibold leading-snug">{m.label}{m.who ? ` · ${m.who}` : ""}</span>
+                          {moved ? null : <span className="mt-0.5 block break-words text-sm text-muted-foreground">{accName(accounts.find((a) => a.id === x.account_id))}</span>}
+                          {x.debt_payments?.proof_path || x.expenses?.proof_path ? <span className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-primary"><Paperclip className="size-4" aria-hidden /> {t("receiptPhoto")}</span> : null}
+                        </span>
+                        <Money value={moved || isIn ? Number(x.amount) : -Number(x.amount)} className={cn("whitespace-nowrap text-right font-bold", !moved && (isIn ? "text-profit" : "text-loss"))} />
+                      </button>
                     </li>
                   );
                 })}
               </ul>
             )}
-          </div>
+          </section>
         </>
       )}
+      {canOpen(role, "/payment-sms", permissions) ? (
+        <Link to="/payment-sms" className="grid min-h-14 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-2xl border bg-card p-4 shadow-soft active:bg-muted">
+          <MessageSquareText className="size-6 text-primary" aria-hidden />
+          <span className="min-w-0"><span className="block font-semibold">{t("paymentSms")}</span><span className="block text-sm text-muted-foreground">{t("paymentSmsSub")}</span></span>
+        </Link>
+      ) : null}
 
       <AccountDialog open={accOpen} onOpenChange={setAccOpen} />
       <TxnDialog direction={txnDir} onClose={() => setTxnDir(null)} accounts={accounts} defaultDate={date} />
+      {transferring ? <TransferDialog accounts={accounts} balances={balances} date={date} onClose={() => setTransferring(false)} /> : null}
+      {checked && report[checked.id] ? <BankCheckDialog account={checked} day={date} closing={report[checked.id]!.closing} saved={checks.find((c) => c.account_id === checked.id)?.real_balance ?? null} onClose={() => setChecking(null)} /> : null}
+      {open ? <MovementDialog movement={open} accounts={accounts} onClose={() => setOpened(null)} /> : null}
     </div>
   );
 }
@@ -243,7 +204,7 @@ function TxnDialog({
 }: {
   direction: "in" | "out" | null;
   onClose: () => void;
-  accounts: MoneyAccount[];
+  accounts: MoneyAccountRow[];
   defaultDate: string;
 }) {
   const { t } = useI18n();
@@ -281,7 +242,7 @@ function TxnDialog({
       qc.invalidateQueries();
       onClose();
     },
-    onError: (e) => toast.error(e instanceof Error && e.message ? e.message : t("somethingWrong")),
+    onError: (e) => toast.error(explainError(e, t)),
   });
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -312,7 +273,7 @@ function TxnDialog({
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {accounts.map((a) => (
-                  <SelectItem key={a.id} value={a.id}>{a.name} · {t(kindKey(a.kind))}</SelectItem>
+                  <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

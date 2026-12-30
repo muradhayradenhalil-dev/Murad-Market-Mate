@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_checks: {
+        Row: {
+          account_id: string
+          check_date: string
+          created_at: string
+          id: string
+          real_balance: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          check_date: string
+          created_at?: string
+          id?: string
+          real_balance: number
+          user_id?: string
+        }
+        Update: {
+          account_id?: string
+          check_date?: string
+          created_at?: string
+          id?: string
+          real_balance?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_checks_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       account_transactions: {
         Row: {
           account_id: string
@@ -25,8 +61,11 @@ export type Database = {
           equb_entry_id: string | null
           expense_id: string | null
           id: string
+          loan_id: string | null
+          loan_repayment_id: string | null
           sale_id: string | null
           supplier_entry_id: string | null
+          transfer_id: string | null
           txn_date: string
           user_id: string
         }
@@ -41,8 +80,11 @@ export type Database = {
           equb_entry_id?: string | null
           expense_id?: string | null
           id?: string
+          loan_id?: string | null
+          loan_repayment_id?: string | null
           sale_id?: string | null
           supplier_entry_id?: string | null
+          transfer_id?: string | null
           txn_date?: string
           user_id?: string
         }
@@ -56,8 +98,11 @@ export type Database = {
           equb_entry_id?: string | null
           expense_id?: string | null
           id?: string
+          loan_id?: string | null
+          loan_repayment_id?: string | null
           sale_id?: string | null
           supplier_entry_id?: string | null
+          transfer_id?: string | null
           txn_date?: string
           user_id?: string
         }
@@ -91,6 +136,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "account_transactions_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "personal_loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_transactions_loan_repayment_id_fkey"
+            columns: ["loan_repayment_id"]
+            isOneToOne: false
+            referencedRelation: "loan_repayments"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "account_transactions_sale_id_fkey"
             columns: ["sale_id"]
             isOneToOne: false
@@ -109,6 +168,62 @@ export type Database = {
             columns: ["supplier_entry_id"]
             isOneToOne: false
             referencedRelation: "supplier_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_transactions_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "account_transfers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      account_transfers: {
+        Row: {
+          amount: number
+          created_at: string
+          from_account_id: string
+          id: string
+          note: string | null
+          to_account_id: string
+          transfer_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          from_account_id: string
+          id?: string
+          note?: string | null
+          to_account_id: string
+          transfer_date: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          from_account_id?: string
+          id?: string
+          note?: string | null
+          to_account_id?: string
+          transfer_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_transfers_from_account_id_fkey"
+            columns: ["from_account_id"]
+            isOneToOne: false
+            referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_transfers_to_account_id_fkey"
+            columns: ["to_account_id"]
+            isOneToOne: false
+            referencedRelation: "money_accounts"
             referencedColumns: ["id"]
           },
         ]
@@ -450,6 +565,8 @@ export type Database = {
           fixed_expense_id: string | null
           id: string
           method: string
+          proof_path: string | null
+          spread_days: number
           user_id: string
         }
         ComputedFields: never
@@ -463,6 +580,8 @@ export type Database = {
           fixed_expense_id?: string | null
           id?: string
           method?: string
+          proof_path?: string | null
+          spread_days?: number
           user_id?: string
         }
         Update: {
@@ -475,6 +594,8 @@ export type Database = {
           fixed_expense_id?: string | null
           id?: string
           method?: string
+          proof_path?: string | null
+          spread_days?: number
           user_id?: string
         }
         Relationships: [
@@ -544,6 +665,7 @@ export type Database = {
       }
       loan_repayments: {
         Row: {
+          account_id: string | null
           amount: number
           created_at: string
           id: string
@@ -555,6 +677,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_id?: string | null
           amount: number
           created_at?: string
           id?: string
@@ -565,6 +688,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          account_id?: string | null
           amount?: number
           created_at?: string
           id?: string
@@ -575,6 +699,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "loan_repayments_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "loan_repayments_loan_id_fkey"
             columns: ["loan_id"]
@@ -790,6 +921,7 @@ export type Database = {
       }
       personal_loans: {
         Row: {
+          account_id: string | null
           amount: number
           borrower_name: string
           created_at: string
@@ -803,6 +935,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_id?: string | null
           amount: number
           borrower_name: string
           created_at?: string
@@ -815,6 +948,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          account_id?: string | null
           amount?: number
           borrower_name?: string
           created_at?: string
@@ -827,6 +961,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "personal_loans_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "personal_loans_customer_id_fkey"
             columns: ["customer_id"]
@@ -1097,6 +1238,8 @@ export type Database = {
           amount: number
           created_at: string
           due_on: string
+          equb_entry_id: string | null
+          expense_id: string | null
           id: string
           method: string | null
           rule_id: string | null
@@ -1110,6 +1253,8 @@ export type Database = {
           amount: number
           created_at?: string
           due_on: string
+          equb_entry_id?: string | null
+          expense_id?: string | null
           id?: string
           method?: string | null
           rule_id?: string | null
@@ -1122,6 +1267,8 @@ export type Database = {
           amount?: number
           created_at?: string
           due_on?: string
+          equb_entry_id?: string | null
+          expense_id?: string | null
           id?: string
           method?: string | null
           rule_id?: string | null
@@ -1135,6 +1282,20 @@ export type Database = {
             columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "money_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_payment_events_equb_entry_id_fkey"
+            columns: ["equb_entry_id"]
+            isOneToOne: false
+            referencedRelation: "equb_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_payment_events_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
             referencedColumns: ["id"]
           },
           {
@@ -1523,9 +1684,11 @@ export type Database = {
           business_type_chosen: boolean
           chat_template: string | null
           currency: string
+          daily_net_profit: boolean
           dashboard_hidden: string[]
           date_format: string
           default_credit_limit: number
+          expense_categories: string[]
           large_balance_threshold: number
           last_backup_at: string | null
           logo_path: string | null
@@ -1553,9 +1716,11 @@ export type Database = {
           business_type_chosen?: boolean
           chat_template?: string | null
           currency?: string
+          daily_net_profit?: boolean
           dashboard_hidden?: string[]
           date_format?: string
           default_credit_limit?: number
+          expense_categories?: string[]
           large_balance_threshold?: number
           last_backup_at?: string | null
           logo_path?: string | null
@@ -1582,9 +1747,11 @@ export type Database = {
           business_type_chosen?: boolean
           chat_template?: string | null
           currency?: string
+          daily_net_profit?: boolean
           dashboard_hidden?: string[]
           date_format?: string
           default_credit_limit?: number
+          expense_categories?: string[]
           large_balance_threshold?: number
           last_backup_at?: string | null
           logo_path?: string | null
@@ -2240,6 +2407,10 @@ export type Database = {
       decide_plan_payment: {
         Args: { p_approve: boolean; p_id: string }
         Returns: string
+      }
+      delete_recurring_event: {
+        Args: { p_event_id: string }
+        Returns: undefined
       }
       demo_data_status: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {

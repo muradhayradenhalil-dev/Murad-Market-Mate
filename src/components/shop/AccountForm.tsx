@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { BANKS } from "@/lib/account-brand";
 import { explainError } from "@/lib/errors";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { ACCOUNT_KINDS, type AccountKind } from "@/lib/shop-data";
@@ -13,7 +14,7 @@ import { methodBg } from "./MethodBadge";
 
 /** Adds a bank, Telebirr, cash or card account; used by the Money page and the guided setup. */
 export function AccountForm({ onSaved, onCancel, onDirty }: { onSaved?: () => void; onCancel?: () => void; onDirty?: (dirty: boolean) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const [kind, setKind] = useState<AccountKind>("bank");
@@ -55,6 +56,11 @@ export function AccountForm({ onSaved, onCancel, onDirty }: { onSaved?: () => vo
           ))}
         </div>
       </div>
+      {kind === "bank" ? (
+        <div role="group" aria-label={t("chooseBank")} className="flex flex-wrap gap-2">
+          {BANKS.map((b) => <Button key={b.id} type="button" size="sm" variant={nickname === b[lang] ? "default" : "outline"} aria-pressed={nickname === b[lang]} onClick={() => setNickname(b[lang])}>{b[lang]}</Button>)}
+        </div>
+      ) : null}
       <div className="space-y-1.5">
         <Label htmlFor="a-nick">{t("nickname")}</Label>
         <Input id="a-nick" value={nickname} maxLength={60} onChange={(e) => setNickname(e.target.value)} placeholder={t(kind === "telebirr" ? "nicknameTelebirr" : "nicknameBank")} />
