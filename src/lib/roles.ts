@@ -11,6 +11,7 @@ export type AppPath =
   | "/expenses"
   | "/accounts"
   | "/closing"
+  | "/payment-sms"
   | "/suppliers"
   | "/equb"
   | "/loans"
@@ -38,6 +39,7 @@ const ACCESS: Record<ShopRole, AppPath[]> = {
     "/expenses",
     "/accounts",
     "/closing",
+    "/payment-sms",
     "/suppliers",
     "/equb",
     "/loans",
@@ -60,6 +62,7 @@ const ACCESS: Record<ShopRole, AppPath[]> = {
     "/expenses",
     "/accounts",
     "/closing",
+    "/payment-sms",
     "/suppliers",
     "/equb",
     "/loans",
@@ -80,7 +83,7 @@ export function asRole(v: unknown): ShopRole {
 /** Whether a role may open a page. Database rules enforce the same split on the data itself. */
 export function canOpen(role: ShopRole, path: string, permissions?: RolePermissions) {
   if (permissions && !permissions.see_profit && (path === "/reports" || path === "/advisor" || path.startsWith("/products"))) return false;
-  if (permissions && !permissions.see_credit && (path === "/credit" || path.startsWith("/credit/"))) return false;
+  if (permissions && !permissions.see_credit && (path === "/credit" || path === "/payment-sms" || path.startsWith("/credit/"))) return false;
   // The drawer total needs every cash record: customer payments (credit) and supplier payments (stock).
   if (permissions && path === "/closing" && !(permissions.see_credit && permissions.edit_stock)) return false;
   return ACCESS[role].some((p) => path === p || path.startsWith(`${p}/`));

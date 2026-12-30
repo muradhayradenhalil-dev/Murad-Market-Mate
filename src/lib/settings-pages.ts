@@ -1,7 +1,7 @@
-import { DatabaseBackup, Languages, ListChecks, MessageSquareText, Store, Users, Wallet, type LucideIcon } from "lucide-react";
+import { BadgeCheck, DatabaseBackup, Languages, ListChecks, MessageSquareText, Store, Users, Wallet, type LucideIcon } from "lucide-react";
 import type { DictKey } from "./i18n";
 
-export const SETTINGS_PAGES = ["shop", "payment", "setup", "staff", "customers", "backup", "language"] as const;
+export const SETTINGS_PAGES = ["shop", "payment", "setup", "staff", "customers", "backup", "plan", "language"] as const;
 export type SettingsPage = (typeof SETTINGS_PAGES)[number];
 
 export const SETTINGS_INFO: Record<SettingsPage, { title: DictKey; hint: DictKey; icon: LucideIcon }> = {
@@ -11,13 +11,14 @@ export const SETTINGS_INFO: Record<SettingsPage, { title: DictKey; hint: DictKey
   staff: { title: "staff", hint: "set_staffHint", icon: Users },
   customers: { title: "set_customers", hint: "set_customersHint", icon: MessageSquareText },
   backup: { title: "set_backup", hint: "set_backupHint", icon: DatabaseBackup },
+  plan: { title: "set_plan", hint: "set_planHint", icon: BadgeCheck },
   language: { title: "language", hint: "set_languageHint", icon: Languages },
 };
 
 export const SETTINGS_GROUPS: { title: DictKey; pages: SettingsPage[] }[] = [
   { title: "settingsGroupShop", pages: ["shop", "payment", "setup"] },
   { title: "settingsGroupPeople", pages: ["staff", "customers"] },
-  { title: "settingsGroupApp", pages: ["backup", "language"] },
+  { title: "settingsGroupApp", pages: ["plan", "backup", "language"] },
 ];
 
 const WEEK = 7 * 86_400_000;

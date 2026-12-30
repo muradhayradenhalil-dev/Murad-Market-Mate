@@ -1,8 +1,8 @@
 import { accountTxnSource } from "@/lib/finance";
 import { explainError } from "@/lib/errors";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, Plus, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, MessageSquareText, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
@@ -26,6 +26,7 @@ import {
   type AccountKind,
   type MoneyAccount,
 } from "@/lib/shop-data";
+import { canOpen } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
 const SOURCE_KEY = { sale: "txnFromSale", expense: "txnFromExpense", equb: "txnFromEqub", payment: "txnFromPayment", supplier: "txnFromSupplier" } as const;
@@ -60,6 +61,7 @@ function KindChip({ kind }: { kind: string }) {
 
 function AccountsPage() {
   const { t } = useI18n();
+  const { role, permissions } = Route.useRouteContext();
   const qc = useQueryClient();
   const [date, setDate] = useState(todayISO());
   const [accOpen, setAccOpen] = useState(false);
@@ -106,6 +108,12 @@ function AccountsPage() {
           </div>
         }
       />
+      {canOpen(role, "/payment-sms", permissions) ? (
+        <Link to="/payment-sms" className="mb-5 grid min-h-14 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-2xl border bg-card p-4 shadow-soft active:bg-muted">
+          <MessageSquareText className="size-6 text-primary" aria-hidden />
+          <span className="min-w-0"><span className="block font-semibold">{t("paymentSms")}</span><span className="block text-sm text-muted-foreground">{t("paymentSmsSub")}</span></span>
+        </Link>
+      ) : null}
       <div className="mb-5 max-w-sm">
         <DateNav value={date} onChange={setDate} />
       </div>

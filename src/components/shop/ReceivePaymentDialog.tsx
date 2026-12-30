@@ -3,14 +3,14 @@ import { useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { searchCustomers } from "@/lib/customer-search";
-import { customerBalances, customerDebtItems } from "@/lib/finance";
+import { customerBalances, customerDebtItems, type ReceiveMethod } from "@/lib/finance";
 import { useI18n } from "@/lib/i18n";
 import { allocationsQuery, creditSalesQuery, customersQuery, paymentsQuery, type Customer } from "@/lib/shop-data";
 import { Money } from "./Money";
-import { PaymentDialog } from "./PaymentDialog";
+import { PaymentDialog, type PaymentPrefill } from "./PaymentDialog";
 
 /** Dashboard shortcut: pick a customer who owes money, then record the payment in the usual payment form. */
-export function ReceivePaymentDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function ReceivePaymentDialog({ open, onOpenChange, prefill, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; prefill?: PaymentPrefill | undefined; onSaved?: ((id: string, saved: { amount: number; method: ReceiveMethod }) => void) | undefined }) {
   const { t } = useI18n();
   const customers = useQuery({ ...customersQuery(), enabled: open });
   const sales = useQuery({ ...creditSalesQuery(), enabled: open });
@@ -64,6 +64,8 @@ export function ReceivePaymentDialog({ open, onOpenChange }: { open: boolean; on
         </DialogContent>
       </Dialog>
       <PaymentDialog
+        prefill={prefill}
+        onSaved={onSaved}
         customer={paying?.customer ?? null}
         balance={paying?.balance ?? 0}
         items={paying ? customerDebtItems(paying.customer.id, sales.data ?? [], payments.data ?? [], paying.customer, allocations.data ?? []) : []}

@@ -190,8 +190,10 @@
 - [x] Section 19: Product profit details (done earlier)
 - [x] Section 16: first-time setup (done earlier)
 - [x] Phone-size check of every main page; sale cards no longer wider than the screen
-- [ ] Section 10: New sale page — best sellers first, one tap adds an item with plus/minus, total and Save always visible, cash change calculator; kg and Birr entry unchanged
-- [ ] Payment SMS matching — waits on the owner's choice of how SMS reach the app and a sample message
-- [ ] Section 18: plans and payment for the app — waits on plan prices and how shops pay
+- [x] Section 10: New sale page — best sellers first, one tap adds an item with plus/minus, total and Save always visible, cash change calculator; kg and Birr entry unchanged
+- [x] Payment SMS matching — owner pastes the SMS, the app reads amount and reference and finds the matching sale or payment, or records a new customer payment
+- [x] Section 18: plans and payment for the app — Basic, 100 Birr a month; owners pay by Telebirr or bank, enter the reference, Murad approves
+- [ ] Telebirr or bank details that shops pay to — waits on Murad entering them in Settings → Plan and payment
+- [ ] Payment SMS checked with real messages — waits on real SMS from Murad
 - [ ] Sections 11, 12, 13, 20 (Credit, Stock, Money and Expenses, Receipts) — wait on section text
 - [ ] Section 17: business types — later, after real shop owners test (owner's decision)

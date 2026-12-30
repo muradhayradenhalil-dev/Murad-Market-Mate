@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { useOnline } from "@/hooks/use-online";
 import { DemoBanner } from "./DemoData";
 import { LanguageToggle } from "./LanguageToggle";
+import { PlanBanner } from "./PlanBanner";
 import { PendingSales } from "./PendingSales";
 import { VoiceAssistant } from "./VoiceAssistant";
 
@@ -102,7 +103,7 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
       </header>
 
       {!online && <p role="status" className="bg-credit/30 px-4 py-2 text-center text-sm font-semibold print:hidden">{t("offlineNotice")}</p>}
-      <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{inSetup ? null : <DemoBanner role={role} />}<PendingSales />{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{inSetup ? null : <><PlanBanner role={role} /><DemoBanner role={role} /></>}<PendingSales />{children}</main>
       {inSetup ? null : <VoiceAssistant />}
 
       <nav aria-label={t("more")} hidden={inSetup} className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] print:hidden md:hidden">

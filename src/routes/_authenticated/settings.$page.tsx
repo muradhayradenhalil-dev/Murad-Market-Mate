@@ -12,6 +12,7 @@ import { DefaultLimitSection } from "@/components/shop/DefaultLimitSection";
 import { DemoDataCard } from "@/components/shop/DemoData";
 import { LanguageToggle } from "@/components/shop/LanguageToggle";
 import { MessageTemplatesSection } from "@/components/shop/MessageTemplatesSection";
+import { PlanSection } from "@/components/shop/PlanSection";
 import { SetupCard } from "@/components/shop/SetupCard";
 import { StaffSection } from "@/components/shop/StaffSection";
 import { StoreProfileSection } from "@/components/shop/StoreProfileSection";
@@ -52,6 +53,7 @@ function SettingsSection() {
         </section>
       </>
     ),
+    plan: () => <PlanSection />,
     language: () => <section className={card}><LanguageToggle /></section>,
   };
   return (
@@ -79,7 +81,10 @@ function PaymentAccounts() {
             ))}
           </ul>
         )}
-        <Button asChild variant="outline" className="mt-3"><Link to="/accounts">{t("openMoney")}</Link></Button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button asChild variant="outline"><Link to="/accounts">{t("openMoney")}</Link></Button>
+          <Button asChild variant="outline"><Link to="/payment-sms">{t("paymentSms")}</Link></Button>
+        </div>
       </section>
       <section className={card}>
         <h2 className="mb-3 text-lg font-bold">{t("addAccount")}</h2>

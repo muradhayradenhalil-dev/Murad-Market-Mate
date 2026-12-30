@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useI18n, type DictKey } from "@/lib/i18n";
-import { stockOverviewQuery, stockPageQuery, STOCK_PAGE_SIZE, type Product } from "@/lib/shop-data";
+import { salePickQuery, stockOverviewQuery, STOCK_PAGE_SIZE, type Product } from "@/lib/shop-data";
 import { Money } from "./Money";
 
 export function ProductFilters({ search, onSearch, category, onCategory, categories }: {
@@ -35,14 +35,14 @@ export function ProductFilters({ search, onSearch, category, onCategory, categor
   </div>;
 }
 
-export function SaleProductPicker({ onPick, selectedIds }: { onPick: (product: Product) => void; selectedIds: string[] }) {
+export function SaleProductPicker({ onPick, picked }: { onPick: (product: Product) => void; picked: Record<string, string> }) {
   const { t } = useI18n();
   const [term, setTerm] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const onSearch = useCallback((v: string) => { setTerm(v); setPage(0); }, []);
   const { data: overview = [] } = useQuery(stockOverviewQuery());
-  const { data, isFetching, isError, refetch } = useQuery({ ...stockPageQuery(page, term, category), placeholderData: keepPreviousData });
+  const { data, isFetching, isError, refetch } = useQuery({ ...salePickQuery(page, term, category), placeholderData: keepPreviousData });
   const categories = [...new Set(overview.map((p) => p.category?.trim() || ""))].sort();
   const pending = isFetching;
   return <section className="space-y-3" aria-label={t("products")}>
@@ -50,8 +50,8 @@ export function SaleProductPicker({ onPick, selectedIds }: { onPick: (product: P
     <div aria-busy={pending} className="max-h-72 overflow-y-auto">
       {isError ? <Button type="button" variant="outline" onClick={() => refetch()}>{t("somethingWrong")}</Button> : !data?.rows.length ? <p role="status" className="py-8 text-center text-sm text-muted-foreground">{pending ? t("loading") : t("noMatchingProducts")}</p> :
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {data.rows.map((p) => <Button key={p.id} type="button" variant="outline" disabled={pending} aria-label={`${t("addItem")}: ${p.name}`} aria-pressed={selectedIds.includes(p.id)} onClick={() => onPick(p)} className={`h-auto min-h-28 min-w-0 flex-col items-start gap-1 whitespace-normal p-3 text-left ${selectedIds.includes(p.id) ? "border-primary bg-primary/5" : ""}`}>
-            <Package className="text-primary" />
+          {data.rows.map((p) => <Button key={p.id} type="button" variant="outline" disabled={pending} aria-label={`${t("addItem")}: ${p.name}`} aria-pressed={p.id in picked} onClick={() => onPick(p)} className={`h-auto min-h-28 min-w-0 flex-col items-start gap-1 whitespace-normal p-3 text-left ${p.id in picked ? "border-primary bg-primary/5" : ""}`}>
+            <span className="flex w-full items-center justify-between gap-2"><Package className="text-primary" />{p.id in picked ? <span className="num rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">{picked[p.id]}</span> : null}</span>
             <span className="line-clamp-2 break-words font-semibold">{p.name}</span>
             <span className="text-xs text-muted-foreground"><Money value={Number(p.unit_price)} /> / {t(`unit_${p.unit}` as DictKey)}</span>
             <span className={`text-xs ${Number(p.stock) <= 0 ? "text-loss" : "text-muted-foreground"}`}>{t("inStock")}: {Number(p.stock)} {t(`unit_${p.unit}` as DictKey)}</span>

@@ -59,7 +59,7 @@ export function QuickDebtForm({ customerId }: { customerId: string }) {
     >
       <h3 className="text-sm font-semibold">{t("addDebtItem")}</h3>
       <p className="mb-3 mt-0.5 text-xs text-muted-foreground">{t("quickDebtHint")}</p>
-      <SaleProductPicker selectedIds={[productId]} onPick={(p) => { setProductId(p.id); setName(p.name); setUnit(p.unit); setCost(String(p.unit_cost)); setAmount(String(p.unit_price)); }} />
+      <SaleProductPicker picked={productId ? { [productId]: "✓" } : {}} onPick={(p) => { setProductId(p.id); setName(p.name); setUnit(p.unit); setCost(String(p.unit_cost)); setAmount(String(p.unit_price)); }} />
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="space-y-1"><span className="text-sm">{t("quantity")}</span><Input type="number" min="0.001" step="0.001" value={quantity} onChange={(e) => setQuantity(e.target.value)} required /></label>
         <div className="space-y-1">

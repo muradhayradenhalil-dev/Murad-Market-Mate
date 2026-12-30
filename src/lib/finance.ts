@@ -1222,3 +1222,21 @@ export function closingResult(opening: number, cashIn: number, cashOut: number, 
 export function previousClosing<T extends { closing_date: string; reopened_at: string | null }>(closings: T[], date: string): T | null {
   return closings.filter((c) => !c.reopened_at && c.closing_date < date).sort((a, b) => b.closing_date.localeCompare(a.closing_date))[0] ?? null;
 }
+
+// ---------- New sale page ----------
+
+/** What one tap or one press of plus adds: 100 for goods priced per gram, otherwise 1. */
+export const saleStep = (unit: string) => (unit === "g" ? 100 : 1);
+
+/** Quantity after plus or minus. Minus never reaches zero: removing an item is its own button. */
+export function stepSaleQuantity(quantity: number | string, unit: string, direction: 1 | -1) {
+  const now = num(quantity);
+  const next = round3(now + direction * saleStep(unit));
+  return next > 0 ? next : now;
+}
+
+/** Change to give back, or what is still missing from the cash handed over. */
+export function cashChange(total: number, received: number) {
+  const diff = round2(received - total);
+  return { change: Math.max(0, diff), missing: Math.max(0, -diff) };
+}

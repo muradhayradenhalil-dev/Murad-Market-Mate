@@ -24,6 +24,7 @@ import { Route as AuthenticatedExpensesRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedInventoryRouteImport } from './routes/_authenticated/inventory'
 import { Route as AuthenticatedLoansRouteImport } from './routes/_authenticated/loans'
 import { Route as AuthenticatedMoreRouteImport } from './routes/_authenticated/more'
+import { Route as AuthenticatedPaymentSmsRouteImport } from './routes/_authenticated/payment-sms'
 import { Route as AuthenticatedReorderRouteImport } from './routes/_authenticated/reorder'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/sales'
@@ -112,6 +113,11 @@ const AuthenticatedLoansRoute = AuthenticatedLoansRouteImport.update({
 const AuthenticatedMoreRoute = AuthenticatedMoreRouteImport.update({
   id: '/more',
   path: '/more',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPaymentSmsRoute = AuthenticatedPaymentSmsRouteImport.update({
+  id: '/payment-sms',
+  path: '/payment-sms',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedReorderRoute = AuthenticatedReorderRouteImport.update({
@@ -213,6 +219,7 @@ export interface FileRoutesByFullPath {
   '/inventory': typeof AuthenticatedInventoryRoute
   '/loans': typeof AuthenticatedLoansRoute
   '/more': typeof AuthenticatedMoreRoute
+  '/payment-sms': typeof AuthenticatedPaymentSmsRoute
   '/reorder': typeof AuthenticatedReorderRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/sales': typeof AuthenticatedSalesRoute
@@ -244,6 +251,7 @@ export interface FileRoutesByTo {
   '/inventory': typeof AuthenticatedInventoryRoute
   '/loans': typeof AuthenticatedLoansRoute
   '/more': typeof AuthenticatedMoreRoute
+  '/payment-sms': typeof AuthenticatedPaymentSmsRoute
   '/reorder': typeof AuthenticatedReorderRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/sales': typeof AuthenticatedSalesRoute
@@ -277,6 +285,7 @@ export interface FileRoutesById {
   '/_authenticated/inventory': typeof AuthenticatedInventoryRoute
   '/_authenticated/loans': typeof AuthenticatedLoansRoute
   '/_authenticated/more': typeof AuthenticatedMoreRoute
+  '/_authenticated/payment-sms': typeof AuthenticatedPaymentSmsRoute
   '/_authenticated/reorder': typeof AuthenticatedReorderRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/sales': typeof AuthenticatedSalesRoute
@@ -310,6 +319,7 @@ export interface FileRouteTypes {
     | '/inventory'
     | '/loans'
     | '/more'
+    | '/payment-sms'
     | '/reorder'
     | '/reports'
     | '/sales'
@@ -341,6 +351,7 @@ export interface FileRouteTypes {
     | '/inventory'
     | '/loans'
     | '/more'
+    | '/payment-sms'
     | '/reorder'
     | '/reports'
     | '/sales'
@@ -373,6 +384,7 @@ export interface FileRouteTypes {
     | '/_authenticated/inventory'
     | '/_authenticated/loans'
     | '/_authenticated/more'
+    | '/_authenticated/payment-sms'
     | '/_authenticated/reorder'
     | '/_authenticated/reports'
     | '/_authenticated/sales'
@@ -507,6 +519,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMoreRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/payment-sms': {
+      id: '/_authenticated/payment-sms'
+      path: '/payment-sms'
+      fullPath: '/payment-sms'
+      preLoaderRoute: typeof AuthenticatedPaymentSmsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/reorder': {
       id: '/_authenticated/reorder'
       path: '/reorder'
@@ -627,6 +646,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedInventoryRoute: typeof AuthenticatedInventoryRoute
   AuthenticatedLoansRoute: typeof AuthenticatedLoansRoute
   AuthenticatedMoreRoute: typeof AuthenticatedMoreRoute
+  AuthenticatedPaymentSmsRoute: typeof AuthenticatedPaymentSmsRoute
   AuthenticatedReorderRoute: typeof AuthenticatedReorderRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedSalesRoute: typeof AuthenticatedSalesRoute
@@ -653,6 +673,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedInventoryRoute: AuthenticatedInventoryRoute,
   AuthenticatedLoansRoute: AuthenticatedLoansRoute,
   AuthenticatedMoreRoute: AuthenticatedMoreRoute,
+  AuthenticatedPaymentSmsRoute: AuthenticatedPaymentSmsRoute,
   AuthenticatedReorderRoute: AuthenticatedReorderRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedSalesRoute: AuthenticatedSalesRoute,

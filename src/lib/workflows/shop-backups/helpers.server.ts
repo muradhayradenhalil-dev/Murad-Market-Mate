@@ -1,4 +1,4 @@
-const TABLES = ["customers","sales","sale_items","debt_payments","payment_allocations","payment_promises","expenses","products","stock_movements","money_accounts","account_transactions","day_closings","suppliers","supplier_entries","personal_loans","loan_repayments","equb_groups","equb_entries","fixed_expenses","recurring_rules","recurring_payment_events","ventures","profit_box_entries","record_history","reorder_items","shop_role_permissions","shop_profile"] as const;
+const TABLES = ["customers","sales","sale_items","debt_payments","payment_allocations","payment_promises","expenses","products","stock_movements","money_accounts","account_transactions","day_closings","payment_sms","suppliers","supplier_entries","personal_loans","loan_repayments","equb_groups","equb_entries","fixed_expenses","recurring_rules","recurring_payment_events","ventures","profit_box_entries","record_history","reorder_items","shop_role_permissions","shop_profile"] as const;
 export type BackupPage = { table: string; path: string };
 export type BackupPhoto = { path: string; source: string; zipName: string };
 export async function backupOwners(day:string) {

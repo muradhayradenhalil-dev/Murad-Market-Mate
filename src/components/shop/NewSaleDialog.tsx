@@ -3,15 +3,15 @@ import { canViewOwnerSales, canSeeCosts } from "@/lib/roles";
 import { queueSale, removePendingSale } from "@/lib/pending-sales";
 import { saleErrorText, saleErrorKey, isTransientSaleError } from "@/lib/sale-save-errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import { useDeferredValue, useEffect, useState } from "react";
 import { searchCustomers } from "@/lib/customer-search";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { itemsCost, itemsRevenue, lineTotal, roundQuantity, roundTo, saleFromAmount, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
+import { cashChange, saleStep, stepSaleQuantity, itemsCost, itemsRevenue, lineTotal, roundQuantity, roundTo, saleFromAmount, PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { createCustomer, createSale, creditSalesQuery, customersQuery, paymentsQuery, type SaleWithItems, type Product } from "@/lib/shop-data";
 import { creditLimitCheck, customerBalances, customerReliability, hasPurchaseCost } from "@/lib/finance";
@@ -49,7 +49,7 @@ export function NewSaleDialog({
   const { data: creditSales = [] } = useQuery(creditSalesQuery());
   const { data: allPayments = [] } = useQuery(paymentsQuery());
   const [date, setDate] = useState(defaultDate);
-  const [rows, setRows] = useState<Row[]>([emptyRow()]);
+  const [rows, setRows] = useState<Row[]>([]);
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [customerId, setCustomerId] = useState<string>("");
   const [customerSearch, setCustomerSearch] = useState("");
@@ -57,18 +57,20 @@ export function NewSaleDialog({
   const [newCustomer, setNewCustomer] = useState("");
   const [note, setNote] = useState("");
   const [accountId, setAccountId] = useState("");
+  const [received, setReceived] = useState("");
 
   useEffect(() => {
     if (open) {
       setQueued(false); setSaveReason("");
       setRequestId(crypto.randomUUID());
       setDate(sale?.sale_date ?? defaultDate);
-      setRows(sale ? sale.sale_items.map((i) => ({ ...emptyRow(), id: i.id, originalTotal: i.line_total_birr ?? lineTotal(Number(i.quantity_precise ?? i.quantity), Number(i.unit_price)), originalQuantity: Number(i.quantity_precise ?? i.quantity), originalPrice: Number(i.unit_price), item_name: i.item_name, quantity: String(i.quantity_precise ?? i.quantity), unit_price: String(i.unit_price), unit_cost: String(i.unit_cost), product_id: i.product_id ?? "", unit: i.unit ?? "" })) : [emptyRow()]);
+      setRows(sale ? sale.sale_items.map((i) => ({ ...emptyRow(), id: i.id, originalTotal: i.line_total_birr ?? lineTotal(Number(i.quantity_precise ?? i.quantity), Number(i.unit_price)), originalQuantity: Number(i.quantity_precise ?? i.quantity), originalPrice: Number(i.unit_price), item_name: i.item_name, quantity: String(i.quantity_precise ?? i.quantity), unit_price: String(i.unit_price), unit_cost: String(i.unit_cost), product_id: i.product_id ?? "", unit: i.unit ?? "" })) : []);
       setMethod((sale?.payment_method as PaymentMethod) ?? "cash");
       setAccountId(sale?.account_id ?? "");
       setCustomerId(sale?.customer_id ?? "");
       setNewCustomer("");
       setNote(sale?.note ?? "");
+      setReceived("");
     }
   }, [open, defaultDate, sale]);
 
@@ -146,56 +148,49 @@ export function NewSaleDialog({
     setRows((rs) => rs.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
 
   const pickProduct = (p: Product) => setRows((current) => {
-    const row: Row = { ...emptyRow(), pack: String(p.units_per_bulk || 12), item_name: p.name, quantity: "1", unit_price: String(p.unit_price), unit_cost: String(p.unit_cost), product_id: p.id, unit: p.unit };
+    const row: Row = { ...emptyRow(), pack: String(p.units_per_bulk || 12), item_name: p.name, quantity: String(saleStep(p.unit)), unit_price: String(p.unit_price), unit_cost: String(p.unit_cost), product_id: p.id, unit: p.unit };
     const existing = current.findIndex((r) => r.product_id === p.id);
-    if (existing >= 0) return current.map((r, i) => i === existing ? { ...r, quantity: String((Number(r.quantity) || 0) + 1) } : r);
+    if (existing >= 0) return current.map((r, i) => i === existing ? { ...r, quantity: String(stepSaleQuantity(r.quantity, r.unit, 1)) } : r);
     const blank = current.findIndex((r) => !r.item_name && !r.product_id);
     return blank >= 0 ? current.map((r, i) => i === blank ? row : r) : [...current, row];
   });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
+        <DialogHeader className="border-b px-5 py-4">
           <DialogTitle className="font-display text-xl">{t(sale ? "editSale" : "newSale")}</DialogTitle>
         </DialogHeader>
 
         <form
-          className="space-y-5"
+          className="flex min-h-0 flex-1 flex-col"
           onSubmit={(e) => {
             e.preventDefault();
             save.mutate();
           }}
         >
-          {saveReason && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">{saveReason}</p>}
-          {queued && <div role="status" className="rounded-lg border border-credit p-3"><p>{t("saleQueued")}</p><Button type="button" disabled={queueSaving} variant="outline" onClick={async () => { await removePendingSale(requestId); setQueued(false); setRequestId(crypto.randomUUID()); setSaveReason(""); }}>{t("cancelQueuedEdit")}</Button></div>}
-          <fieldset disabled={queued || save.isPending} className="space-y-5">
-          {open && <SaleProductPicker onPick={pickProduct} selectedIds={rows.map((r) => r.product_id)} />}
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <fieldset disabled={queued || save.isPending} className="min-w-0 space-y-5">
+          {open && <SaleProductPicker onPick={pickProduct} picked={Object.fromEntries(rows.flatMap((r, i) => r.product_id ? [[r.product_id, `× ${parsed[i]?.quantity ?? 0}`]] : []))} />}
           <div className="space-y-3">
             {rows.map((r, i) => (
               <div key={i} className="rounded-xl border bg-muted/50 p-3">
-                {r.product_id && <p className="mb-2 text-xs font-semibold text-primary">{r.item_name} · {t("inventory")}</p>}
                 <div className="flex items-center gap-2">
-                  <Input
-                    aria-label={t("itemName")}
-                    placeholder={t("itemName")}
-                    value={r.item_name}
-                    onChange={(e) => update(i, { item_name: e.target.value })}
-                    className="bg-card"
-                  />
-                  {rows.length > 1 ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t("removeItem")}
-                      onClick={() => setRows((rs) => rs.filter((_, idx) => idx !== i))}
-                    >
-                      <Trash2 />
-                    </Button>
-                  ) : null}
+                  {r.product_id ? <p className="min-w-0 flex-1 break-words font-semibold">{r.item_name}</p> : (
+                    <Input
+                      aria-label={t("itemName")}
+                      placeholder={t("itemName")}
+                      value={r.item_name}
+                      onChange={(e) => update(i, { item_name: e.target.value })}
+                      className="bg-card"
+                    />
+                  )}
+                  <Money value={r.byAmount ? Number(r.amount) || 0 : parsed[i]?.line_total_birr ?? lineTotal(Number(r.quantity) || 0, Number(r.unit_price) || 0)} className="shrink-0 font-bold" />
+                  <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={t("removeItem")} onClick={() => setRows((rs) => rs.filter((_, idx) => idx !== i))}>
+                    <Trash2 />
+                  </Button>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t("entryMode")}>
+                <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={t("entryMode")}>
                   <Button type="button" size="sm" variant={!r.byAmount ? "default" : "outline"} aria-pressed={!r.byAmount} onClick={() => update(i, { byAmount: false })}>{t("byQuantity")}</Button>
                   <Button type="button" size="sm" variant={r.byAmount ? "default" : "outline"} aria-pressed={r.byAmount} onClick={() => update(i, { byAmount: true })}>{t("byAmount")}</Button>
                 </div>
@@ -203,16 +198,30 @@ export function NewSaleDialog({
                   <Button type="button" size="sm" variant={!r.bulk ? "default" : "outline"} aria-pressed={!r.bulk} onClick={() => update(i, { bulk: false, unit_price: r.bulk ? String(Number(r.unit_price) / Number(r.pack)) : r.unit_price })}>{t("singleUnit")}</Button>
                   <Button type="button" size="sm" variant={r.bulk ? "default" : "outline"} aria-pressed={r.bulk} onClick={() => update(i, { bulk: true, unit_price: !r.bulk ? String(Number(r.unit_price) * Number(r.pack)) : r.unit_price })}>{t("bulkUnit")}</Button>
                 </div>}
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {r.byAmount ? <NumField label={t("receivedAmount")} value={r.amount} onChange={(v) => update(i, { amount: v })} /> : <NumField label={r.unit ? `${t("amountSold")} (${t(`unit_${r.unit}` as DictKey)})` : t("quantity")} value={r.quantity} onChange={(v) => update(i, { quantity: v })} />}
-                  <NumField label={r.bulk && r.byAmount ? t("bulkSellingPrice") : t("unitPrice")} value={r.unit_price} onChange={(v) => update(i, { unit_price: v })} />
-                  {canSeeCosts(permissions) && <NumField label={t("unitCost")} value={r.unit_cost} onChange={(v) => update(i, { unit_cost: v })} />}
-                </div>
+                {r.byAmount ? <div className="mt-2"><NumField label={t("receivedAmount")} value={r.amount} onChange={(v) => update(i, { amount: v })} /></div> : (
+                  <div className="mt-2 flex items-end gap-2">
+                    <Button type="button" variant="outline" size="icon" className="size-11 shrink-0" aria-label={`${t("quantityLess")}: ${r.item_name}`} disabled={(Number(r.quantity) || 0) <= saleStep(r.unit)} onClick={() => update(i, { quantity: String(stepSaleQuantity(r.quantity, r.unit, -1)) })}><Minus /></Button>
+                    <div className="min-w-0 flex-1"><NumField label={r.unit ? `${t("amountSold")} (${t(`unit_${r.unit}` as DictKey)})` : t("quantity")} value={r.quantity} onChange={(v) => update(i, { quantity: v })} /></div>
+                    <Button type="button" variant="outline" size="icon" className="size-11 shrink-0" aria-label={`${t("quantityMore")}: ${r.item_name}`} onClick={() => update(i, { quantity: String(stepSaleQuantity(r.quantity, r.unit, 1)) })}><Plus /></Button>
+                  </div>
+                )}
+                {(() => {
+                  const prices = (
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <NumField label={r.bulk && r.byAmount ? t("bulkSellingPrice") : t("unitPrice")} value={r.unit_price} onChange={(v) => update(i, { unit_price: v })} />
+                      {canSeeCosts(permissions) && <NumField label={t("unitCost")} value={r.unit_cost} onChange={(v) => update(i, { unit_cost: v })} />}
+                    </div>
+                  );
+                  // A stock product already has its prices, so they stay folded until they need changing.
+                  return r.product_id ? (
+                    <details className="mt-2" open={r.bulk && r.byAmount ? true : undefined}>
+                      <summary className="min-h-8 cursor-pointer text-sm font-semibold text-primary">{t("changePrice")} · <Money value={Number(r.unit_price) || 0} /></summary>
+                      {prices}
+                    </details>
+                  ) : prices;
+                })()}
                 {r.byAmount && r.bulk && <div className="mt-2"><NumField label={t("unitsPerBulk")} value={r.pack} onChange={(v) => update(i, { pack: v })} /></div>}
                 {r.byAmount && <p className="mt-2 text-xs text-muted-foreground">{t("calculatedQuantity")}: {parsed[i]?.quantity ?? 0} {r.unit} · {t("stockPrecision")}</p>}
-                <div className="mt-2 text-right text-sm text-muted-foreground">
-                  = <Money value={r.byAmount ? Number(r.amount) || 0 : lineTotal(Number(r.quantity) || 0, Number(r.unit_price) || 0)} className="font-semibold text-foreground" />
-                </div>
               </div>
             ))}
             <Button type="button" variant="outline" size="sm" onClick={() => setRows((rs) => [...rs, emptyRow()])}>
@@ -225,6 +234,21 @@ export function NewSaleDialog({
             <Label>{t("paymentMethod")}</Label>
             <MethodPicker value={method} onChange={setMethod} options={PAYMENT_METHODS} />
           </div>
+
+          {method === "cash" && total > 0 ? (() => {
+            const r = cashChange(total, Number(received) || 0);
+            return (
+              <div className="rounded-xl border bg-card p-3">
+                <NumField label={t("cashReceived")} value={received} onChange={setReceived} />
+                {received.trim() ? (
+                  <p role="status" data-testid="cash-change" className={`mt-2 flex items-baseline justify-between gap-3 text-lg font-bold ${r.missing > 0 ? "text-loss" : "text-primary"}`}>
+                    <span>{t(r.missing > 0 ? "cashMissing" : "changeToGive")}</span>
+                    <Money value={r.missing > 0 ? r.missing : r.change} className="text-2xl" />
+                  </p>
+                ) : null}
+              </div>
+            );
+          })() : null}
 
           {(method === "telebirr" || method === "bank") && <AccountPicker id="sale-account" kind={method} label={t("saleAccount")} value={accountId} onChange={setAccountId} />}
 
@@ -284,26 +308,26 @@ export function NewSaleDialog({
             </div>
           </div>
 
-          <div className="flex items-center justify-between rounded-xl surface-hero px-4 py-3">
-            <div>
-              <div className="text-xs opacity-80">{t("total")}</div>
+          </fieldset>
+          </div>
+          <div className="space-y-3 border-t bg-card px-5 py-3" data-testid="sale-footer">
+          {saveReason && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">{saveReason}</p>}
+          {queued && <div role="status" className="rounded-lg border border-credit p-3"><p>{t("saleQueued")}</p><Button type="button" disabled={queueSaving} variant="outline" onClick={async () => { await removePendingSale(requestId); setQueued(false); setRequestId(crypto.randomUUID()); setSaveReason(""); }}>{t("cancelQueuedEdit")}</Button></div>}
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm text-muted-foreground">{t("total")} · <span className="num">{valid.length}</span> {t("saleItemsCount")}</p>
               <Money value={total} className="font-display text-2xl font-bold" />
             </div>
             {canViewOwnerSales(role, permissions.see_profit) && <div className="text-right">
-              <div className="text-xs opacity-80">{t("profit")}</div>
+              <p className="text-sm text-muted-foreground">{t("profit")}</p>
               <Money value={profit} className="text-lg font-bold" />
             </div>}
           </div>
-
-          </fieldset>
-          <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {t("cancel")}
-            </Button>
-            <Button type="submit" variant="hero" disabled={save.isPending || queued}>
-              {save.isPending ? t("loading") : t("save")}
-            </Button>
-          </DialogFooter>
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
+            <Button type="button" variant="outline" size="lg" onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
+            <Button type="submit" variant="hero" size="lg" disabled={save.isPending || queued}>{save.isPending ? t("loading") : t("save")}</Button>
+          </div>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

@@ -236,6 +236,7 @@ const BACKUP_TABLES = [
   "money_accounts",
   "account_transactions",
   "day_closings",
+  "payment_sms",
   "suppliers",
   "supplier_entries",
   "personal_loans",
@@ -427,13 +428,25 @@ export const stockOverviewQuery = () => queryOptions({
   queryKey: ["products", "overview"], staleTime: 60_000,
   queryFn: () => fetchAll<StockOverview>((a, b) => supabase.from("products_read" as "products").select("id,category,stock,unit_cost,low_stock_alert").order("id").range(a, b)),
 });
-function filteredStock(search: string, category: string | null, low = false) {
-  let query = supabase.from((low ? "low_stock_products" : "products_read") as "products").select("*", { count: "exact" });
+type StockSource = "products_read" | "low_stock_products" | "sale_products";
+function filteredStock(search: string, category: string | null, low = false, source: StockSource = low ? "low_stock_products" : "products_read") {
+  let query = supabase.from(source as "products").select("*", { count: "exact" });
   const term = search.trim().replace(/[%_\\]/g, "\\$&");
   if (term) query = query.or(`name.ilike.${JSON.stringify(`%${term}%`)},barcode.eq.${JSON.stringify(search.trim())}`);
   if (category !== null) query = category === "" ? query.or('category.is.null,category.eq.""') : query.eq("category", category);
+  // On the New sale page, what sold most often in the last 90 days comes first.
+  if (source === "sale_products") query = query.order("sold_count" as "name", { ascending: false });
   return query.order("name").order("id");
 }
+export const salePickQuery = (page: number, search: string, category: string | null) => queryOptions({
+  queryKey: ["products", "pick", page, search, category], staleTime: 60_000,
+  queryFn: async () => {
+    const range = stockPageRange(page);
+    const { data, error, count } = await filteredStock(search, category, false, "sale_products").range(range.from, range.to);
+    if (error) throw error;
+    return { rows: data ?? [], total: count ?? 0 };
+  },
+});
 export const stockPageQuery = (page: number, search: string, category: string | null, low = false) => queryOptions({
   queryKey: ["products", "page", page, search, category, low], staleTime: 60_000,
   queryFn: async () => {
@@ -616,4 +629,18 @@ export async function reopenDayClosing(id: string) {
   const { data, error } = await supabase.from("day_closings").update({ reopened_at: new Date().toISOString() }).eq("id", id).select("id");
   if (error) throw error;
   if (!data.length) throw new Error("not allowed");
+}
+
+export type PaymentSms = Tables["payment_sms"]["Row"];
+export const paymentSmsQuery = () => queryOptions({
+  queryKey: ["payment_sms"],
+  queryFn: () => fetchAll<PaymentSms>((a, b) => supabase.from("payment_sms").select("*").order("created_at", { ascending: false }).order("id").range(a, b)),
+});
+export async function confirmPaymentSms(row: Pick<PaymentSms, "method" | "amount" | "reference" | "sender" | "received_on"> & { sale_id?: string; debt_payment_id?: string }) {
+  const { error } = await supabase.from("payment_sms").insert(row);
+  if (error) throw error;
+}
+export async function undoPaymentSms(id: string) {
+  const { error } = await supabase.from("payment_sms").delete().eq("id", id);
+  if (error) throw error;
 }

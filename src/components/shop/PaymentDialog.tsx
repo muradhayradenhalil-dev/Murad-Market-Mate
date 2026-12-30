@@ -16,17 +16,24 @@ import { attachProof, canHaveProof } from "@/lib/payment-proof";
 import { supabase } from "@/integrations/supabase/client";
 import { MethodPicker } from "./MethodBadge";
 
+/** Values to start from, such as the ones read from a payment SMS. */
+export type PaymentPrefill = { amount: number; method: ReceiveMethod; date: string; note: string; accountId: string };
+
 export function PaymentDialog({
   customer,
   balance,
   items = [],
   onOpenChange,
+  prefill,
+  onSaved,
 }: {
   customer: { id: string; name: string } | null;
   balance: number;
   /** The customer's debt items; unpaid ones can be ticked to cross them off. */
   items?: CustomerDebtItem[];
   onOpenChange: (o: boolean) => void;
+  prefill?: PaymentPrefill | undefined;
+  onSaved?: ((id: string, saved: { amount: number; method: ReceiveMethod }) => void) | undefined;
 }) {
   const { t, lang } = useI18n();
   const qc = useQueryClient();
@@ -62,15 +69,17 @@ export function PaymentDialog({
 
   useEffect(() => {
     if (customer) {
-      setAmount(balance > 0 ? String(balance) : "");
-      setMethod("cash");
-      setDate(todayISO());
-      setNote("");
-      setAccountId("");
+      setAmount(prefill ? String(prefill.amount) : balance > 0 ? String(balance) : "");
+      setMethod(prefill?.method ?? "cash");
+      setDate(prefill?.date ?? todayISO());
+      setNote(prefill?.note ?? "");
+      setAccountId(prefill?.accountId ?? "");
       setMode("total");
       setPicked([]);
       setPhoto(null);
     }
+    // The starting values are read once, when the form opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customer, balance]);
 
   const save = useMutation({
@@ -87,6 +96,7 @@ export function PaymentDialog({
         account_id: method === "telebirr" || method === "bank" ? accountId || null : null,
         allocations: allocationsFor(value),
       });
+      onSaved?.(id, { amount: value, method });
       if (!photo || !canHaveProof(method)) return true;
       // The payment is already saved; a failed photo must not look like a failed payment.
       try {

@@ -717,6 +717,71 @@ export type Database = {
           },
         ]
       }
+      payment_sms: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          debt_payment_id: string | null
+          id: string
+          method: string
+          received_on: string
+          reference: string
+          sale_id: string | null
+          sender: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          debt_payment_id?: string | null
+          id?: string
+          method: string
+          received_on: string
+          reference: string
+          sale_id?: string | null
+          sender?: string | null
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          debt_payment_id?: string | null
+          id?: string
+          method?: string
+          received_on?: string
+          reference?: string
+          sale_id?: string | null
+          sender?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_sms_debt_payment_id_fkey"
+            columns: ["debt_payment_id"]
+            isOneToOne: true
+            referencedRelation: "debt_payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_sms_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: true
+            referencedRelation: "owner_sales_lines"
+            referencedColumns: ["sale_id"]
+          },
+          {
+            foreignKeyName: "payment_sms_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: true
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       personal_loans: {
         Row: {
           amount: number
@@ -764,6 +829,96 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      plan_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          method: string
+          months: number
+          owner_id: string
+          paid_from: string | null
+          paid_until: string | null
+          reference: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          method: string
+          months: number
+          owner_id: string
+          paid_from?: string | null
+          paid_until?: string | null
+          reference: string
+          status?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          method?: string
+          months?: number
+          owner_id?: string
+          paid_from?: string | null
+          paid_until?: string | null
+          reference?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      plan_settings: {
+        Row: {
+          bank_account: string | null
+          id: boolean
+          monthly_price: number
+          payee_name: string | null
+          telebirr_number: string | null
+          trial_days: number
+        }
+        ComputedFields: never
+        Insert: {
+          bank_account?: string | null
+          id?: boolean
+          monthly_price: number
+          payee_name?: string | null
+          telebirr_number?: string | null
+          trial_days: number
+        }
+        Update: {
+          bank_account?: string | null
+          id?: boolean
+          monthly_price?: number
+          payee_name?: string | null
+          telebirr_number?: string | null
+          trial_days?: number
+        }
+        Relationships: []
+      }
+      platform_admins: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       products: {
         Row: {
@@ -1165,6 +1320,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "sale_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "sale_products"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "sale_items_sale_id_fkey"
             columns: ["sale_id"]
             isOneToOne: false
@@ -1474,6 +1636,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "stock_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "sale_products"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "stock_movements_sale_id_fkey"
             columns: ["sale_id"]
             isOneToOne: false
@@ -1577,6 +1746,13 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products_read"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_entries_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "sale_products"
             referencedColumns: ["id"]
           },
           {
@@ -1881,6 +2057,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "sale_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "sale_products"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "sale_items_sale_id_fkey"
             columns: ["sale_id"]
             isOneToOne: false
@@ -1895,6 +2078,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      sale_products: {
+        Row: {
+          aliases: string[] | null
+          barcode: string | null
+          bulk_unit_name: string | null
+          category: string | null
+          created_at: string | null
+          expiry_date: string | null
+          id: string | null
+          low_stock_alert: number | null
+          name: string | null
+          sold_count: number | null
+          stock: number | null
+          unit: string | null
+          unit_cost: number | null
+          unit_price: number | null
+          units_per_bulk: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
       }
     }
     Functions: {
@@ -1955,6 +2160,10 @@ export type Database = {
           due_on: string
         }[]
       }
+      decide_plan_payment: {
+        Args: { p_approve: boolean; p_id: string }
+        Returns: string
+      }
       demo_data_status: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
@@ -1964,7 +2173,29 @@ export type Database = {
         Returns: boolean
       }
       import_products: { Args: { p_rows: Json }; Returns: Json }
+      is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       load_demo_data: { Args: { p_lang?: string }; Returns: undefined }
+      my_plan: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          is_admin: boolean
+          paid_until: string
+          trial_ends: string
+          waiting: number
+        }[]
+      }
+      plan_shops: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          joined_on: string
+          owner_id: string
+          paid_until: string
+          shop_name: string
+          trial_ends: string
+        }[]
+      }
+      plan_trial_end: { Args: { p_owner: string }; Returns: string }
       process_recurring_payments: {
         Args: { p_kind?: string; p_owner?: string; p_today: string }
         Returns: number
@@ -2056,6 +2287,10 @@ export type Database = {
           stock: number
           unlinked_lines: number
         }[]
+      }
+      submit_plan_payment: {
+        Args: { p_method: string; p_months: number; p_reference: string }
+        Returns: string
       }
       update_credit_debt_item: {
         Args: { p_item_id: string; p_item_name: string; p_unit_price: number }
