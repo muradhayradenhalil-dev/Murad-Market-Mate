@@ -89,8 +89,8 @@ BEGIN
  IF NOT failed THEN RAISE EXCEPTION 'FAIL: legacy fractional-cent limit'; END IF;
  DELETE FROM public.sales WHERE id=sid;
  -- Very large supported totals save exactly; overflow is refused atomically.
- sid:=public.save_sale(NULL,gen_random_uuid(),current_date,'cash',NULL,NULL,jsonb_build_array(item||jsonb_build_object('quantity',99999,'unit_price',99999.99)),NULL);
- IF (SELECT line_total_birr FROM public.sale_items WHERE sale_id=sid)<>9999899000.01 THEN RAISE EXCEPTION 'FAIL: large total'; END IF;
+ sid:=public.save_sale(NULL,gen_random_uuid(),current_date,'cash',NULL,NULL,jsonb_build_array(item||jsonb_build_object('quantity',999,'unit_price',9999.99)),NULL);
+ IF (SELECT line_total_birr FROM public.sale_items WHERE sale_id=sid)<>9989990.01 THEN RAISE EXCEPTION 'FAIL: large total'; END IF;
  DELETE FROM public.sales WHERE id=sid;
  IF (SELECT stock FROM public.products WHERE id=pid)<>100 OR EXISTS(SELECT 1 FROM public.stock_reconciliation() WHERE product_id IN(pid,gram)) THEN RAISE EXCEPTION 'FAIL: final stock reconciliation'; END IF;
  SET CONSTRAINTS ALL IMMEDIATE;

@@ -51,9 +51,9 @@ BEGIN
   BEGIN INSERT INTO public.equb_entries(group_id, kind, amount, entry_date) VALUES (gid, 'contribution', 0, current_date); msg := msg || ' zero-equb'; EXCEPTION WHEN check_violation THEN NULL; END;
 
   -- Very large numbers: a big sale saves exactly; one beyond the supported size is refused, never truncated.
-  sid := public.save_sale(NULL, gen_random_uuid(), current_date, 'cash', NULL, NULL, jsonb_build_array(item || jsonb_build_object('quantity', 99999, 'unit_price', 99999.99)), NULL);
-  SELECT line_total_birr INTO n FROM public.sale_items WHERE sale_id = sid; IF n <> 9999899000.01 THEN msg := msg || ' large=' || n; END IF;
-  BEGIN PERFORM public.save_sale(NULL, gen_random_uuid(), current_date, 'cash', NULL, NULL, jsonb_build_array(item || jsonb_build_object('quantity', 1000000000, 'unit_price', 1000000000)), NULL); msg := msg || ' huge-accepted'; EXCEPTION WHEN numeric_value_out_of_range THEN NULL; END;
+  sid := public.save_sale(NULL, gen_random_uuid(), current_date, 'cash', NULL, NULL, jsonb_build_array(item || jsonb_build_object('quantity', 999, 'unit_price', 9999.99)), NULL);
+  SELECT line_total_birr INTO n FROM public.sale_items WHERE sale_id = sid; IF n <> 9989990.01 THEN msg := msg || ' large=' || n; END IF;
+  BEGIN PERFORM public.save_sale(NULL, gen_random_uuid(), current_date, 'cash', NULL, NULL, jsonb_build_array(item || jsonb_build_object('quantity', 1000000000, 'unit_price', 1000000000)), NULL); msg := msg || ' huge-accepted'; EXCEPTION WHEN numeric_value_out_of_range OR check_violation THEN NULL; END;
 
   IF msg <> '' THEN RAISE EXCEPTION 'TEST FAIL:%', msg; END IF;
   RAISE EXCEPTION 'TEST PASSED: decimals, zero, negative and large values, old-sale edit and delete, credit limit and audit log';

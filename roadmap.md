@@ -87,7 +87,7 @@
 - [x] Excel export of any customer ledger (selling prices, payments, running balance; no cost or profit)
 - [x] Automatic daily backup: provided by Lovable Cloud (daily, database only); manual download stays in Settings
 - [x] Receipt photo on bank and Telebirr customer payments (private, viewable from the ledger)
-- [ ] Offline sales with automatic sync — waits on the owner asking for it
+- [x] Offline sales with automatic sync
 - [x] Receipt photos included in the backup file, with photo restore from that file in Settings
 
 ## Current profit request
@@ -260,3 +260,12 @@
 - [x] Late entry mode for paper sales, marked in the audit log
 - [x] Early warning before credits run out
 - [x] Daily check: saved today against waiting, on the Dashboard only when they differ
+- [x] Bank and Telebirr sales without a chosen account also save from the waiting list and as late entries
+
+## Rollout plan (December 31)
+- [ ] 1 Finish the features — Stock page and Receipts wait on Murad's text
+- [ ] 2 Security and accuracy checks — accuracy, two-shop and quick security checks passed; deep security scan running, fix what it finds
+- [ ] 3 Trial with two or three trusted shop owners for two weeks — waits on Murad publishing and sharing the link
+- [x] 4 Installable on Android: icon, name and splash screen in place
+- [ ] 4b Installed and opened on a real Android phone — waits on Murad after publishing
+- [ ] 5 Google Play app — later, after the trial, when Murad asks
