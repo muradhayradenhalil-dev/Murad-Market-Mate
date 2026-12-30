@@ -10,10 +10,13 @@ BEGIN
   a := public.save_entry('sale', r1, d, made, true); b := public.save_entry('sale', r1, d, made, true);
   SELECT * INTO x FROM public.sales WHERE id = a;
   IF a <> b OR x.created_at <> made OR NOT x.late_entry OR x.synced_at IS NULL OR x.recorded_by <> c THEN msg := msg || ' sale'; END IF;
+  -- An employee sees no account list: a bank sale without an account must still save.
+  a := public.save_entry('sale', gen_random_uuid(), d || '{"payment_method":"telebirr","account_id":"","customer_id":"","new_customer":null}', made, true);
+  SELECT * INTO x FROM public.sales WHERE id = a; IF x.account_id IS NOT NULL OR x.payment_method <> 'telebirr' THEN msg := msg || ' no-account'; END IF;
   BEGIN PERFORM public.save_entry('expense', r3, '{"expense_date":"2026-12-28","category":"rent","amount":5,"method":"cash"}'); msg := msg || ' cashier-expense'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
   INSERT INTO public.expenses(expense_date, category, amount, method, synced_at) VALUES ('2026-12-28', 'rent', 1, 'cash', now()) RETURNING * INTO x; IF x.synced_at IS NOT NULL THEN msg := msg || ' forged'; END IF;
   SET CONSTRAINTS ALL IMMEDIATE;
-  SELECT count(*) INTO n FROM public.record_history WHERE record_type = 'sale' AND action = 'created' AND old_row->>'late_entry' = 'true'; IF n <> 1 THEN msg := msg || ' audit'; END IF;
+  SELECT count(*) INTO n FROM public.record_history WHERE record_type = 'sale' AND action = 'created' AND old_row->>'late_entry' = 'true'; IF n <> 2 THEN msg := msg || ' audit'; END IF;
   RAISE EXCEPTION 'RESULT: %', coalesce(nullif(msg, ''), 'TEST PASSED');
 END $$;

@@ -140,7 +140,7 @@ export function NewSaleDialog({
           throw new Error(t("customerRequired"));
         }
       }
-      const input: SaleInput = { ...(sale ? { sale_id: sale.id } : {}), request_id: requestId, sale_date: date, payment_method: method, customer_id: cid, note: note.trim() || null, items: valid, account_id: method === "telebirr" || method === "bank" ? accountId : null, ...(person ? { new_customer: person } : {}), ...(late || waiting?.input.late_entry ? { late_entry: true } : {}) };
+      const input: SaleInput = { ...(sale ? { sale_id: sale.id } : {}), request_id: requestId, sale_date: date, payment_method: method, customer_id: cid, note: note.trim() || null, items: valid, account_id: method === "telebirr" || method === "bank" ? accountId || null : null, ...(person ? { new_customer: person } : {}), ...(late || waiting?.input.late_entry ? { late_entry: true } : {}) };
       // A change to a saved sale is not kept on the phone: the saved sale is still there.
       if (sale) { await createSale(input); return "saved" as const; }
       const label = person?.name ?? customers.find((c) => c.id === cid)?.name;

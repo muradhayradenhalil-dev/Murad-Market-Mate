@@ -547,6 +547,13 @@
       "when": 1798664543420,
       "tag": "0077_entries_kept_on_the_phone",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1798665249753,
+      "tag": "0078_phone_entries_without_account",
+      "breakpoints": true
     }
   ]
 }
