@@ -3,7 +3,7 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 import { recurringReminders } from "@/lib/recurring-reminders";
 import { fetchAll } from "@/lib/pagination";
 import { creditDeadlineReminders } from "@/lib/customer-statements";
-import { creditAgePushAlerts, creditAgingReport, customerBalances, promisesToFollow, type DebtPaymentLike, type DebtSaleLike, type PaymentAllocationLike } from "@/lib/finance";
+import { creditAgePushAlerts, creditAgingReport, customerBalances, latestPromises, promiseStatus, promisesToFollow, type DebtPaymentLike, type DebtSaleLike, type PaymentAllocationLike } from "@/lib/finance";
 import { alertAudience, alertState, lowStockText } from "@/lib/alerts";
 import { emailAppOwner, pushReady, sendPush } from "@/lib/alerts.server";
 import type { Database } from "@/integrations/supabase/types";
@@ -46,7 +46,7 @@ export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
           const { data: shopCustomers, error: customerError } = await supabaseAdmin.from("customers").select("*").eq("user_id", owner).eq("archived", false);
           if (customerError) throw customerError;
           const activeCustomers = shopCustomers ?? [];
-          let installments: { name: string; amount: number; next: string; status: string }[] = [];
+          let installments: { id: string; name: string; amount: number; next: string; status: string }[] = [];
           let ageAlerts: ReturnType<typeof creditAgePushAlerts> = [];
           if (activeCustomers.length) {
             const ids = activeCustomers.map((c) => c.id);
@@ -60,23 +60,26 @@ export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
             if (planned.length) {
               installments = creditDeadlineReminders(planned, customerBalances(ids, creditSales, creditPayments, activeCustomers), today, creditPayments)
                 .filter((r) => r.kind === "installment")
-                .map((r) => ({ name: r.name, amount: r.amount, next: r.due, status: r.status }));
+                .map((r) => ({ id: r.id, name: r.name, amount: r.amount, next: r.due, status: r.status }));
             }
           }
-          // Promises to pay that fall due today and are not yet covered by payments.
-          const { data: duePromises, error: promiseError } = await supabaseAdmin.from("payment_promises").select("id, customer_id, amount, promised_on, made_on, customers(name)").eq("user_id", owner).eq("promised_on", today);
+          // Promises that fall due today; while an unpaid promise is still ahead, that customer is not announced.
+          const { data: duePromises, error: promiseError } = await supabaseAdmin.from("payment_promises").select("id, customer_id, amount, promised_on, made_on, created_at, customers(name)").eq("user_id", owner).gte("promised_on", today);
           if (promiseError) throw promiseError;
+          const paused = new Set<string>();
           let promised: { name: string; amount: number; next: string; status: string }[] = [];
           if (duePromises?.length) {
             const { data: promisePays, error: payError } = await supabaseAdmin.from("debt_payments").select("customer_id, amount, paid_on").in("customer_id", [...new Set(duePromises.map((p) => p.customer_id))]).gte("paid_on", duePromises.map((p) => p.made_on).sort()[0] ?? today);
             if (payError) throw payError;
-            promised = promisesToFollow(duePromises, promisePays ?? [], today).dueToday.map((r) => ({ name: `${r.promise.customers?.name ?? ""} (ቃል)`, amount: Number(r.promise.amount), next: today, status: "due" }));
+            const current = latestPromises(duePromises);
+            for (const p of current) if (promiseStatus(p, promisePays ?? [], today).status === "upcoming") paused.add(p.customer_id);
+            promised = promisesToFollow(current, promisePays ?? [], today).dueToday.map((r) => ({ name: `${r.promise.customers?.name ?? ""} (ቃል)`, amount: Number(r.promise.amount), next: today, status: "due" }));
           }
           const creditItems = [
             ...promised,
-            ...(credit ?? []).map((c) => ({ name: c.customer_name, amount: Number(c.balance), next: c.due_on, status: c.due_on < today ? "overdue" : "due" })),
-            ...installments,
-            ...ageAlerts.map((c) => ({ name: c.name, amount: c.balance, next: today, status: "credit25" })),
+            ...(credit ?? []).filter((c) => !paused.has(c.customer_id)).map((c) => ({ name: c.customer_name, amount: Number(c.balance), next: c.due_on, status: c.due_on < today ? "overdue" : "due" })),
+            ...installments.filter((c) => !paused.has(c.id)),
+            ...ageAlerts.filter((c) => !paused.has(c.id)).map((c) => ({ name: c.name, amount: c.balance, next: today, status: "credit25" })),
           ];
           const ownPayments = recurringReminders(rules.filter((r) => r.user_id === owner), today);
           // Rent and Equb reminders have no switch of their own; the switch covers customer credit only.

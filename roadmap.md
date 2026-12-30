@@ -223,3 +223,9 @@
 - [x] Audit log also covers expenses, stock, suppliers, accounts, Equb and loans
 - [ ] Real reset email and real employee sign-up — waits on Murad testing with a second email
 - [ ] Automatic invitation emails — needs an email domain the owner has
+
+## Credit page: collect debts faster (December 30)
+- [x] Three numbers, five filters, overdue first, days overdue, two buttons per customer
+- [x] Remind (WhatsApp or SMS), Remind all overdue, promised date pauses reminders
+- [x] Customer card with limit bar, history, payment and PDF; reason behind the reliability label
+- [x] Customer lists removed from the Dashboard; only counts that open the Credit page

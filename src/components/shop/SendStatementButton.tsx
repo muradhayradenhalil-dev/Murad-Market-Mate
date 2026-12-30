@@ -65,10 +65,10 @@ export function SendStatementButton({ customer, ledger }: { customer: Customer; 
   const profile = shop?.profile;
   const suggested = defaultChannel(ledger.balance, profile?.large_balance_threshold);
   const [open, setOpen] = useState(false);
-  const [channel, setChannel] = useState<Channel>(suggested);
+  const [channel, setChannel] = useState<Channel>("telegram");
   useEffect(() => {
-    if (open) setChannel(suggested);
-  }, [open, suggested]);
+    if (open) setChannel("telegram");
+  }, [open]);
 
   const shopName = messageShopName(profile);
   const vars = {
@@ -167,10 +167,10 @@ export function SendStatementButton({ customer, ledger }: { customer: Customer; 
     <>
       <Button
         type="button"
-        className="h-14 w-full gap-2 bg-ledger-ink text-xl font-bold text-ledger-paper hover:bg-ledger-ink/90 md:w-auto md:px-10"
+        className="h-14 w-full gap-2 bg-ledger-ink text-lg font-bold text-ledger-paper hover:bg-ledger-ink/90"
         onClick={() => setOpen(true)}
       >
-        <Send className="size-6" /> {t("sendStatement")}
+        <FileText className="size-6" /> {t("sendStatementPdf")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[92dvh] overflow-y-auto">

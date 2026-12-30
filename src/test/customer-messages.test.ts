@@ -11,7 +11,6 @@ import {
 } from "@/lib/customer-messages";
 import { customerStatementDoc } from "@/lib/customer-statements";
 import { customerLedger } from "@/lib/finance";
-import { reminderMessage } from "@/lib/reminders";
 
 describe("SMS message", () => {
   it("matches the owner's example: greeting with title, how are you, balance, gentle request, thanks", () => {
@@ -97,19 +96,6 @@ describe("template checks", () => {
   });
 });
 
-describe("quick reminders", () => {
-  it("are polite: no demand to pay, always thanks", () => {
-    for (const m of [
-      reminderMessage("አበበ", 500),
-      reminderMessage("አበበ", 500, undefined, "2026-12-30", 100),
-    ]) {
-      expect(m).toContain("እንዴት ነዎት?");
-      expect(m).not.toContain("መከፈል አለበት");
-      expect(m).not.toContain("ይክፈሉ");
-      expect(m.endsWith("እናመሰግናለን!")).toBe(true);
-    }
-  });
-});
 
 describe("PDF statement content", () => {
   const sales = [

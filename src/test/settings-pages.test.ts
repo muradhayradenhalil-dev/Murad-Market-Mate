@@ -36,12 +36,13 @@ describe("Settings pages", () => {
     expect(permissionLocked("manager", "record_credit")).toBe(false);
   });
   it("reminds each overdue customer with a phone once, largest balance first", () => {
-    const row = (id: string, balance: number, phone: string | null, overdue = true) => ({ customer: { id, phone, archived: false }, balance, overdue });
-    const rows = [row("a", 10, "+251911111111"), row("b", 90, "+251911111112"), row("c", 50, null), row("d", 70, "+251911111113", false)];
+    const row = (id: string, balance: number, phone: string | null, overdue = true, paused = false) => ({ customer: { id, phone, archived: false }, balance, overdue, paused });
+    const rows = [row("a", 10, "+251911111111"), row("b", 90, "+251911111112"), row("c", 50, null), row("d", 70, "+251911111113", false), row("e", 80, "+251911111114", true, true)];
     const q = reminderQueue(rows, ["b"]);
     expect(q.all.map((r) => r.customer.id)).toEqual(["b", "a"]);
     expect(q.left.map((r) => r.customer.id)).toEqual(["a"]);
     expect(q.noPhone.map((r) => r.customer.id)).toEqual(["c"]);
+    expect(q.paused.map((r) => r.customer.id)).toEqual(["e"]);
   });
   it("prints the owner's receipt header and footer", () => {
     const sale = { id: "s", created_at: "2026-12-19T19:00:00Z", sale_date: "2026-12-19", customer_id: null, payment_method: "cash", sale_items: [{ id: "i", created_at: "", item_name: "ሻማ", quantity: 1, unit_price: 30, unit_cost: 25 }] };

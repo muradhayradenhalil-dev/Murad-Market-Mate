@@ -919,7 +919,7 @@ export function customerLedger(
 
 export const RELIABILITY_TAGS = ["reliable", "regular", "slow"] as const;
 export type ReliabilityTag = (typeof RELIABILITY_TAGS)[number];
-export type Reliability = { tag: ReliabilityTag; auto: ReliabilityTag; manual: boolean; paid: number; onTimeShare: number | null; oldestOpenDays: number };
+export type Reliability = { tag: ReliabilityTag; auto: ReliabilityTag; manual: boolean; paid: number; onTimeShare: number | null; oldestOpenDays: number; /** Of the last three credits that were settled or are past 30 days: how many were settled within 30 days. */ recent: { onTime: number; total: number } };
 
 /**
  * Payment behaviour from history. Each payment settles the customer's oldest debt; money that
@@ -936,7 +936,7 @@ export function customerReliability(
   today: string,
   override?: string | null,
 ): Reliability {
-  const debts = customerDebtItems(customerId, sales, []).map((i) => ({ date: i.date, left: i.total }));
+  const debts = customerDebtItems(customerId, sales, []).map((i) => ({ sale: i.saleId, date: i.date, left: i.total, settled: "" }));
   const pays = payments
     .filter((p) => p.customer_id === customerId)
     .sort((a, z) => (a.paid_on + a.created_at + a.id).localeCompare(z.paid_on + z.created_at + z.id));
@@ -953,7 +953,10 @@ export function customerReliability(
       left = round2(left - part);
       paid += part;
       if (daysBetween(d.date, p.paid_on) <= 30) onTime += part;
-      if (d.left <= 0) k++;
+      if (d.left <= 0) {
+        d.settled = p.paid_on;
+        k++;
+      }
     }
   }
   const open = debts.filter((d) => d.left > 0)[0];
@@ -965,8 +968,27 @@ export function customerReliability(
       : oldestOpenDays < 30 && onTimeShare != null && onTimeShare >= 0.9
         ? "reliable"
         : "regular";
+  const credits = new Map<string, { date: string; settled: string | null }>();
+  for (const d of debts) {
+    const c = credits.get(d.sale) ?? { date: d.date, settled: "" };
+    c.settled = c.settled === null || d.left > 0 ? null : d.settled > c.settled ? d.settled : c.settled;
+    credits.set(d.sale, c);
+  }
+  const judged = [...credits.values()].filter((c) => c.settled !== null || daysBetween(c.date, today) > 30).slice(-3);
+  const recent = { onTime: judged.filter((c) => c.settled !== null && daysBetween(c.date, c.settled) <= 30).length, total: judged.length };
   const manual = override === "reliable" || override === "regular" || override === "slow";
-  return { tag: manual ? override : auto, auto, manual, paid: round2(paid), onTimeShare, oldestOpenDays };
+  return { tag: manual ? override : auto, auto, manual, paid: round2(paid), onTimeShare, oldestOpenDays, recent };
+}
+
+export type ReliabilityReason = { key: "why_manual" | "why_unpaid" | "why_none" | "why_streak" | "why_streak1" | "why_share"; n: number };
+
+/** The one fact that decided the label, for a single line under it. */
+export function reliabilityReason(r: Reliability): ReliabilityReason {
+  if (r.manual) return { key: "why_manual", n: 0 };
+  if (r.oldestOpenDays > 60 || (r.tag === "regular" && r.oldestOpenDays >= 30)) return { key: "why_unpaid", n: r.oldestOpenDays };
+  if (r.onTimeShare == null) return { key: "why_none", n: 0 };
+  if (r.tag === "reliable" && r.recent.total > 0 && r.recent.onTime === r.recent.total) return { key: r.recent.total === 1 ? "why_streak1" : "why_streak", n: r.recent.total };
+  return { key: "why_share", n: Math.round(r.onTimeShare * 100) };
 }
 
 /** Tags for a whole customer list, grouping the records once. */
@@ -1004,6 +1026,17 @@ export function promiseStatus(promise: PromiseLike_, payments: PaymentLike[], to
   const status: PromiseStatus =
     byDate >= need ? "kept" : today < promise.promised_on ? "upcoming" : today === promise.promised_on ? "dueToday" : byNow >= need ? "keptLate" : "missed";
   return { status, paid: round2(Math.min(num(promise.amount), status === "kept" ? byDate : byNow)) };
+}
+
+/** Each customer's most recent promise; an earlier one no longer counts once a new date was agreed. */
+export function latestPromises<T extends PromiseLike_ & { created_at?: string }>(promises: T[]): T[] {
+  const by = new Map<string, T>();
+  const key = (p: T) => `${p.made_on}|${p.created_at ?? ""}|${p.id}`;
+  for (const p of promises) {
+    const old = by.get(p.customer_id);
+    if (!old || key(p) > key(old)) by.set(p.customer_id, p);
+  }
+  return [...by.values()];
 }
 
 /** Promises that need the owner's attention: due today, and missed ones, oldest first. */

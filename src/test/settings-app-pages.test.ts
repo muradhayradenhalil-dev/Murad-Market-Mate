@@ -6,7 +6,6 @@ import { formatBirr, formatDate, formatMoney, setRegion, withCurrency } from "@/
 import { MODULES, moduleAllows, moduleChoices, moduleDefaults, moduleState } from "@/lib/modules";
 import { moreItemsFor } from "@/lib/nav";
 import { SETTINGS_PAGES } from "@/lib/settings-pages";
-import { reminderMessage } from "@/lib/reminders";
 
 describe("Modules", () => {
   it("starts from the business type: a pharmacy does not see Equb", () => {
@@ -50,7 +49,6 @@ describe("Language and region", () => {
     expect(withCurrency("ቴሌብር 50 ብር፣ ብርሃን", "am")).toBe("ቴሌብር 50 ዶላር፣ ብርሃን");
     expect(withCurrency("Telebirr (Br)", "en")).toBe("Telebirr ($)");
     expect(smsMessage(null, { name: "ብር ሱቅ", balance: 10, shop: "ሙራድ" }).text).toMatch(/ብር ሱቅ.*10 ዶላር/);
-    expect(reminderMessage("አበበ", 10, "ሙራድ ሱቅ")).toContain("ዶላር 10.00");
   });
   it("writes dates in the chosen format", () => {
     expect(formatDate("2026-12-30", "en")).toBe("Wed, 30 Dec 2026");

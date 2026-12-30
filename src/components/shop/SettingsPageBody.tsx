@@ -11,7 +11,7 @@ import { PageHeader } from "./AppShell";
 import { AuditEntry } from "./AuditEntry";
 import { AutomaticBackupSection } from "./AutomaticBackupSection";
 import { BackupSection } from "./BackupSection";
-import { BulkReminders } from "./BulkReminders";
+import { RemindAllOverdue } from "./RemindDialogs";
 import { CustomersTableSection } from "./CustomersTableSection";
 import { DemoDataCard } from "./DemoData";
 import { MessageTemplatesSection } from "./MessageTemplatesSection";
@@ -29,7 +29,7 @@ const CONTENT: Record<SettingsPage, () => ReactNode> = {
   shop: () => <ShopProfileSection />,
   payment: () => <PaymentSettings />,
   customers: () => <CustomersTableSection />,
-  messages: () => <><BulkReminders /><MessageTemplatesSection /></>,
+  messages: () => <><RemindAllOverdue className="w-full" /><MessageTemplatesSection /></>,
   staff: () => <><StaffSection /><LatestChanges /></>,
   plan: () => <PlanSection />,
   setup: () => <><SetupCard /><DemoDataCard /></>,

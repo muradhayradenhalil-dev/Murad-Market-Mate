@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ChevronDown, HandCoins, Plus, ReceiptText, ScanLine, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight, HandCoins, Plus, ReceiptText, ScanLine, type LucideIcon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ExpenseDialog } from "@/components/shop/ExpenseDialog";
@@ -12,21 +12,18 @@ import { PushAlertsButton } from "@/components/shop/PushAlertsButton";
 import { ReceivePaymentDialog } from "@/components/shop/ReceivePaymentDialog";
 import { RecurringPayments } from "@/components/shop/RecurringPayments";
 import { supabase } from "@/integrations/supabase/client";
-import { creditDeadlineReminders } from "@/lib/customer-statements";
-import { accountDayReport, creditAgeWarnings, creditAgingReport, customerBalances, overdueCredit, PAYMENT_METHODS, shopOverview, stockStatus, summarize } from "@/lib/finance";
+import { useCreditOverview } from "@/hooks/use-credit-overview";
+import { collectionTotals } from "@/lib/credit-collection";
+import { accountDayReport, PAYMENT_METHODS, shopOverview, stockStatus, summarize } from "@/lib/finance";
 import { useModules } from "@/hooks/use-modules";
 import { addDays, formatDate, formatMoney, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { canOpen } from "@/lib/roles";
 import {
   accountTxnsQuery,
-  allocationsQuery,
-  creditSalesQuery,
-  customersQuery,
   equbEntriesQuery,
   expensesRangeQuery,
   moneyAccountsQuery,
-  paymentsQuery,
   salesRangeQuery,
   stockOverviewQuery,
 } from "@/lib/shop-data";
@@ -64,10 +61,6 @@ function Dashboard() {
 
   const sales = useQuery(salesRangeQuery(from, day));
   const expenses = useQuery(expensesRangeQuery(from, day));
-  const customers = useQuery({ ...customersQuery(), enabled: seeCredit });
-  const creditSales = useQuery({ ...creditSalesQuery(), enabled: seeCredit });
-  const allPayments = useQuery({ ...paymentsQuery(), enabled: seeCredit });
-  const allocations = useQuery({ ...allocationsQuery(), enabled: seeCredit });
   const stockList = useQuery(stockOverviewQuery());
   const equbList = useQuery({ ...equbEntriesQuery(), enabled: seeMoney });
   const accounts = useQuery({ ...moneyAccountsQuery(), enabled: seeMoney });
@@ -88,16 +81,9 @@ function Dashboard() {
   const summary = useMemo(() => summarize(daySales, dayExpenses, []), [daySales, dayExpenses]);
   const overview = useMemo(() => shopOverview(stockList.data ?? [], equbList.data ?? []), [stockList.data, equbList.data]);
 
-  const creditLoading = seeCredit && (customers.isLoading || creditSales.isLoading || allPayments.isLoading || allocations.isLoading);
-  const credit = useMemo(() => {
-    // Partly loaded records would show wrong balances for a moment.
-    if (!seeCredit || creditLoading) return { overdue: overdueCredit({ customers: [] }), near: [], total: 0 };
-    const list = customers.data ?? [];
-    const report = creditAgingReport(list, creditSales.data ?? [], allPayments.data ?? [], day, allocations.data ?? []);
-    const balances = customerBalances(list.map((c) => c.id), creditSales.data ?? [], allPayments.data ?? [], list);
-    const pastDue = creditDeadlineReminders(list, balances, day, allPayments.data ?? []).filter((r) => r.status === "overdue").map((r) => r.id);
-    return { overdue: overdueCredit(report, pastDue), near: creditAgeWarnings(report), total: report.total };
-  }, [seeCredit, creditLoading, customers.data, creditSales.data, allPayments.data, allocations.data, day]);
+  // Counts only: the customers themselves are listed on the Credit page.
+  const { rows: creditRows, loading: creditLoading } = useCreditOverview(seeCredit);
+  const credit = useMemo(() => ({ ...collectionTotals(creditRows), near: creditRows.filter((r) => !r.overdue && (r.ageDays ?? 0) >= 25).length }), [creditRows]);
 
   const balances = useMemo(() => {
     const report = accountDayReport(accounts.data ?? [], txns.data ?? [], day);
@@ -117,7 +103,7 @@ function Dashboard() {
   const average = Math.round((chart.reduce((s, c) => s + c.revenue, 0) / 7) * 100) / 100;
 
   const stockProblems = overview.low + overview.out;
-  const attention = credit.overdue.count + credit.near.length + stockProblems;
+  const attention = credit.overdueCount + credit.near + stockProblems;
 
   const quick: { label: string; icon: LucideIcon; show: boolean; onClick?: () => void; to?: "/scan" }[] = [
     { label: t("newSale"), icon: Plus, show: true, onClick: () => setSaleOpen(true) },
@@ -186,22 +172,10 @@ function Dashboard() {
         </summary>
         <div className="space-y-4 px-5 pb-5">
           {attention === 0 && !creditLoading ? <p>{t("nothingNeedsAttention")}</p> : null}
-          {credit.overdue.count > 0 ? (
-            <AttentionGroup title={t("overdueCredit")} danger summary={<><span className="num">{credit.overdue.count}</span> {t("customersCount")} · <Money value={credit.overdue.total} className="font-bold" /></>} more={credit.overdue.count - LIST}>
-              {credit.overdue.customers.slice(0, LIST).map((c) => (
-                <CustomerLine key={c.id} id={c.id} name={c.name} days={`${c.days} ${t("daysOld")}`} balance={c.balance} />
-              ))}
-            </AttentionGroup>
-          ) : null}
-          {credit.near.length > 0 ? (
-            <AttentionGroup title={t("creditNear30")} summary={<><span className="num">{credit.near.length}</span> {t("customersCount")}</>} more={credit.near.length - LIST}>
-              {credit.near.slice(0, LIST).map((c) => (
-                <CustomerLine key={c.id} id={c.id} name={c.name} days={`${c.days} ${t("daysOld")}`} balance={c.balance} />
-              ))}
-            </AttentionGroup>
-          ) : null}
+          {credit.overdueCount > 0 ? <CreditLine filter="overdue" title={t("overdueCredit")} danger><span className="num">{credit.overdueCount}</span> {t("customersCount")} · <Money value={credit.overdue} className="font-bold" /></CreditLine> : null}
+          {credit.near > 0 ? <CreditLine filter="week" title={t("creditNear30")}><span className="num">{credit.near}</span> {t("customersCount")}</CreditLine> : null}
           {stockProblems > 0 ? (
-            <AttentionGroup title={t("lowStock")} danger={overview.out > 0} summary={<><span className="num">{overview.low}</span> {t("lowStock")} · <span className={cn("num", overview.out > 0 && "font-bold text-loss")}>{overview.out} {t("outOfStock")}</span></>} more={0}>
+            <AttentionGroup title={t("lowStock")} danger={overview.out > 0} summary={<><span className="num">{overview.low}</span> {t("lowStock")} · <span className={cn("num", overview.out > 0 && "font-bold text-loss")}>{overview.out} {t("outOfStock")}</span></>}>
               {(lowList.data ?? []).map((p) => (
                 <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 py-2">
                   <span className="truncate font-semibold">{p.name}</span>
@@ -284,7 +258,7 @@ function Dashboard() {
             {seeMoney ? <Row label={`${t("equb")} · ${t("equbPaid")}`} value={overview.equbPaid} /> : null}
             {seeMoney ? <Row label={`${t("equb")} · ${t("equbReceived")}`} value={overview.equbReceived} /> : null}
             {permissions.see_profit ? <Row label={t("stockValue")} value={overview.stockValue} /> : null}
-            {seeCredit ? <Row label={t("totalDebt")} value={credit.total} loading={creditLoading} tone="text-loss" /> : null}
+            {seeCredit ? <Row label={t("totalDebt")} value={credit.owed} loading={creditLoading} tone="text-loss" /> : null}
           </dl>
           <PushAlertsButton />
           <RecurringPayments />
@@ -308,28 +282,21 @@ function Row({ label, value, tone, loading }: { label: string; value: number; to
   );
 }
 
-function AttentionGroup({ title, summary, danger, more, children }: { title: string; summary: ReactNode; danger?: boolean; more: number; children: ReactNode }) {
-  const { t } = useI18n();
+function AttentionGroup({ title, summary, danger, children }: { title: string; summary: ReactNode; danger?: boolean; children: ReactNode }) {
   return (
     <section className={cn("rounded-2xl border bg-card p-4", danger && "border-destructive/50")}>
       <h3 className={cn("text-base font-bold", danger && "text-loss")}>{title}</h3>
       <p className="mt-0.5">{summary}</p>
       <ul className="mt-2 divide-y">{children}</ul>
-      {more > 0 ? <Link to="/credit" className="mt-2 inline-block font-semibold text-primary underline">{t("seeAll")} (+{more})</Link> : null}
     </section>
   );
 }
 
-function CustomerLine({ id, name, days, balance }: { id: string; name: string; days: string; balance: number }) {
+function CreditLine({ title, filter, danger, children }: { title: string; filter: "overdue" | "week"; danger?: boolean; children: ReactNode }) {
   return (
-    <li>
-      <Link to="/credit/$customerId" params={{ customerId: id }} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 py-2">
-        <span className="min-w-0">
-          <span className="block truncate font-semibold">{name}</span>
-          <span className="num block text-sm text-muted-foreground">{days}</span>
-        </span>
-        <Money value={balance} className="font-bold" />
-      </Link>
-    </li>
+    <Link to="/credit" search={{ filter }} className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border bg-card p-4", danger && "border-destructive/50")}>
+      <span><span className={cn("block text-base font-bold", danger && "text-loss")}>{title}</span><span className="mt-0.5 block">{children}</span></span>
+      <ChevronRight className="size-5" aria-hidden />
+    </Link>
   );
 }

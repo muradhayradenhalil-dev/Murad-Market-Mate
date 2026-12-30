@@ -2,11 +2,13 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, BellRing, Phone, Trash2 } from "lucide-react";
+import { ArrowLeft, HandCoins, Phone, PhoneOff, Trash2 } from "lucide-react";
+import { CustomerDialog } from "@/components/shop/CustomerDialog";
+import { LimitBar, OverdueChip, PromiseButton, PromiseChip, ReliabilityLine } from "@/components/shop/CreditStatus";
+import { RemindButton } from "@/components/shop/RemindDialogs";
+import { collectionRows, lastCreditView } from "@/lib/credit-collection";
 import { CustomerCashLoans } from "@/components/shop/CustomerCashLoans";
 import { InstallmentPlan } from "@/components/shop/InstallmentPlan";
-import { AgingBadge } from "@/components/shop/CreditAging";
-import { agingBucket } from "@/lib/finance";
 import { todayISO } from "@/lib/format";
 import { PaymentProofDialog } from "@/components/shop/PaymentProof";
 import { canHaveProof } from "@/lib/payment-proof";
@@ -14,10 +16,9 @@ import { CustomerProfit } from "@/components/shop/CustomerProfit";
 import { SendStatementButton } from "@/components/shop/SendStatementButton";
 import { CustomerPromises } from "@/components/shop/CustomerPromises";
 import { RecordHistory } from "@/components/shop/RecordHistory";
-import { ReliabilityBadge, ReliabilityPicker } from "@/components/shop/ReliabilityBadge";
-import { messageShopName, smsMessage } from "@/lib/customer-messages";
+import { ReliabilityPicker } from "@/components/shop/ReliabilityBadge";
+import { messageShopName } from "@/lib/customer-messages";
 import { LedgerExcelButton } from "@/components/shop/LedgerExcelButton";
-import { smsLink } from "@/lib/reminders";
 import { Button } from "@/components/ui/button";
 import { PaymentDialog } from "@/components/shop/PaymentDialog";
 import { CustomerLedger, LedgerHeader, type LedgerView } from "@/components/shop/CustomerLedger";
@@ -30,12 +31,11 @@ import {
   customerBalances,
   customerDebtItems,
   customerLedger,
-  customerReliability,
   itemsRevenue,
 } from "@/lib/finance";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { creditSalesQuery, customersQuery, paymentsQuery, deleteRow, allocationsQuery, shopProfileQuery } from "@/lib/shop-data";
+import { creditSalesQuery, customersQuery, paymentsQuery, deleteRow, allocationsQuery, promisesQuery, shopProfileQuery } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/credit_/$customerId")({
@@ -93,6 +93,8 @@ function CustomerPage() {
   const sales = useQuery(creditSalesQuery());
   const payments = useQuery(paymentsQuery());
   const allocations = useQuery(allocationsQuery());
+  const promises = useQuery(promisesQuery());
+  const [addPhone, setAddPhone] = useState(false);
   const shop = useQuery(shopProfileQuery());
   const [showHistory, setShowHistory] = useState(false);
   const [proofId, setProofId] = useState<string | null>(null);
@@ -112,13 +114,8 @@ function CustomerPage() {
   const limit = creditLimitCheck(b.balance, customer.credit_limit);
   const debtItems = customerDebtItems(customerId, mySales, myPays, customer, allocations.data ?? []);
   const paidState = new Map(debtItems.map((i) => [i.itemId, { status: i.status, paid: i.paid }]));
-  const reliability = customerReliability(customerId, mySales, myPays, todayISO(), customer.reliability_override);
-  const reminder = smsMessage(shop.data?.profile?.sms_template, { name: customer.name, title: customer.title, balance: b.balance, shop: messageShopName(shop.data?.profile) }).text;
-  const today = todayISO();
-  const oldest = debtItems
-    .filter((i) => i.remaining > 0)
-    .map((i) => (i.date > today ? today : i.date))
-    .sort()[0];
+  const status = collectionRows([customer], mySales, myPays, allocations.data ?? [], (promises.data ?? []).filter((p) => p.customer_id === customerId), todayISO())[0]!;
+  const reliability = status.reliability;
   const history = [
     ...mySales.map((s) => ({
       id: s.id,
@@ -140,6 +137,7 @@ function CustomerPage() {
     <div className="-mx-4 -my-5 overflow-visible bg-ledger-paper px-4 pb-36 pt-5 md:-my-8 md:pb-8 md:pt-8">
       <Link
         to="/credit"
+        search={lastCreditView.search}
         className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground"
       >
         <ArrowLeft className="size-4" /> {t("creditDebts")}
@@ -151,61 +149,33 @@ function CustomerPage() {
         paid={ledger.paid}
         balance={ledger.balance}
       />
-      <p className="mt-3">
-        <ReliabilityBadge tag={reliability.tag} className="text-sm" />
-      </p>
-      {b.balance > 0 && !customer.archived ? (
-        <div className="mt-3">
-          <SendStatementButton customer={customer} ledger={ledger} />
+      <section aria-label={t("manageAccount")} className="mt-3 space-y-3">
+        <LimitBar balance={b.balance} limit={customer.credit_limit} />
+        {status.overdue || status.promise ? (
+          <p className="flex flex-wrap items-center gap-2">
+            {status.overdue ? <OverdueChip days={status.overdueDays} /> : null}
+            {status.promise ? <PromiseChip promise={status.promise} /> : null}
+          </p>
+        ) : null}
+        <ReliabilityLine reliability={reliability} />
+        {customer.archived ? <p className="text-sm font-semibold">{t("archivedCustomer")}</p> : null}
+        {customer.credit_due_on ? <p className="text-sm">{t("duePrefix")}: {formatDate(customer.credit_due_on, lang)}</p> : null}
+        <div className="grid gap-2 md:grid-cols-2">
+          <Button className="h-14 text-lg font-bold" onClick={() => setPaying(true)}><HandCoins className="size-6" /> {t("receivePayment")}</Button>
+          {b.balance > 0 && !customer.archived ? <SendStatementButton customer={customer} ledger={ledger} /> : null}
         </div>
-      ) : null}
-      <div className="mb-3 mt-3 flex flex-wrap gap-2">
-        <CustomerStatementButton
-          customer={customer}
-          sales={mySales}
-          paid={b.paid}
-          balance={b.balance}
-        />
-        {permissions.export_data ? <LedgerExcelButton
-          shopName={messageShopName(shop.data?.profile)}
-          customerName={customer.name}
-          phone={customer.phone}
-          ledger={ledger}
-        /> : null}
-        <Button size="sm" onClick={() => setPaying(true)}>
-          {t("recordPayment")}
-        </Button>
-        {customer.phone ? (
-          <Button asChild variant="outline" size="sm">
-            <a href={`tel:${customer.phone.replace(/[^\d+]/g, "")}`}>
-              <Phone /> {t("callCustomer")}
-            </a>
-          </Button>
-        ) : null}
-        {customer.phone && b.balance > 0 && !customer.archived ? (
-          <Button asChild variant="outline" size="sm">
-            <a href={smsLink(customer.phone, reminder)}>
-              <BellRing /> {t("sendReminder")}
-            </a>
-          </Button>
-        ) : null}
-      </div>
-      <p className="mb-3 text-xs text-muted-foreground">
-        #{customer.id.slice(0, 8)}
-        {customer.archived ? ` · ${t("archivedCustomer")}` : ""}
-      </p>
-      {customer.credit_due_on && (
-        <p className="mb-3 text-sm">
-          {t("creditDueDate")}: {customer.credit_due_on}
-        </p>
-      )}
-      {b.balance > 0 && oldest ? (
-        <p className="mb-3">
-          <AgingBadge bucket={agingBucket(oldest, today)} />
-        </p>
-      ) : null}
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+          {customer.phone ? (
+            <Button asChild variant="outline" className="h-12 text-base"><a href={`tel:${customer.phone}`}><Phone /> {t("callCustomer")}</a></Button>
+          ) : (
+            <Button type="button" variant="outline" className="h-12 text-base" onClick={() => setAddPhone(true)}><PhoneOff /> {t("addPhone")}</Button>
+          )}
+          <RemindButton customer={customer} balance={b.balance} promise={status.promise} />
+          {b.balance > 0 && !customer.archived ? <PromiseButton customerId={customerId} balance={b.balance} /> : null}
+        </div>
+      </section>
+      <div className="mt-4" />
       <CustomerProfit customerId={customerId} />
-      <CustomerCashLoans customerId={customerId} name={customer.name} />
       <details
         className="rounded-lg border border-ledger-line bg-ledger-paper"
         onToggle={(e) => setManaging(e.currentTarget.open)}
@@ -216,10 +186,12 @@ function CustomerPage() {
         {managing ? (
           <div className="border-t border-ledger-line p-3">
             <div className="mb-3 flex flex-wrap gap-2">
+              <CustomerStatementButton customer={customer} sales={mySales} paid={b.paid} balance={b.balance} />
+              {permissions.export_data ? <LedgerExcelButton shopName={messageShopName(shop.data?.profile)} customerName={customer.name} phone={customer.phone} ledger={ledger} /> : null}
               <CustomerControls
                 customer={customer}
                 balance={b.balance}
-                onRemoved={() => navigate({ to: "/credit" })}
+                onRemoved={() => navigate({ to: "/credit", search: lastCreditView.search })}
               />
             </div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -253,6 +225,7 @@ function CustomerPage() {
 
             <ReliabilityPicker customerId={customerId} reliability={reliability} />
             <CustomerPromises customerId={customerId} payments={myPays} canAdd={!customer.archived} />
+            <CustomerCashLoans customerId={customerId} name={customer.name} />
             <InstallmentPlan customer={customer} balance={b.balance} payments={myPays} />
 
             <div className="mt-5">
@@ -360,6 +333,7 @@ function CustomerPage() {
         view={view}
         onView={(next) => setView({ to: ".", search: next, replace: true })}
       />
+      <CustomerDialog open={addPhone} onOpenChange={setAddPhone} customer={customer} />
       <PaymentProofDialog payment={proofPayment} onOpenChange={(o) => !o && setProofId(null)} />
       <PaymentDialog
         customer={paying ? customer : null}

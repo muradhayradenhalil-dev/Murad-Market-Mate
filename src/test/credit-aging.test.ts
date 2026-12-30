@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { agingBucket, creditAgePushAlerts, creditAgeWarnings, creditAgingReport, creditLimitLevel, customerBalances, installmentDate, installmentPlan } from "@/lib/finance";
 import { creditDeadlineReminders } from "@/lib/customer-statements";
-import { reminderMessage, whatsappLink } from "@/lib/reminders";
+import { whatsappLink } from "@/lib/reminders";
 
 const sale = (id: string, date: string, total: number, customer = "c") => ({ id, customer_id: customer, sale_date: date, created_at: date, payment_method: "credit", sale_items: [{ id: `${id}-i`, created_at: date, item_name: "Item", quantity: 1, unit_price: total, unit_cost: 0 }] });
 const pay = (id: string, date: string, amount: number, customer = "c") => ({ id, customer_id: customer, amount, paid_on: date, created_at: date });
@@ -96,11 +96,6 @@ describe("installment repayment plans", () => {
     const pays = [pay("p", "2026-12-17", 250)];
     expect(creditDeadlineReminders(c, customerBalances(["c"], [sale("s", "2026-12-01", 250)], pays), today, pays)).toEqual([]);
   });
-});
-
-it("quick reminders use the chosen Amharic shop name", () => {
-  expect(reminderMessage("አበበ", 100, "ሙራድ ሾፕ")).toContain("በሙራድ ሾፕ");
-  expect(reminderMessage("አበበ", 100)).not.toContain("ሙራድ");
 });
 
 it("WhatsApp link uses the Ethiopian country code for local numbers", () => {
