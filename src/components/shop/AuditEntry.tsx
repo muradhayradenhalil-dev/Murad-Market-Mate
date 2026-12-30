@@ -19,7 +19,7 @@ const FIELD: Record<string, DictKey> = {
 };
 
 const WORD: Record<string, DictKey> = {
-  in: "auditIn", out: "auditOut", adjust: "auditAdjust", delivery: "delivery", contribution: "equbContribution", payout: "equbPayout", payment: "payment",
+  in: "auditIn", out: "auditOut", adjust: "auditAdjust", delivery: "entryDelivery", contribution: "cash_equbContribution", payout: "cash_equbPayout", payment: "payment",
   cash: "cash", telebirr: "telebirr", bank: "bank", rent: "cat_rent", utilities: "cat_utilities", salaries: "cat_salaries", transport: "cat_transport", supplies: "cat_supplies", tax: "cat_tax", other: "cat_other",
 };
 
