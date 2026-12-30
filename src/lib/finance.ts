@@ -36,7 +36,7 @@ export function roundTo(n: number, places: number) {
   const rounded = Math.round(scaled) / factor;
   return n < 0 ? -rounded || 0 : rounded;
 }
-const round2 = (n: number) => roundTo(n, 2);
+export const round2 = (n: number) => roundTo(n, 2);
 /** Stock and weighed quantities keep three decimals (grams of a kilo). */
 export const roundQuantity = (n: number) => roundTo(n, 3);
 const round3 = roundQuantity;

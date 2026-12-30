@@ -11,6 +11,7 @@ import { PageHeader } from "./AppShell";
 import { AuditEntry } from "./AuditEntry";
 import { AutomaticBackupSection } from "./AutomaticBackupSection";
 import { BackupSection } from "./BackupSection";
+import { ExportSection } from "./ExportSection";
 import { RemindAllOverdue } from "./RemindDialogs";
 import { CustomersTableSection } from "./CustomersTableSection";
 import { DemoDataCard } from "./DemoData";
@@ -33,7 +34,7 @@ const CONTENT: Record<SettingsPage, () => ReactNode> = {
   staff: () => <><StaffSection /><LatestChanges /></>,
   plan: () => <PlanSection />,
   setup: () => <><SetupCard /><DemoDataCard /></>,
-  backup: () => <><BackupSection /><AutomaticBackupSection /></>,
+  backup: () => <><ExportSection /><BackupSection /><AutomaticBackupSection /></>,
   modules: () => <ModulesSection />,
   notifications: () => <NotificationsSection />,
   region: () => <RegionSection />,

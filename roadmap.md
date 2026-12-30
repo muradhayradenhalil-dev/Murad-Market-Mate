@@ -269,3 +269,6 @@
 - [x] 4 Installable on Android: icon, name and splash screen in place
 - [ ] 4b Installed and opened on a real Android phone — waits on Murad after publishing
 - [ ] 5 Google Play app — later, after the trial, when Murad asks
+
+## Export to Excel (December 31)
+- [x] Sales, expenses, stock and customer balances in one Excel file, by chosen dates, from Settings → Data and backup
