@@ -15,7 +15,7 @@ import { SendStatementButton } from "@/components/shop/SendStatementButton";
 import { CustomerPromises } from "@/components/shop/CustomerPromises";
 import { RecordHistory } from "@/components/shop/RecordHistory";
 import { ReliabilityBadge, ReliabilityPicker } from "@/components/shop/ReliabilityBadge";
-import { DEFAULT_SHOP_NAME, smsMessage } from "@/lib/customer-messages";
+import { messageShopName, smsMessage } from "@/lib/customer-messages";
 import { LedgerExcelButton } from "@/components/shop/LedgerExcelButton";
 import { smsLink } from "@/lib/reminders";
 import { Button } from "@/components/ui/button";
@@ -112,7 +112,7 @@ function CustomerPage() {
   const debtItems = customerDebtItems(customerId, mySales, myPays, customer, allocations.data ?? []);
   const paidState = new Map(debtItems.map((i) => [i.itemId, { status: i.status, paid: i.paid }]));
   const reliability = customerReliability(customerId, mySales, myPays, todayISO(), customer.reliability_override);
-  const reminder = smsMessage(shop.data?.profile?.sms_template, { name: customer.name, title: customer.title, balance: b.balance, shop: shop.data?.profile?.message_shop_name ?? null }).text;
+  const reminder = smsMessage(shop.data?.profile?.sms_template, { name: customer.name, title: customer.title, balance: b.balance, shop: messageShopName(shop.data?.profile) }).text;
   const today = todayISO();
   const oldest = debtItems
     .filter((i) => i.remaining > 0)
@@ -166,7 +166,7 @@ function CustomerPage() {
           balance={b.balance}
         />
         <LedgerExcelButton
-          shopName={shop.data?.profile?.message_shop_name?.trim() || DEFAULT_SHOP_NAME}
+          shopName={messageShopName(shop.data?.profile)}
           customerName={customer.name}
           phone={customer.phone}
           ledger={ledger}

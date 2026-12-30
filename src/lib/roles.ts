@@ -20,6 +20,7 @@ export type AppPath =
   | "/reorder"
   | "/products"
   | "/audit"
+  | "/setup"
   | "/more";
 
 export type RolePermissions = { see_profit: boolean; see_credit: boolean; edit_stock: boolean; delete_records: boolean };
@@ -42,6 +43,7 @@ const ACCESS: Record<ShopRole, AppPath[]> = {
     "/advisor",
     "/ventures",
     "/settings",
+    "/setup",
     "/audit",
     "/more",
   ],

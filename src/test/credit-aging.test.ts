@@ -99,8 +99,8 @@ describe("installment repayment plans", () => {
 });
 
 it("quick reminders use the chosen Amharic shop name", () => {
-  expect(reminderMessage("አበበ", 100)).toContain("በሙራድ ሾፕ");
-  expect(reminderMessage("አበበ", 100)).not.toContain("ሙራድ ሱቅ");
+  expect(reminderMessage("አበበ", 100, "ሙራድ ሾፕ")).toContain("በሙራድ ሾፕ");
+  expect(reminderMessage("አበበ", 100)).not.toContain("ሙራድ");
 });
 
 it("WhatsApp link uses the Ethiopian country code for local numbers", () => {

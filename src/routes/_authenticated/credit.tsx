@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { creditLimitCheck, customerBalances, customerDebtItems, itemsRevenue, reliabilityByCustomer, type CustomerBalance, type ReliabilityTag } from "@/lib/finance";
 import { formatDate } from "@/lib/format";
+import { messageShopName } from "@/lib/customer-messages";
 import { useI18n } from "@/lib/i18n";
 import {
   creditSalesQuery,
@@ -26,6 +27,7 @@ import {
   setCreditLimit,
   deleteRow,
   paymentsQuery,
+  shopProfileQuery,
   type Customer,
   type DebtPayment,
   type SaleWithItems, allocationsQuery, type PaymentAllocation } from "@/lib/shop-data";
@@ -180,6 +182,7 @@ function CustomerRow({
   onPay: () => void;
 }) {
   const { t, lang } = useI18n();
+  const shopAm = messageShopName(useQuery(shopProfileQuery()).data?.profile);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const owes = balance.balance > 0;
@@ -282,21 +285,21 @@ function CustomerRow({
             </Button>
             {owes && customer.phone && !customer.archived ? (
               <Button asChild variant="outline" size="sm">
-                <a href={whatsappLink(customer.phone, reminderMessage(customer.name, balance.balance, undefined, undefined, customer.credit_due_on))} target="_blank" rel="noreferrer">
+                <a href={whatsappLink(customer.phone, reminderMessage(customer.name, balance.balance, shopAm, customer.credit_due_on))} target="_blank" rel="noreferrer">
                   <MessageCircle /> {t("remindWhatsapp")}
                 </a>
               </Button>
             ) : null}
             {owes && customer.phone && !customer.archived ? (
               <Button asChild variant="outline" size="sm">
-                <a href={smsLink(customer.phone, reminderMessage(customer.name, balance.balance, undefined, undefined, customer.credit_due_on))}>
+                <a href={smsLink(customer.phone, reminderMessage(customer.name, balance.balance, shopAm, customer.credit_due_on))}>
                   <MessageSquare /> {t("remindSms")}
                 </a>
               </Button>
             ) : null}
             {owes && !customer.archived ? (
               <Button asChild variant="outline" size="sm">
-                <a href={telegramLink(reminderMessage(customer.name, balance.balance, undefined, undefined, customer.credit_due_on))} target="_blank" rel="noreferrer">
+                <a href={telegramLink(reminderMessage(customer.name, balance.balance, shopAm, customer.credit_due_on))} target="_blank" rel="noreferrer">
                   <Send /> {t("remindTelegram")}
                 </a>
               </Button>

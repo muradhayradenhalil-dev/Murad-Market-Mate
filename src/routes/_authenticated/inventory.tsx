@@ -97,11 +97,12 @@ function InventoryPage() {
   );
   const catName = (c: string) => c || t("uncategorized");
 
+  const storeName = useQuery(shopProfileQuery()).data?.profile?.store_name;
   const list = data;
   const value = overview.reduce((sum, p) => sum + Math.max(Number(p.stock), 0) * Number(p.unit_cost), 0);
   const lowCount = overview.filter((p) => stockStatus(p.stock, p.low_stock_alert) !== "ok").length;
   const printing = useMutation({ mutationFn: async (w: Window) => ({ products: await stockForPrint(search, cat, lowOnly), w }), onSuccess: ({ products, w }) => {
-    const printed = printBrowserReceipt({ title: t("inventory"), lang, storeName: t("shopName"), contact: [], lines: [today], rows: products.map((p) => ({ label: `${p.name} · ${p.stock} ${t(unitKey(p.unit))}`, value: formatMoney(Number(p.unit_price), lang) })), footer: "" }, w);
+    const printed = printBrowserReceipt({ title: t("inventory"), lang, storeName: storeName || t("myShop"), contact: [], lines: [today], rows: products.map((p) => ({ label: `${p.name} · ${p.stock} ${t(unitKey(p.unit))}`, value: formatMoney(Number(p.unit_price), lang) })), footer: "" }, w);
     if (!printed) toast.error(t("printBlocked"));
   }, onError: (e) => toast.error(explainError(e, t)) });
 

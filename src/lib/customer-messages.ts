@@ -1,7 +1,8 @@
 // Polite Amharic customer messages built from the owner's editable templates.
 export const SMS_LIMIT = 120;
 export const DEFAULT_THRESHOLD = 1000;
-export const DEFAULT_SHOP_NAME = "ሙራድ ሾፕ";
+/** "our shop": used until the owner enters a name in Amharic letters. */
+export const DEFAULT_SHOP_NAME = "ሱቃችን";
 export const PLACEHOLDERS = { name: "{ስም}", balance: "{ቀሪ}", shop: "{ሱቅ}" } as const;
 export const TITLES = { ato: "አቶ", weyzero: "ወይዘሮ" } as const;
 export type CustomerTitle = keyof typeof TITLES;
@@ -18,6 +19,11 @@ const SHORTER_SMS = [
 ];
 
 export const hasLatin = (s: string) => /[A-Za-z]/.test(s);
+
+/** The shop's name for Amharic messages and receipts: the message name, else the store name when it is in Amharic letters. */
+export function messageShopName(p?: { message_shop_name?: string | null; store_name?: string | null } | null) {
+  return [p?.message_shop_name, p?.store_name].map((n) => n?.trim() ?? "").find((n) => n && !hasLatin(n)) ?? DEFAULT_SHOP_NAME;
+}
 
 /** 15450 → "15,450"; cents are shown only when there are any. */
 export function messageAmount(balance: number) {

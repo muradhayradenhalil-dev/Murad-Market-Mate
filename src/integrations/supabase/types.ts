@@ -260,6 +260,28 @@ export type Database = {
           },
         ]
       }
+      demo_records: {
+        Row: {
+          created_at: string
+          record_id: string
+          table_name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          record_id: string
+          table_name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          record_id?: string
+          table_name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       equb_entries: {
         Row: {
           account_id: string | null
@@ -1228,6 +1250,7 @@ export type Database = {
           address: string | null
           backup_frequency: string
           business_type: string
+          business_type_chosen: boolean
           chat_template: string | null
           dashboard_hidden: string[]
           default_credit_limit: number
@@ -1238,6 +1261,7 @@ export type Database = {
           owner_id: string
           phone: string | null
           receipt_footer: string | null
+          setup_finished_at: string | null
           sms_template: string | null
           statement_payment_details: string | null
           store_name: string | null
@@ -1249,6 +1273,7 @@ export type Database = {
           address?: string | null
           backup_frequency?: string
           business_type?: string
+          business_type_chosen?: boolean
           chat_template?: string | null
           dashboard_hidden?: string[]
           default_credit_limit?: number
@@ -1259,6 +1284,7 @@ export type Database = {
           owner_id?: string
           phone?: string | null
           receipt_footer?: string | null
+          setup_finished_at?: string | null
           sms_template?: string | null
           statement_payment_details?: string | null
           store_name?: string | null
@@ -1269,6 +1295,7 @@ export type Database = {
           address?: string | null
           backup_frequency?: string
           business_type?: string
+          business_type_chosen?: boolean
           chat_template?: string | null
           dashboard_hidden?: string[]
           default_credit_limit?: number
@@ -1279,6 +1306,7 @@ export type Database = {
           owner_id?: string
           phone?: string | null
           receipt_footer?: string | null
+          setup_finished_at?: string | null
           sms_template?: string | null
           statement_payment_details?: string | null
           store_name?: string | null
@@ -1869,6 +1897,7 @@ export type Database = {
           due_on: string
         }[]
       }
+      demo_data_status: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1876,6 +1905,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      import_products: { Args: { p_rows: Json }; Returns: Json }
+      load_demo_data: { Args: { p_lang?: string }; Returns: undefined }
       process_recurring_payments: {
         Args: { p_kind?: string; p_owner?: string; p_today: string }
         Returns: number
@@ -1928,6 +1959,7 @@ export type Database = {
         }
         Returns: string
       }
+      remove_demo_data: { Args: Record<PropertyKey, never>; Returns: undefined }
       run_daily_automation: { Args: { p_today?: string }; Returns: undefined }
       run_my_recurring_payments: {
         Args: Record<PropertyKey, never>

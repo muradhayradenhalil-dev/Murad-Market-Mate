@@ -10,6 +10,8 @@ import { buildBackupZip, restorePhotosFromBackup } from "@/lib/shop-backup";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
 import { MessageTemplatesSection } from "@/components/shop/MessageTemplatesSection";
+import { DemoDataCard } from "@/components/shop/DemoData";
+import { SetupCard } from "@/components/shop/SetupCard";
 import { StoreProfileSection } from "@/components/shop/StoreProfileSection";
 import { StaffSection } from "@/components/shop/StaffSection";
 import { LanguageToggle } from "@/components/shop/LanguageToggle";
@@ -128,6 +130,8 @@ function SettingsPage() {
         </div>
       </section>
 
+      <SetupCard />
+      <DemoDataCard />
       <SettingsAutomation />
       <StoreProfileSection />
 

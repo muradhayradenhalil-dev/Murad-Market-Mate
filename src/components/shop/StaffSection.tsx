@@ -11,7 +11,8 @@ import { useI18n } from "@/lib/i18n";
 import { permissionLocked, STAFF_ROLES, type StaffRole } from "@/lib/roles";
 import { deleteRow, staffQuery } from "@/lib/shop-data";
 
-export function StaffSection() {
+/** `brief` is the guided-setup version: adding people only, without the permission switches. */
+export function StaffSection({ brief = false }: { brief?: boolean }) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const { data: staff = [] } = useQuery(staffQuery());
@@ -72,7 +73,7 @@ export function StaffSection() {
 
   return (
     <section className="rounded-2xl border bg-card p-4 shadow-soft">
-      <h2 className="text-lg font-bold">{t("staff")}</h2>
+      {brief ? null : <h2 className="text-lg font-bold">{t("staff")}</h2>}
       <p className="mt-1 text-sm text-muted-foreground">{t("staffHint")}</p>
       <form
         className="mt-3 grid gap-2 md:grid-cols-[1.3fr_1fr_1.3fr_auto]"
@@ -108,7 +109,7 @@ export function StaffSection() {
           ))
         )}
       </ul>
-      <RolePermissionSettings />
+      {brief ? null : <RolePermissionSettings />}
     </section>
   );
 }

@@ -30,7 +30,7 @@ describe("SMS message", () => {
 
   it("stays under 120 characters and Amharic only, whatever the name, shop or template", () => {
     const cases = [
-      smsMessage(null, { name: "አብዱልአዚዝ መሐመድ አህመድ ሁሴን ዑመር", title: "weyzero", balance: 70250.5 }),
+      smsMessage(null, { name: "አብዱልአዚዝ መሐመድ አህመድ ሁሴን ዑመር", title: "weyzero", balance: 70250.5, shop: "ሙራድ ሾፕ" }),
       smsMessage(null, { name: "Abebe Kebede", title: "ato", balance: 900, shop: "Murad Shop" }),
       smsMessage("Hello {ስም} pay {ቀሪ}", { name: "አበበ", balance: 50 }),
       smsMessage(`${DEFAULT_SMS_TEMPLATE} ${"በጣም ".repeat(30)}`, { name: "አበበ", balance: 50 }),
@@ -43,7 +43,7 @@ describe("SMS message", () => {
     expect(cases[0]?.shortened).toBe(true);
     expect(cases[0]?.text).toContain("70,250.50 ብር");
     expect(cases[1]?.text.startsWith("ሰላም፣")).toBe(true);
-    expect(cases[1]?.text).toContain("በሙራድ ሾፕ");
+    expect(cases[1]?.text).toContain("በሱቃችን");
   });
 
   it("uses the owner's own wording and placeholders", () => {
@@ -101,7 +101,7 @@ describe("quick reminders", () => {
   it("are polite: no demand to pay, always thanks", () => {
     for (const m of [
       reminderMessage("አበበ", 500),
-      reminderMessage("አበበ", 500, undefined, undefined, "2026-12-30", 100),
+      reminderMessage("አበበ", 500, undefined, "2026-12-30", 100),
     ]) {
       expect(m).toContain("እንዴት ነዎት?");
       expect(m).not.toContain("መከፈል አለበት");

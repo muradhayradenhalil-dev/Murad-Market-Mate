@@ -16,7 +16,8 @@ import { Money } from "./Money";
 
 type Row = ScannedLine & { key: number; productId: string | null; search: string; qty: string; cost: string };
 
-async function shrink(file: File) {
+/** A photo small enough to read quickly, as a JPEG data address. */
+export async function shrink(file: File) {
   const img = await createImageBitmap(file);
   const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
   const c = document.createElement("canvas");

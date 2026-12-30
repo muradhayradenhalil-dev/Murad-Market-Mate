@@ -1,3 +1,4 @@
+import { DEFAULT_SHOP_NAME } from "./customer-messages";
 import { customerStatement, isAmharicItemName } from "./customer-statements";
 import type { DebtSaleLike } from "./finance";
 import { formatMoney } from "./format";
@@ -7,6 +8,7 @@ import type { ReceiptDetails } from "./print-receipt";
 /** Only this explicit selling-price projection enters customer receipts or screenshots. */
 export function customerSaleReceipt(
   sale: DebtSaleLike & { payment_method: string; customers?: { name: string } | null },
+  shopName = DEFAULT_SHOP_NAME,
 ): ReceiptDetails {
   const statement = customerStatement([sale]);
   if (statement.items.some((i) => !isAmharicItemName(i.name)))
@@ -20,7 +22,7 @@ export function customerSaleReceipt(
   return {
     lang: "am",
     title: t("printReceipt"),
-    storeName: t("shopName"),
+    storeName: shopName,
     contact: [],
     lines: [
       `${t("date")}: ${sale.sale_date} · ${time}`,

@@ -16,6 +16,7 @@ import {
   SMS_LIMIT,
   chatMessage,
   hasLatin,
+  messageShopName,
   sampleVars,
   smsMessage,
   templateIssues,
@@ -53,7 +54,7 @@ export function MessageTemplatesSection() {
     if (dirty) return;
     setF({
       threshold: String(p?.large_balance_threshold ?? DEFAULT_THRESHOLD),
-      shop: p?.message_shop_name ?? DEFAULT_SHOP_NAME,
+      shop: p?.message_shop_name ?? messageShopName(p),
       sms: p?.sms_template ?? DEFAULT_SMS_TEMPLATE,
       chat: p?.chat_template ?? DEFAULT_CHAT_TEMPLATE,
       details: p?.statement_payment_details ?? "",
@@ -78,7 +79,7 @@ export function MessageTemplatesSection() {
     mutationFn: () =>
       saveShopProfile({
         large_balance_threshold: threshold,
-        message_shop_name: f.shop.trim() || null,
+        message_shop_name: f.shop.trim() && f.shop.trim() !== messageShopName({ store_name: p?.store_name ?? null }) ? f.shop.trim() : null,
         sms_template: f.sms.trim() && f.sms.trim() !== DEFAULT_SMS_TEMPLATE ? f.sms.trim() : null,
         chat_template:
           f.chat.trim() && f.chat.trim() !== DEFAULT_CHAT_TEMPLATE ? f.chat.trim() : null,

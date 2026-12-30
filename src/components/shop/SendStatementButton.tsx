@@ -15,11 +15,10 @@ import {
 } from "@/components/ui/dialog";
 import { TitlePicker } from "@/components/shop/CustomerDialog";
 import {
-  DEFAULT_SHOP_NAME,
+  messageShopName,
   SMS_LIMIT,
   chatMessage,
   defaultChannel,
-  hasLatin,
   messageName,
   smsMessage,
   type Channel,
@@ -70,10 +69,7 @@ export function SendStatementButton({ customer, ledger }: { customer: Customer; 
     if (open) setChannel(suggested);
   }, [open, suggested]);
 
-  const shopName =
-    profile?.message_shop_name?.trim() && !hasLatin(profile.message_shop_name)
-      ? profile.message_shop_name.trim()
-      : DEFAULT_SHOP_NAME;
+  const shopName = messageShopName(profile);
   const vars = {
     name: customer.name,
     title: customer.title,

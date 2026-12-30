@@ -6,6 +6,7 @@ import { ArrowDownLeft, ArrowUpRight, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
+import { AccountForm } from "@/components/shop/AccountForm";
 import { DateNav } from "@/components/shop/DateNav";
 import { methodBg, methodIcon } from "@/components/shop/MethodBadge";
 import { Money } from "@/components/shop/Money";
@@ -214,70 +215,13 @@ function AccountsPage() {
 
 function AccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { t } = useI18n();
-  const qc = useQueryClient();
-  const [name, setName] = useState("");
-  const [kind, setKind] = useState<AccountKind>("bank");
-  const [opening, setOpening] = useState("");
-  useEffect(() => {
-    if (open) {
-      setName("");
-      setKind("bank");
-      setOpening("");
-    }
-  }, [open]);
-  const save = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase
-        .from("money_accounts")
-        .insert({ name: name.trim(), kind, opening_balance: Number(opening) || 0 });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success(t("accountSaved"));
-      qc.invalidateQueries();
-      onOpenChange(false);
-    },
-    onError: (e) => toast.error(explainError(e, t)),
-  });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="font-display text-xl">{t("addAccount")}</DialogTitle>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (name.trim()) save.mutate(); }}>
-          <div className="space-y-1.5">
-            <Label htmlFor="a-name">{t("accountName")}</Label>
-            <Input id="a-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("accountNameHint")} required />
-          </div>
-          <div className="space-y-2">
-            <Label>{t("accountKind")}</Label>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {ACCOUNT_KINDS.map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={kind === k}
-                  onClick={() => setKind(k)}
-                  className={cn(
-                    "rounded-lg border px-2 py-2.5 text-sm font-semibold",
-                    kind === k ? cn(methodBg[k], "border-transparent text-on-method") : "bg-card hover:bg-muted",
-                  )}
-                >
-                  {t(kindKey(k))}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="a-open">{t("openingBalance")}</Label>
-            <Input id="a-open" type="number" inputMode="decimal" step="any" value={opening} onChange={(e) => setOpening(e.target.value)} className="num" />
-          </div>
-          <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
-            <Button type="submit" variant="hero" disabled={save.isPending}>{save.isPending ? t("loading") : t("save")}</Button>
-          </DialogFooter>
-        </form>
+        <AccountForm onSaved={() => onOpenChange(false)} onCancel={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );

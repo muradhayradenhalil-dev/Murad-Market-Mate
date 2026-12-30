@@ -12,11 +12,11 @@ export function BusinessTypeSection() {
   const { data } = useQuery(shopProfileQuery());
   const current = (data?.profile?.business_type ?? "retail") as BusinessType;
   const save = useMutation({
-    mutationFn: (business_type: BusinessType) => saveShopProfile({ business_type }),
+    mutationFn: (business_type: BusinessType) => saveShopProfile({ business_type, business_type_chosen: true }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["shop_profile"] }); toast.success(t("saved")); },
     onError: (e) => toast.error(explainError(e, t)),
   });
-  const label = { retail: t("bizRetail"), cafe: t("bizCafe"), restaurant: t("bizRestaurant") };
+  const label = { retail: t("bizRetail"), pharmacy: t("bizPharmacy"), cafe: t("bizCafe"), restaurant: t("bizRestaurant") };
   return (
     <section className="rounded-2xl border bg-card p-4 shadow-soft">
       <p className="font-semibold">{t("businessType")}</p>

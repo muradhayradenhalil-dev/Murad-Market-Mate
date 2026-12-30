@@ -1,13 +1,14 @@
 import { explainError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ImageUp, Save } from "lucide-react";
+import { Save } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n";
-import { saveShopProfile, shopProfileQuery, uploadShopLogo } from "@/lib/shop-data";
+import { LogoUpload } from "./LogoUpload";
+import { saveShopProfile, shopProfileQuery } from "@/lib/shop-data";
 
 export function StoreProfileSection() {
   const { t } = useI18n();
@@ -27,11 +28,6 @@ export function StoreProfileSection() {
     onSuccess: () => done(t("equbSaved")),
     onError: (e) => toast.error(explainError(e, t)),
   });
-  const logo = useMutation({
-    mutationFn: uploadShopLogo,
-    onSuccess: () => done(t("logoSaved")),
-    onError: (e) => toast.error(explainError(e, t)),
-  });
   const field = (k: keyof typeof f, label: string) => (
     <div className="space-y-1.5">
       <Label htmlFor={`sp-${k}`}>{label}</Label>
@@ -42,28 +38,7 @@ export function StoreProfileSection() {
     <section className="rounded-2xl border bg-card p-4 shadow-soft">
       <p className="font-semibold">{t("storeDetails")}</p>
       <p className="mt-1 text-sm text-muted-foreground">{t("storeDetailsHint")}</p>
-      <div className="mt-4 flex items-center gap-4">
-        {data?.logoUrl ? (
-          <img src={data.logoUrl} alt={t("storeName")} className="size-20 shrink-0 rounded-xl border object-cover" />
-        ) : (
-          <div className="flex size-20 shrink-0 items-center justify-center rounded-xl surface-hero font-display text-3xl font-bold">ሙ</div>
-        )}
-        <Button asChild variant="outline" disabled={logo.isPending}>
-          <label className="cursor-pointer">
-            <ImageUp /> {logo.isPending ? t("loading") : t("uploadLogo")}
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) logo.mutate(file);
-                e.target.value = "";
-              }}
-            />
-          </label>
-        </Button>
-      </div>
+      <div className="mt-4"><LogoUpload /></div>
       <form className="mt-4 grid gap-3 md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         {field("store_name", t("storeName"))}
         {field("phone", t("phone"))}

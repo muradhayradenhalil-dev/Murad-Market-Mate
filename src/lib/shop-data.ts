@@ -1,5 +1,7 @@
 import type { ProductDay, ProductTotals } from "./finance";
+import type { ImportRow } from "./product-import";
 import { saveSale } from "./sale-save";
+import { setupProgress } from "./shop-setup";
 import { fetchAll, STOCK_PAGE_SIZE, stockPageRange } from "./pagination";
 export { fetchAll, STOCK_PAGE_SIZE } from "./pagination";
 import { queryOptions } from "@tanstack/react-query";
@@ -527,3 +529,54 @@ export const productDailyQuery = (productId: string, from: string, to: string) =
   queryKey: ["sales", "product_daily", productId, from, to],
   queryFn: () => fetchAll<ProductDay & { quantity: number; cost: number }>((a, b) => supabase.rpc("product_daily_sales", { p_product: productId, p_from: from, p_to: to }).order("sale_date").range(a, b)),
 });
+
+/** The letter shown where a shop has no logo yet. */
+export function shopInitial(p?: Pick<ShopProfile, "message_shop_name" | "store_name"> | null) {
+  return [...(p?.message_shop_name || p?.store_name || "ሱቅ").trim()][0]?.toUpperCase() ?? "ሱ";
+}
+
+/** How far the guided setup is; counts only, so it stays quick in a large shop. */
+export const setupProgressQuery = () => queryOptions({
+  queryKey: ["setup_progress"],
+  queryFn: async () => {
+    const head = { count: "exact", head: true } as const;
+    const [profile, accounts, products, samples, staff] = await Promise.all([
+      supabase.from("shop_profile").select("business_type_chosen, store_name").maybeSingle(),
+      supabase.from("money_accounts").select("id", head),
+      supabase.from("products").select("id", head),
+      supabase.from("demo_records").select("record_id", head).eq("table_name", "products"),
+      supabase.from("shop_members").select("id", head),
+    ]);
+    const error = [profile, accounts, products, samples, staff].find((r) => r.error)?.error;
+    if (error) throw error;
+    return setupProgress({ profile: profile.data, accounts: accounts.count ?? 0, products: products.count ?? 0, sampleProducts: samples.count ?? 0, staff: staff.count ?? 0 });
+  },
+});
+
+export type DemoStatus = { loaded: boolean; can_load: boolean; own_records: number };
+export const demoStatusQuery = () => queryOptions({
+  queryKey: ["demo_status"],
+  staleTime: 60_000,
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc("demo_data_status");
+    if (error) throw error;
+    return data as DemoStatus;
+  },
+});
+export async function loadDemoData(lang: string) {
+  const { error } = await supabase.rpc("load_demo_data", { p_lang: lang });
+  if (error) throw error;
+}
+export async function removeDemoData() {
+  const { error } = await supabase.rpc("remove_demo_data");
+  if (error) throw error;
+}
+
+/** Saves checked products with their starting stock in one step: all of them or none. Names already in stock are skipped. */
+export async function importProducts(rows: ImportRow[]) {
+  const { data, error } = await supabase.rpc("import_products", {
+    p_rows: rows.map((r) => ({ name: r.name.trim(), unit: r.unit, unit_price: Number(r.price), unit_cost: Number(r.cost), quantity: Number(r.quantity), barcode: r.barcode.trim() })),
+  });
+  if (error) throw error;
+  return data as { added: number; skipped: string[] };
+}

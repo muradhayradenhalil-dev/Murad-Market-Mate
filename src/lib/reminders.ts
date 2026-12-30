@@ -1,9 +1,10 @@
+import { DEFAULT_SHOP_NAME } from "./customer-messages";
+
 /** Polite Amharic customer payment reminder with the amount to pay and, when known, its due date. */
 export function reminderMessage(
   name: string,
   balance: number,
-  _shopEn = "Murad Shop",
-  shopAm = "ሙራድ ሾፕ",
+  shopAm = DEFAULT_SHOP_NAME,
   due?: string | null,
   installment?: number,
 ) {

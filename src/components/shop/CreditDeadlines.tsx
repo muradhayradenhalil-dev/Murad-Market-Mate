@@ -2,17 +2,20 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { MessageCircle, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { messageShopName } from "@/lib/customer-messages";
 import { creditDeadlineReminders } from "@/lib/customer-statements";
 import { customerBalances } from "@/lib/finance";
 import { todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { reminderMessage, smsLink, whatsappLink } from "@/lib/reminders";
-import { creditSalesQuery, customersQuery, paymentsQuery } from "@/lib/shop-data";
+import { creditSalesQuery, customersQuery, paymentsQuery, shopProfileQuery } from "@/lib/shop-data";
 import { Money } from "./Money";
 
 /** Deadlines and installments due soon or overdue, each with one-tap WhatsApp/SMS reminders. */
 export function CreditDeadlines() {
   const { t } = useI18n();
+  const { data: shop } = useQuery(shopProfileQuery());
+  const shopAm = messageShopName(shop?.profile);
   const { data: customers = [] } = useQuery(customersQuery());
   const { data: sales = [] } = useQuery(creditSalesQuery());
   const { data: payments = [] } = useQuery(paymentsQuery());
@@ -26,8 +29,8 @@ export function CreditDeadlines() {
         {reminders.map((r) => {
           const phone = customers.find((c) => c.id === r.id)?.phone;
           const text = r.kind === "installment"
-            ? reminderMessage(r.name, balances[r.id]?.balance ?? r.amount, undefined, undefined, r.due, r.amount)
-            : reminderMessage(r.name, r.amount, undefined, undefined, r.due);
+            ? reminderMessage(r.name, balances[r.id]?.balance ?? r.amount, shopAm, r.due, r.amount)
+            : reminderMessage(r.name, r.amount, shopAm, r.due);
           return (
             <li key={r.id} className="py-2 text-sm">
               <div className="flex flex-wrap justify-between gap-2">

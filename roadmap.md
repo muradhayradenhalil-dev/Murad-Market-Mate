@@ -170,3 +170,9 @@
 - [x] Product page: periods, figures, speed of sale, chart against the previous period, loss sign
 - [x] Products ranking with four filters
 - [x] Cost and profit for the owner and permitted managers only; saved sale cost used
+
+## First-time setup for new shops
+- [x] Five skippable steps that open for a new owner and reopen from Settings
+- [x] Product import from a pasted list, Excel/CSV, receipt photo or barcodes
+- [x] Sample data added and removed with one button
+- [x] Each shop's own name in the header, messages and receipts

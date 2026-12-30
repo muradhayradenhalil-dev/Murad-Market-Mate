@@ -1,5 +1,6 @@
 import { explainError } from "@/lib/errors";
 import { getRouteApi } from "@tanstack/react-router";
+import { messageShopName } from "@/lib/customer-messages";
 import { customerSaleReceipt } from "@/lib/customer-sale-output";
 import { canViewOwnerSales } from "@/lib/roles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -31,7 +32,7 @@ export function SaleCard({ sale, allowDelete }: { sale: SaleWithItems; allowDele
   const { data: shop } = useQuery(shopProfileQuery());
   const printReceipt = () => {
     try {
-      const printed = printBrowserReceipt({ ...customerSaleReceipt(sale), logoUrl: shop?.logoUrl });
+      const printed = printBrowserReceipt({ ...customerSaleReceipt(sale, messageShopName(shop?.profile)), logoUrl: shop?.logoUrl });
       if (!printed) toast.error(t("printBlocked"));
     } catch {
       toast.error(t("customerNameNeeded"));

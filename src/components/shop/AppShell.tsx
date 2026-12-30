@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { shopProfileQuery } from "@/lib/shop-data";
+import { shopInitial, shopProfileQuery } from "@/lib/shop-data";
 import { LogOut, Settings, Share2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import type { RolePermissions, ShopRole } from "@/lib/roles";
 import { toast } from "sonner";
 import { useOnline } from "@/hooks/use-online";
+import { DemoBanner } from "./DemoData";
 import { LanguageToggle } from "./LanguageToggle";
 import { PendingSales } from "./PendingSales";
 import { VoiceAssistant } from "./VoiceAssistant";
@@ -19,7 +20,10 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
   const { t } = useI18n();
   const online = useOnline();
   const nav = bottomTabsFor(role, permissions);
-  const current = activeTab(useLocation({ select: (l) => l.pathname }));
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const current = activeTab(pathname);
+  // The guided setup has its own Back and Continue, so the page tabs and the microphone stay out of the way.
+  const inSetup = pathname === "/setup";
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { data: shop } = useQuery(shopProfileQuery());
@@ -55,16 +59,16 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
               <img src={logoUrl} alt="" className="size-12 shrink-0 rounded-2xl border object-cover shadow-sm md:size-14" />
             ) : (
               <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl surface-hero font-display text-2xl font-bold md:size-14">
-                ሙ
+                {shop ? shopInitial(profile) : ""}
               </span>
             )}
             <span className="min-w-0 leading-tight">
-              <span className="block truncate font-display text-lg font-bold md:text-xl">{profile?.store_name || t("shopName")}</span>
+              <span className="block truncate font-display text-lg font-bold md:text-xl">{shop ? profile?.store_name || t("myShop") : "\u00a0"}</span>
               <span className="hidden text-xs text-muted-foreground sm:block">{t("tagline")}</span>
             </span>
           </Link>
           <nav className="ml-6 hidden min-w-0 flex-1 items-center gap-1 md:flex">
-            {nav.map((n) => (
+            {!inSetup && nav.map((n) => (
               <Link
                 key={n.to}
                 to={n.to}
@@ -80,7 +84,7 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
             <Button variant="ghost" size="icon" onClick={share} aria-label={t("shareApp")} title={t("shareApp")}>
               <Share2 />
             </Button>
-            {role === "owner" ? (
+            {inSetup ? null : role === "owner" ? (
               <Button asChild variant="ghost" size="icon" className="hidden md:inline-flex" aria-label={t("settings")} title={t("settings")}>
                 <Link to="/settings">
                   <Settings />
@@ -98,10 +102,10 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
       </header>
 
       {!online && <p role="status" className="bg-credit/30 px-4 py-2 text-center text-sm font-semibold print:hidden">{t("offlineNotice")}</p>}
-      <main className="mx-auto max-w-6xl px-4 py-5 md:py-8"><PendingSales />{children}</main>
-      <VoiceAssistant />
+      <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{inSetup ? null : <DemoBanner role={role} />}<PendingSales />{children}</main>
+      {inSetup ? null : <VoiceAssistant />}
 
-      <nav aria-label={t("more")} className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] print:hidden md:hidden">
+      <nav aria-label={t("more")} hidden={inSetup} className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] print:hidden md:hidden">
         <div className="mx-auto flex max-w-lg">
           {nav.map((n) => {
             const on = current === n.to;
