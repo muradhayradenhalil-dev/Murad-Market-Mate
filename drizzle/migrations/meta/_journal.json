@@ -393,6 +393,13 @@
       "when": 1798436870000,
       "tag": "0055_reject_negative_raw_sale_values",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798617042360,
+      "tag": "0056_explicit_sale_accuracy_definitions",
+      "breakpoints": true
     }
   ]
 }

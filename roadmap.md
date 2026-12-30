@@ -161,7 +161,7 @@
 - [x] 16 Reports: 7/30/12-month buttons with previous period and % change
 
 ## Accuracy and atomic sale review
-- [ ] Test shared save, credit totals, rounding and old-sale edit/delete; fix confirmed defects
+- [x] Test shared save, credit totals, rounding and old-sale edit/delete; fixed confirmed defects
 - [x] Keep existing debt corrections visible (owner confirmed)
 - [x] Historical weight discrepancies remain flagged, unchanged (owner confirmed)
-- [ ] Independent review and final checks
+- [x] Independent review: complete function definitions added; app and database regression checks passed
