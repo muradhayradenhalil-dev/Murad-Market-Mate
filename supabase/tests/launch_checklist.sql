@@ -47,8 +47,7 @@ BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
   INSERT INTO public.push_devices(token) VALUES ('t-' || c);
-  FOREACH q IN ARRAY ARRAY['expenses','money_accounts','account_transactions','owner_sales_lines','day_closings','supplier_entries','suppliers','stock_movements','profit_box_entries','ventures','equb_groups','equb_entries','fixed_expenses','recurring_rules','payment_sms','plan_settings','shop_backups','shop_role_permissions'] LOOP
-    IF q = 'shop_role_permissions' THEN CONTINUE; END IF;
+  FOREACH q IN ARRAY ARRAY['expenses','money_accounts','account_transactions','owner_sales_lines','day_closings','supplier_entries','suppliers','stock_movements','profit_box_entries','ventures','equb_groups','equb_entries','fixed_expenses','recurring_rules','payment_sms','plan_settings','shop_backups'] LOOP
     EXECUTE format('SELECT count(*) FROM public.%I', q) INTO n; IF n <> 0 THEN msg := msg || ' employee-reads:' || q; END IF;
   END LOOP;
   BEGIN SELECT count(*) INTO n FROM public.product_profit_totals('2026-01-01', '2026-12-31'); IF n <> 0 THEN msg := msg || ' employee-profit'; END IF; EXCEPTION WHEN OTHERS THEN NULL; END;

@@ -1,3 +1,4 @@
+import { canSetLimits } from "@/lib/roles";
 import { describe, expect, it } from "vitest";
 import { bottomTabsFor } from "@/lib/nav";
 import { canOpen, canSeeCosts, canUseMoney, homeFor, permissionLocked } from "@/lib/roles";
@@ -57,4 +58,8 @@ describe("employee (cashier) limits match the database", () => {
 it("only the owner opens the audit log", () => {
   expect(canOpen("owner", "/audit")).toBe(true);
   for (const role of ["manager", "cashier", "stock", "viewer"] as const) expect(canOpen(role, "/audit")).toBe(false);
+});
+
+it("lets only the owner and managers change credit limits and balances", () => {
+  expect((["owner", "manager", "cashier", "stock", "viewer"] as const).filter(canSetLimits)).toEqual(["owner", "manager"]);
 });

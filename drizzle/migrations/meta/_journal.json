@@ -491,6 +491,20 @@
       "when": 1798661442548,
       "tag": "0069_launch_security_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1798661697045,
+      "tag": "0070_audit_log_no_double_entries",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798661788413,
+      "tag": "0071_protect_limits_and_costs",
+      "breakpoints": true
     }
   ]
 }

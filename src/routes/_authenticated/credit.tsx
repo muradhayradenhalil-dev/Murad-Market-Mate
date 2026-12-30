@@ -1,3 +1,4 @@
+import { canSetLimits } from "@/lib/roles";
 import { explainError } from "@/lib/errors";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -182,7 +183,7 @@ function CustomerRow({
   onPay: () => void;
 }) {
   const { t, lang } = useI18n();
-  const { permissions } = Route.useRouteContext();
+  const { role, permissions } = Route.useRouteContext();
   const shopAm = messageShopName(useQuery(shopProfileQuery()).data?.profile);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -281,9 +282,9 @@ function CustomerRow({
             <Button variant="default" size="sm" onClick={onPay}>
               <HandCoins /> {t("recordPayment")}
             </Button>
-            <Button variant="outline" size="sm" onClick={editLimit}>
+            {canSetLimits(role) ? <Button variant="outline" size="sm" onClick={editLimit}>
               <CreditCard /> {t("setLimit")}
-            </Button>
+            </Button> : null}
             {owes && customer.phone && !customer.archived ? (
               <Button asChild variant="outline" size="sm">
                 <a href={whatsappLink(customer.phone, reminderMessage(customer.name, balance.balance, shopAm, customer.credit_due_on))} target="_blank" rel="noreferrer">

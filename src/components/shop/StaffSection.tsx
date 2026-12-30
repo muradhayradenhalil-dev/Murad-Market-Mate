@@ -107,8 +107,8 @@ export function StaffSection({ brief = false }: { brief?: boolean }) {
                 </p>
               </div>
               <RolePick value={m.role} onChange={(r) => change.mutate({ id: m.id, role: r })} label={t("role")} />
-              <Button size="icon" variant="ghost" aria-label={`${t("staffRemove")}: ${m.display_name || m.email}`} onClick={() => window.confirm(t("staffRemoveConfirm").replace("{name}", m.display_name || m.email)) && del.mutate(m.id)}>
-                <Trash2 />
+              <Button size="sm" variant="outline" className="justify-self-start text-destructive" aria-label={`${t("staffRemove")}: ${m.display_name || m.email}`} onClick={() => window.confirm(t("staffRemoveConfirm").replace("{name}", m.display_name || m.email)) && del.mutate(m.id)}>
+                <Trash2 /> {t("staffRemove")}
               </Button>
               {m.member_id ? null : <StaffInvite email={m.email} shop={shop?.profile?.store_name || t("myShop")} />}
             </li>

@@ -105,6 +105,11 @@ export function canUseMoney(role: ShopRole) {
   return role === "owner" || role === "manager" || role === "viewer";
 }
 
+/** Credit limits and balance corrections decide how much a customer owes or may owe, so only the owner and managers change them. */
+export function canSetLimits(role: ShopRole) {
+  return role === "owner" || role === "manager";
+}
+
 /** Permission switches that never apply to a role, whatever is stored: profit is for the owner and managers only, employees stay on Sales and Credit, viewers stay read-only. */
 export function permissionLocked(role: StaffRole, key: keyof RolePermissions) {
   if (key === "see_profit") return role !== "manager";

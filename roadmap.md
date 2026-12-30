@@ -213,3 +213,13 @@
 - [x] Accounts entered once and printed on statements; TIN and receipt text optional with a receipt preview; multi-line address
 - [x] Plain threshold hint; SMS parts and one-part warning; Reset to default
 - [x] Business type Other; categories in one language; language switch only in the header
+
+## Launch checklist: security (December 30)
+- [x] Every table separated by shop; checked with the two real shop accounts
+- [x] Employees blocked in the database from balances, expenses, reports and profit; cannot change credit limits or balances
+- [x] No secret keys in the code
+- [x] Strong passwords, leaked ones refused, reset by email; email invitation; remove access at once, alerts included
+- [x] Limits on every form; question before a payment above the balance
+- [x] Audit log also covers expenses, stock, suppliers, accounts, Equb and loans
+- [ ] Real reset email and real employee sign-up — waits on Murad testing with a second email
+- [ ] Automatic invitation emails — needs an email domain the owner has

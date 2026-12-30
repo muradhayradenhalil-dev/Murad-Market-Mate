@@ -1,3 +1,5 @@
+import { getRouteApi } from "@tanstack/react-router";
+import { canSetLimits } from "@/lib/roles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -26,6 +28,7 @@ export function CustomerDialog({
   customer?: Customer;
 }) {
   const { t } = useI18n();
+  const { role } = getRouteApi("/_authenticated").useRouteContext();
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -117,7 +120,7 @@ export function CustomerDialog({
             <Label htmlFor="c-note">{t("note")}</Label>
             <Input id="c-note" value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
-          <div className="space-y-1.5">
+          {canSetLimits(role) ? <div className="space-y-1.5">
             <Label htmlFor="c-limit">{t("creditLimit")}</Label>
             <Input
               id="c-limit"
@@ -129,7 +132,7 @@ export function CustomerDialog({
               value={limit}
               onChange={(e) => setLimit(e.target.value)}
             />
-          </div>
+          </div> : null}
           <div className="space-y-1.5">
             <Label htmlFor="c-due">{t("creditDueDate")}</Label>
             <Input id="c-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
