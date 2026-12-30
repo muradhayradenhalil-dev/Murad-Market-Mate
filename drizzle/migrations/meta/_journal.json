@@ -526,6 +526,20 @@
       "when": 1798663477099,
       "tag": "0074_expense_spread_categories_and_history_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798663809169,
+      "tag": "0075_deleted_recurring_payments_stay_deleted",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798663968944,
+      "tag": "0076_close_day_and_lock",
+      "breakpoints": true
     }
   ]
 }

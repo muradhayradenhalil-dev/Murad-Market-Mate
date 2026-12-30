@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { AUDIT_PAGE_SIZE, auditLogQuery, type AuditAction } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
 
-const ACTIONS: AuditAction[] = ["created", "edited", "deleted"];
+const ACTIONS: AuditAction[] = ["created", "edited", "deleted", "reopened"];
 export const Route = createFileRoute("/_authenticated/audit")({
   validateSearch: (search: Record<string, unknown>): { action?: AuditAction; page?: number } => {
     const action = ACTIONS.find((a) => a === search["action"]);

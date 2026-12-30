@@ -331,6 +331,7 @@ export type Database = {
           opening_cash: number
           reopened_at: string | null
           taken_out: number
+          totals: Json | null
           user_id: string
         }
         ComputedFields: never
@@ -350,6 +351,7 @@ export type Database = {
           opening_cash: number
           reopened_at?: string | null
           taken_out?: number
+          totals?: Json | null
           user_id?: string
         }
         Update: {
@@ -368,6 +370,7 @@ export type Database = {
           opening_cash?: number
           reopened_at?: string | null
           taken_out?: number
+          totals?: Json | null
           user_id?: string
         }
         Relationships: []
@@ -1683,6 +1686,7 @@ export type Database = {
           business_type: string
           business_type_chosen: boolean
           chat_template: string | null
+          closing_reminder_hour: number | null
           currency: string
           daily_net_profit: boolean
           dashboard_hidden: string[]
@@ -1715,6 +1719,7 @@ export type Database = {
           business_type?: string
           business_type_chosen?: boolean
           chat_template?: string | null
+          closing_reminder_hour?: number | null
           currency?: string
           daily_net_profit?: boolean
           dashboard_hidden?: string[]
@@ -1746,6 +1751,7 @@ export type Database = {
           business_type?: string
           business_type_chosen?: boolean
           chat_template?: string | null
+          closing_reminder_hour?: number | null
           currency?: string
           daily_net_profit?: boolean
           dashboard_hidden?: string[]
@@ -2363,6 +2369,18 @@ export type Database = {
         Returns: number
       }
       claim_staff_invite: { Args: Record<PropertyKey, never>; Returns: string }
+      close_day: {
+        Args: {
+          p_cash_in: number
+          p_cash_out: number
+          p_counted: number
+          p_day: string
+          p_note: string
+          p_opening: number
+          p_taken: number
+        }
+        Returns: string
+      }
       create_sale:
         | {
             Args: {
@@ -2404,6 +2422,11 @@ export type Database = {
           due_on: string
         }[]
       }
+      day_cash_totals: {
+        Args: { p_from: string; p_owner: string; p_to: string }
+        Returns: Json
+      }
+      day_closing_state: { Args: { p_day: string }; Returns: Json }
       decide_plan_payment: {
         Args: { p_approve: boolean; p_id: string }
         Returns: string

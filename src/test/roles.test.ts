@@ -32,14 +32,14 @@ it("viewer cannot open owner settings and ungranted profit pages stay hidden",()
 });
 
 describe("employee (cashier) limits match the database", () => {
-  const paths = ["/dashboard", "/inventory", "/reorder", "/expenses", "/accounts", "/suppliers", "/equb", "/loans", "/reports", "/advisor", "/ventures", "/settings", "/more"];
+  const paths = ["/dashboard", "/inventory", "/reorder", "/expenses", "/accounts", "/suppliers", "/equb", "/loans", "/reports", "/advisor", "/ventures", "/settings"];
   const all = { see_profit: true, see_credit: true, edit_stock: true, delete_records: true, record_credit: true, export_data: true };
-  it("opens only Sales, Credit and the scan-to-sell page, whatever switches are on", () => {
+  it("opens only Sales, Credit, the scan-to-sell page and the day closing, whatever switches are on", () => {
     for (const p of paths) expect(canOpen("cashier", p, all)).toBe(false);
     expect(canOpen("cashier", "/sales", all)).toBe(true);
     expect(canOpen("cashier", "/credit/abc", all)).toBe(true);
     expect(canOpen("cashier", "/scan", all)).toBe(true);
-    expect(bottomTabsFor("cashier", all).map((n) => n.to)).toEqual(["/sales", "/credit"]);
+    expect(bottomTabsFor("cashier", all).map((n) => n.to)).toEqual(["/sales", "/credit", "/more"]);
   });
   it("has no account picker and no stock switch", () => {
     expect(canUseMoney("cashier")).toBe(false);

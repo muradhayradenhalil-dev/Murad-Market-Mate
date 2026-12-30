@@ -9,10 +9,11 @@ import { deviceName } from "@/lib/devices";
 import { useI18n } from "@/lib/i18n";
 import { activeTab, bottomTabsFor } from "@/lib/nav";
 import { cn } from "@/lib/utils";
-import type { RolePermissions, ShopRole } from "@/lib/roles";
+import { canOpen, type RolePermissions, type ShopRole } from "@/lib/roles";
 import { toast } from "sonner";
 import { useModules } from "@/hooks/use-modules";
 import { useOnline } from "@/hooks/use-online";
+import { ClosingReminder } from "./ClosingReminder";
 import { DemoBanner } from "./DemoData";
 import { LanguageToggle } from "./LanguageToggle";
 import { PlanBanner } from "./PlanBanner";
@@ -112,7 +113,7 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
       </header>
 
       {!online && <p role="status" className="bg-credit/30 px-4 py-2 text-center text-sm font-semibold print:hidden">{t("offlineNotice")}</p>}
-      <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{inSetup ? null : <><PlanBanner role={role} /><DemoBanner role={role} /></>}<PendingSales />{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-5 md:py-8">{inSetup ? null : <><PlanBanner role={role} /><DemoBanner role={role} /></>}{!inSetup && pathname !== "/closing" && canOpen(role, "/closing", permissions) ? <ClosingReminder /> : null}<PendingSales />{children}</main>
       {inSetup || !modules.voice ? null : <VoiceAssistant />}
 
       <nav aria-label={t("more")} hidden={inSetup} className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] print:hidden md:hidden">

@@ -243,3 +243,11 @@
 - [x] Add expense: Cash or an account, date, optional photo; the owner adds own categories
 - [x] Recent recurring payments folded, with Delete that asks first
 - [x] Dashboard net profit for the day with monthly costs spread across days
+
+## End-of-day closing (December 30)
+- [x] Close day button on the Dashboard and in More; cashier and owner can close
+- [x] Expected totals: cash sales, Telebirr, bank, credit given, debt payments, cash expenses
+- [x] Count the cash: difference red when short, green when over; short note
+- [x] A closed day is locked; only the owner reopens it, saved in the audit log
+- [x] Closings history with a filter by cashier
+- [x] Reminder at a time the owner chooses when the day is not closed

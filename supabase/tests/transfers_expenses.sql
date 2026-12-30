@@ -23,6 +23,11 @@ BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
   PERFORM public.delete_recurring_event(ev.id);
   PERFORM public.run_my_recurring_payments();
+  -- A restarted schedule skips the deleted date too.
+  UPDATE public.recurring_rules SET start_on = '2026-10-17', enabled = true, authorized = true WHERE id = rid;
+  UPDATE public.recurring_rules SET enabled = true, authorized = true WHERE id = rid;
+  PERFORM public.run_my_recurring_payments();
+  IF NOT EXISTS (SELECT 1 FROM public.expenses WHERE expense_date = '2026-10-17') THEN msg := msg || ' not-restarted'; END IF;
   IF EXISTS (SELECT 1 FROM public.expenses WHERE expense_date = '2026-12-17') THEN msg := msg || ' recorded-again'; END IF;
   IF msg <> '' THEN RAISE EXCEPTION 'TEST FAIL:%', msg; END IF;
   RAISE EXCEPTION 'TEST PASSED';

@@ -1,5 +1,5 @@
 /** Plain-language reasons for a failed save or load. Unknown failures show the message the backend gave. */
-export type ErrorKey = "errOffline" | "errSession" | "errNoPermission" | "errTooLarge" | "errInvalidAmount" | "errDuplicate" | "errInUse" | "errTimeout" | "errName" | "passwordWeak" | "errSignIn";
+export type ErrorKey = "errOffline" | "errSession" | "errNoPermission" | "errTooLarge" | "errInvalidAmount" | "errDuplicate" | "errInUse" | "errTimeout" | "errName" | "passwordWeak" | "errSignIn" | "errDayClosed" | "closingChangedNow";
 
 export function errorText(error: unknown): string {
   if (typeof error === "string") return error;
@@ -14,6 +14,8 @@ export function errorKey(error: unknown, online = typeof navigator === "undefine
   const text = errorText(error);
   const code = codeOf(error);
   if (!online || /failed to fetch|networkerror|network request failed|load failed|fetch failed/i.test(text)) return "errOffline";
+  if (/day is closed/i.test(text)) return "errDayClosed";
+  if (text === "closing_changed") return "closingChangedNow";
   if (code === "PGRST301" || /jwt expired|invalid jwt|not signed in|sign in to|session.*(expired|missing)/i.test(text)) return "errSession";
   if (code === "42501" || /permission denied|row.level security|access required|read.only|not allowed|only the owner/i.test(text)) return "errNoPermission";
   if (code === "22003" || /numeric field overflow|out of range/i.test(text)) return "errTooLarge";

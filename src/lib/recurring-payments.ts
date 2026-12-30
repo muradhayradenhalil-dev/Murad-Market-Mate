@@ -24,7 +24,7 @@ export const recurringRulesQuery = () => queryOptions({
 export const recurringHistoryQuery = () => queryOptions({
   queryKey: ["recurring_payment_events"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("recurring_payment_events").select("*").order("created_at", { ascending: false }).order("id").limit(20);
+    const { data, error } = await supabase.from("recurring_payment_events").select("*").neq("status", "deleted").order("created_at", { ascending: false }).order("id").limit(20);
     if (error) throw error;
     return data;
   },

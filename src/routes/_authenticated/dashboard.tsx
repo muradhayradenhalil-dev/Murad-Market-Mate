@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ChevronDown, ChevronRight, HandCoins, Plus, ReceiptText, ScanLine, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight, HandCoins, LockKeyhole, Plus, ReceiptText, ScanLine, type LucideIcon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useAccountName } from "@/components/shop/AccountTitle";
@@ -22,6 +22,7 @@ import { useI18n } from "@/lib/i18n";
 import { canOpen } from "@/lib/roles";
 import {
   accountTxnsQuery,
+  dayClosedQuery,
   equbEntriesQuery,
   moneyAccountsQuery,
   salesRangeQuery,
@@ -29,6 +30,7 @@ import {
   spreadExpensesQuery,
   stockOverviewQuery,
 } from "@/lib/shop-data";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -78,6 +80,7 @@ function Dashboard() {
     },
   });
 
+  const { data: dayClosed } = useQuery(dayClosedQuery(day));
   const loading = sales.isLoading || expenses.isLoading;
   const daySales = useMemo(() => (sales.data ?? []).filter((s) => s.sale_date === day), [sales.data, day]);
   const dayExpenses = useMemo(() => expenses.data ?? [], [expenses.data]);
@@ -172,6 +175,12 @@ function Dashboard() {
           );
         })}
       </ul>
+
+      {canOpen(role, "/closing", permissions) ? (
+        <Button asChild variant="outline" size="lg" className="w-full bg-card">
+          <Link to="/closing"><LockKeyhole /> {t(dayClosed ? "closingSaved" : "closeDay")}</Link>
+        </Button>
+      ) : null}
 
       {/* 3. Needs attention */}
       <details className="group rounded-3xl border border-credit/50 bg-credit/15 shadow-soft">

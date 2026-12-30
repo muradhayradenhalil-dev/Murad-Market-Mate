@@ -7,6 +7,7 @@ const TONE: Record<string, string> = {
   created: "bg-primary/12 text-primary",
   edited: "bg-credit/20 text-foreground",
   deleted: "bg-destructive/12 text-destructive",
+  reopened: "bg-credit/20 text-foreground",
 };
 const FIELD: Record<string, DictKey> = {
   name: "name", nickname: "nickname", phone: "phone", credit_limit: "creditLimit", archived: "archivedCustomers", credit_due_on: "creditDueDate", balance_adjustment: "balanceCorrection", reliability_override: "reliabilityTag",
@@ -15,6 +16,7 @@ const FIELD: Record<string, DictKey> = {
   store_name: "storeName", address: "address", tin: "tin", business_type: "businessType", receipt_header: "receiptHeader", receipt_footer: "receiptFooter", payment_methods: "methodsTitle", statement_payment_details: "paymentDetails", show_on_statement: "printOnStatements",
   amount: "amount", category: "category", description: "description", note: "note", method: "paymentMethod", quantity: "quantity", direction: "auditDirection",
   expense_date: "date", entry_date: "date", moved_on: "date", txn_date: "date", transfer_date: "date", lent_on: "date", paid_on: "date", due_on: "creditDueDate",
+  closing_date: "date", opening_cash: "closingOpening", expected_cash: "closingExpected", counted_cash: "closingCounted", difference: "closingDifference",
   default_credit_limit: "defaultCreditLimit", large_balance_threshold: "largeBalanceThreshold", message_shop_name: "messageShopName", sms_template: "smsTemplate", chat_template: "telegramTemplate", whatsapp_template: "whatsappTemplate", backup_frequency: "automaticBackup",
 };
 

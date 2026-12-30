@@ -14,7 +14,7 @@ describe("bottom bar and More page", () => {
     expect(moreItemsFor("owner").map((n) => n.to)).toEqual(["/expenses", "/accounts", "/closing", "/suppliers", "/equb", "/loans", "/reports", "/advisor", "/settings"]);
   });
   it("keeps Scan out of the bar and lights More for its pages", () => {
-    expect(bottomTabsFor("cashier").map((n) => n.to)).toEqual(["/sales", "/credit"]);
+    expect(bottomTabsFor("cashier").map((n) => n.to)).toEqual(["/sales", "/credit", "/more"]);
     expect(activeTab("/credit/abc")).toBe("/credit");
     expect(activeTab("/expenses")).toBe("/more");
   });

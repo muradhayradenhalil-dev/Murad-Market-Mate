@@ -1223,56 +1223,10 @@ export function productTrend(rows: ProductDay[], from: string, to: string) {
 
 // ---------- End-of-day closing ----------
 
-type CashEntry = { amount: number | string; method?: string | null; account_id?: string | null };
-export type DayCashInput = {
-  sales: SaleLike[];
-  payments: CashEntry[];
-  expenses: CashEntry[];
-  supplierEntries: (CashEntry & { kind: string; equb_entry_id?: string | null })[];
-  equbEntries: (CashEntry & { kind: string; supplier_id?: string | null })[];
-  loans: CashEntry[];
-  loanRepayments: CashEntry[];
-  /** Movements of the cash accounts themselves; ones copied from another record are skipped. */
-  accountTxns: (AccountTxnLinks & { account_id: string; direction: string; amount: number | string })[];
-  accounts: { id: string; kind: string }[];
-};
-export type DayCashLine = { key: "sales" | "payments" | "loanRepayments" | "equbPayout" | "other" | "expenses" | "suppliers" | "equbContribution" | "loans"; amount: number };
-
-/** Cash that entered and left the drawer in one day. Entries paid from a bank, Telebirr or card account never count. */
-export function dayCash(input: DayCashInput) {
-  const cashAccounts = new Set(input.accounts.filter((a) => a.kind === "cash").map((a) => a.id));
-  const inDrawer = (x: CashEntry) => (x.method == null || x.method === "cash") && (!x.account_id || cashAccounts.has(x.account_id));
-  const sum = (xs: CashEntry[]) => round2(xs.filter(inDrawer).reduce((s, x) => s + num(x.amount), 0));
-  // A transfer moves cash into or out of the drawer and has no other record in this list.
-  const standalone = input.accountTxns.filter((x) => cashAccounts.has(x.account_id) && [null, "transfer"].includes(accountTxnSource(x)));
-  // An Equb payout sent straight to a supplier never passes through the drawer, on either side.
-  const inLines: DayCashLine[] = [
-    { key: "sales", amount: summarize(input.sales, [], []).byMethod.cash },
-    { key: "payments", amount: sum(input.payments) },
-    { key: "loanRepayments", amount: sum(input.loanRepayments) },
-    { key: "equbPayout", amount: sum(input.equbEntries.filter((e) => e.kind === "payout" && !e.supplier_id)) },
-    { key: "other", amount: sum(standalone.filter((x) => x.direction === "in")) },
-  ];
-  const outLines: DayCashLine[] = [
-    { key: "expenses", amount: sum(input.expenses) },
-    { key: "suppliers", amount: sum(input.supplierEntries.filter((e) => e.kind === "payment" && !e.equb_entry_id)) },
-    { key: "equbContribution", amount: sum(input.equbEntries.filter((e) => e.kind === "contribution")) },
-    { key: "loans", amount: sum(input.loans) },
-    { key: "other", amount: sum(standalone.filter((x) => x.direction !== "in")) },
-  ];
-  const total = (lines: DayCashLine[]) => round2(lines.reduce((s, l) => s + l.amount, 0));
-  return { inLines, outLines, cashIn: total(inLines), cashOut: total(outLines) };
-}
-
 /** Expected drawer cash, the shortage (negative) or surplus, and what stays for the next day. */
 export function closingResult(opening: number, cashIn: number, cashOut: number, counted: number, takenOut: number) {
   const expected = round2(opening + cashIn - cashOut);
   return { expected, difference: round2(counted - expected), left: round2(counted - takenOut) };
-}
-
-/** The newest closing before a day that was not reopened: its remaining cash starts the day. */
-export function previousClosing<T extends { closing_date: string; reopened_at: string | null }>(closings: T[], date: string): T | null {
-  return closings.filter((c) => !c.reopened_at && c.closing_date < date).sort((a, b) => b.closing_date.localeCompare(a.closing_date))[0] ?? null;
 }
 
 // ---------- New sale page ----------

@@ -1,3 +1,4 @@
+import type { DayState } from "./day-closing";
 import { spreadExpenses } from "./finance";
 import { addDays } from "./format";
 import type { ProductDay, ProductTotals } from "./finance";
@@ -576,7 +577,7 @@ export const recordHistoryQuery = (customerId: string) => queryOptions({
   },
 });
 export const AUDIT_PAGE_SIZE = 50;
-export type AuditAction = "created" | "edited" | "deleted";
+export type AuditAction = "created" | "edited" | "deleted" | "reopened";
 /** One page of the shop-wide audit log, newest first; the count covers every matching entry. */
 export const auditLogQuery = (page: number, action?: AuditAction) => queryOptions({
   queryKey: ["record_history", "audit", page, action ?? "all"],
@@ -680,28 +681,29 @@ export const dayClosingsQuery = () => queryOptions({
   queryFn: () => fetchAll<DayClosing>((a, b) => supabase.from("day_closings").select("*").order("closing_date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(a, b)),
 });
 
-/** Every record that can move cash on one day, complete and always fresh. */
-export const dayCashQuery = (day: string) => queryOptions({
-  queryKey: ["day_cash", day],
-  staleTime: 0,
+/** Whether a day has a closing that still counts. */
+export const dayClosedQuery = (day: string) => queryOptions({
+  queryKey: ["day_closings", "closed", day],
   queryFn: async () => {
-    const [sales, payments, expenses, supplierEntries, equbEntries, loans, loanRepayments, accountTxns, accounts] = await Promise.all([
-      fetchAll<SaleWithItems>((a, b) => supabase.from("sales").select(SALE_SELECT).eq("sale_date", day).order("id").range(a, b)),
-      fetchAll<DebtPayment>((a, b) => supabase.from("debt_payments").select("*").eq("paid_on", day).order("id").range(a, b)),
-      fetchAll<Expense>((a, b) => supabase.from("expenses").select("*").eq("expense_date", day).order("id").range(a, b)),
-      fetchAll<SupplierEntry>((a, b) => supabase.from("supplier_entries").select("*").eq("entry_date", day).order("id").range(a, b)),
-      fetchAll<EqubEntry>((a, b) => supabase.from("equb_entries").select("*").eq("entry_date", day).order("id").range(a, b)),
-      fetchAll<PersonalLoan>((a, b) => supabase.from("personal_loans").select("*").eq("lent_on", day).order("id").range(a, b)),
-      fetchAll<LoanRepayment>((a, b) => supabase.from("loan_repayments").select("*").eq("paid_on", day).order("id").range(a, b)),
-      fetchAll<AccountTxn>((a, b) => supabase.from("account_transactions").select("*").eq("txn_date", day).order("id").range(a, b)),
-      fetchAll<MoneyAccount>((a, b) => supabase.from("money_accounts").select("*").order("id").range(a, b)),
-    ]);
-    return { sales, payments, expenses, supplierEntries, equbEntries, loans, loanRepayments, accountTxns, accounts };
+    const { data, error } = await supabase.from("day_closings").select("id").eq("closing_date", day).is("reopened_at", null).limit(1);
+    if (error) throw error;
+    return data.length > 0;
   },
 });
 
-export async function saveDayClosing(row: Pick<DayClosing, "closing_date" | "opening_cash" | "cash_in" | "cash_out" | "counted_cash" | "taken_out" | "note">) {
-  const { error } = await supabase.from("day_closings").insert(row);
+/** The day's totals, worked out in the database so an employee gets sums without the records behind them. */
+export const dayStateQuery = (day: string) => queryOptions({
+  queryKey: ["day_cash", day],
+  staleTime: 0,
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc("day_closing_state", { p_day: day });
+    if (error) throw error;
+    return data as unknown as DayState;
+  },
+});
+
+export async function closeDay(v: { day: string; opening: number; counted: number; taken: number; note: string; state: DayState }) {
+  const { error } = await supabase.rpc("close_day", { p_day: v.day, p_opening: v.opening, p_counted: v.counted, p_taken: v.taken, p_note: v.note, p_cash_in: v.state.cash_in, p_cash_out: v.state.cash_out });
   if (error) throw error;
 }
 export async function reopenDayClosing(id: string) {
