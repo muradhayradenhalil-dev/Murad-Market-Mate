@@ -19,9 +19,9 @@ export const Route = createFileRoute("/_authenticated/products/")({
   },
   head: () => ({
     meta: [
-      { title: "Products ranking — Murad Shop" },
+      { title: "Products ranking — Murad Market Mate" },
       { name: "description", content: "All products sorted by the profit they bring, with losses and unsold products." },
-      { property: "og:title", content: "Products ranking — Murad Shop" },
+      { property: "og:title", content: "Products ranking — Murad Market Mate" },
       { property: "og:description", content: "All products sorted by the profit they bring, with losses and unsold products." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

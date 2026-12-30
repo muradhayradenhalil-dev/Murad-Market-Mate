@@ -21,9 +21,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/equb")({
   head: () => ({
     meta: [
-      { title: "Equb — Murad Shop" },
+      { title: "Equb — Murad Market Mate" },
       { name: "description", content: "Track Equb (ROSCA) contributions and payouts." },
-      { property: "og:title", content: "Equb — Murad Shop" },
+      { property: "og:title", content: "Equb — Murad Market Mate" },
       { property: "og:description", content: "Track Equb (ROSCA) contributions and payouts." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -29,9 +29,9 @@ import { todayISO } from "@/lib/format";
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
-      { title: "Settings — Murad Shop" },
+      { title: "Settings — Murad Market Mate" },
       { name: "description", content: "Manage shop data, customers, language and backups." },
-      { property: "og:title", content: "Settings — Murad Shop" },
+      { property: "og:title", content: "Settings — Murad Market Mate" },
       { property: "og:description", content: "Manage shop data, customers, language and backups." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

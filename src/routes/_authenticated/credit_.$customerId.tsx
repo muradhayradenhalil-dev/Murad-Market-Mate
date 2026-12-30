@@ -41,12 +41,12 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/credit_/$customerId")({
   head: () => ({
     meta: [
-      { title: "Customer debt items — Murad Shop" },
+      { title: "Customer debt items — Murad Market Mate" },
       {
         name: "description",
         content: "Review itemized customer debt, payments and remaining balances.",
       },
-      { property: "og:title", content: "Customer debt items — Murad Shop" },
+      { property: "og:title", content: "Customer debt items — Murad Market Mate" },
       {
         property: "og:description",
         content: "Review itemized customer debt, payments and remaining balances.",

@@ -13,9 +13,9 @@ import { useI18n, type DictKey } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/advisor")({
   head: () => ({ meta: [
-    { title: "AI advisor — Murad Shop" },
+    { title: "AI advisor — Murad Market Mate" },
     { name: "description", content: "Ask for advice on sales, stock, customer credit and prices, based on your shop's own figures." },
-    { property: "og:title", content: "AI advisor — Murad Shop" },
+    { property: "og:title", content: "AI advisor — Murad Market Mate" },
     { property: "og:description", content: "Ask for advice on sales, stock, customer credit and prices, based on your shop's own figures." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),

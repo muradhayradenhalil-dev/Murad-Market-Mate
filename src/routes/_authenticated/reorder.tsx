@@ -14,9 +14,9 @@ import { addStock, fetchAll } from "@/lib/shop-data";
 
 export const Route = createFileRoute("/_authenticated/reorder")({
   head: () => ({ meta: [
-    { title: "Restock list — Murad Shop" },
+    { title: "Restock list — Murad Market Mate" },
     { name: "description", content: "Products that are running low or finished, plus other items to buy." },
-    { property: "og:title", content: "Restock list — Murad Shop" },
+    { property: "og:title", content: "Restock list — Murad Market Mate" },
     { property: "og:description", content: "Products that are running low or finished, plus other items to buy." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),

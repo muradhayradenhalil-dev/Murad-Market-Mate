@@ -18,9 +18,9 @@ export const Route = createFileRoute("/_authenticated/products/$productId")({
   validateSearch: periodSearch,
   head: () => ({
     meta: [
-      { title: "Product profit — Murad Shop" },
+      { title: "Product profit — Murad Market Mate" },
       { name: "description", content: "How much one product sells, costs and earns in any period." },
-      { property: "og:title", content: "Product profit — Murad Shop" },
+      { property: "og:title", content: "Product profit — Murad Market Mate" },
       { property: "og:description", content: "How much one product sells, costs and earns in any period." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -19,9 +19,9 @@ import { deleteRow, expensesRangeQuery } from "@/lib/shop-data";
 export const Route = createFileRoute("/_authenticated/expenses")({
   head: () => ({
     meta: [
-      { title: "Expenses — Murad Shop" },
+      { title: "Expenses — Murad Market Mate" },
       { name: "description", content: "Log rent, utilities, salaries and other overhead costs." },
-      { property: "og:title", content: "Expenses — Murad Shop" },
+      { property: "og:title", content: "Expenses — Murad Market Mate" },
       { property: "og:description", content: "Log rent, utilities, salaries and other overhead costs." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

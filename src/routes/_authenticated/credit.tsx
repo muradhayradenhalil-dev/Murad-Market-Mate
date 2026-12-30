@@ -43,9 +43,9 @@ import { todayISO } from "@/lib/format";
 export const Route = createFileRoute("/_authenticated/credit")({
   head: () => ({
     meta: [
-      { title: "Credit & debts — Murad Shop" },
+      { title: "Credit & debts — Murad Market Mate" },
       { name: "description", content: "Track credit sales, customer debts, repayments and credit profit." },
-      { property: "og:title", content: "Credit & debts — Murad Shop" },
+      { property: "og:title", content: "Credit & debts — Murad Market Mate" },
       { property: "og:description", content: "Track credit sales, customer debts, repayments and credit profit." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

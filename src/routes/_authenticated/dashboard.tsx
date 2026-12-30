@@ -34,9 +34,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Dashboard — Murad Shop" },
+      { title: "Dashboard — Murad Market Mate" },
       { name: "description", content: "Today's sales, profit, money in, what needs attention and balances." },
-      { property: "og:title", content: "Dashboard — Murad Shop" },
+      { property: "og:title", content: "Dashboard — Murad Market Mate" },
       { property: "og:description", content: "Today's sales, profit, money in, what needs attention and balances." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

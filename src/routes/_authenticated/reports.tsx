@@ -15,9 +15,9 @@ import { equbEntriesQuery, expensesRangeQuery, loanRepaymentsQuery, loansQuery, 
 
 export const Route = createFileRoute("/_authenticated/reports")({
   head: () => ({ meta: [
-    { title: "Profit & loss and forecast — Murad Shop" },
+    { title: "Profit & loss and forecast — Murad Market Mate" },
     { name: "description", content: "Revenue, item costs and expenses for any period, a 30-day earnings forecast and price suggestions." },
-    { property: "og:title", content: "Profit & loss and forecast — Murad Shop" },
+    { property: "og:title", content: "Profit & loss and forecast — Murad Market Mate" },
     { property: "og:description", content: "Revenue, item costs and expenses for any period, a 30-day earnings forecast and price suggestions." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),

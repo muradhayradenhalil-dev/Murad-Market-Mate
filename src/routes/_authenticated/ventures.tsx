@@ -19,9 +19,9 @@ import { deleteRow, profitBoxQuery, venturesQuery, type Venture } from "@/lib/sh
 
 export const Route = createFileRoute("/_authenticated/ventures")({
   head: () => ({ meta: [
-    { title: "Profit box & ventures — Murad Shop" },
+    { title: "Profit box & ventures — Murad Market Mate" },
     { name: "description", content: "Set profit aside and track side ventures like coffee trading separately from the shop." },
-    { property: "og:title", content: "Profit box & ventures — Murad Shop" },
+    { property: "og:title", content: "Profit box & ventures — Murad Market Mate" },
     { property: "og:description", content: "Set profit aside and track side ventures like coffee trading separately from the shop." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),

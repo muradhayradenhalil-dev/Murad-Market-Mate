@@ -176,3 +176,10 @@
 - [x] Product import from a pasted list, Excel/CSV, receipt photo or barcodes
 - [x] Sample data added and removed with one button
 - [x] Each shop's own name in the header, messages and receipts
+
+## Setup follow-up
+- [x] Scan window opens its camera; an item held in view counts once
+- [x] Staff link opens on create account; first login checked for all four roles
+- [x] Murad Market Mate on the sign-in page, app icon and page titles
+- [ ] Barcode scanning on a physical phone (waits on the owner's phone)
+- [ ] Email-and-password staff sign-up with a real inbox (waits on a real employee email)

@@ -33,9 +33,9 @@ const SOURCE_KEY = { sale: "txnFromSale", expense: "txnFromExpense", equb: "txnF
 export const Route = createFileRoute("/_authenticated/accounts")({
   head: () => ({
     meta: [
-      { title: "Bank & Telebirr — Murad Shop" },
+      { title: "Bank & Telebirr — Murad Market Mate" },
       { name: "description", content: "Daily money in and out across bank accounts and Telebirr." },
-      { property: "og:title", content: "Bank & Telebirr — Murad Shop" },
+      { property: "og:title", content: "Bank & Telebirr — Murad Market Mate" },
       { property: "og:description", content: "Daily money in and out across bank accounts and Telebirr." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

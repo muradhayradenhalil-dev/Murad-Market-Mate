@@ -25,9 +25,9 @@ export const Route = createFileRoute("/_authenticated/setup")({
   validateSearch: (search: Record<string, unknown>): { step?: string } => (typeof search["step"] === "string" ? { step: search["step"] } : {}),
   head: () => ({
     meta: [
-      { title: "Set up your shop — Murad Shop" },
+      { title: "Set up your shop — Murad Market Mate" },
       { name: "description", content: "Five short steps: business type, name and logo, accounts, first products and staff." },
-      { property: "og:title", content: "Set up your shop — Murad Shop" },
+      { property: "og:title", content: "Set up your shop — Murad Market Mate" },
       { property: "og:description", content: "Five short steps: business type, name and logo, accounts, first products and staff." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -261,7 +261,7 @@ function StaffStep(props: StepProps) {
   const { t } = useI18n();
   const { data: staff = [] } = useQuery(staffQuery());
   async function share() {
-    const url = `${window.location.origin}/auth`;
+    const url = `${window.location.origin}/auth?join=true`;
     try {
       if (navigator.share) return await navigator.share({ url });
       await navigator.clipboard.writeText(url);

@@ -27,9 +27,9 @@ import { addStock, createSale, findBarcode, PRODUCT_UNITS, saveProduct, type Pro
 
 export const Route = createFileRoute("/_authenticated/scan")({
   head: () => ({ meta: [
-    { title: "Scan & quick entry — Murad Shop" },
+    { title: "Scan & quick entry — Murad Market Mate" },
     { name: "description", content: "Scan barcodes or receipts, or type items in, to record sales, restock and expenses in one place." },
-    { property: "og:title", content: "Scan & quick entry — Murad Shop" },
+    { property: "og:title", content: "Scan & quick entry — Murad Market Mate" },
     { property: "og:description", content: "Scan barcodes or receipts, or type items in, to record sales, restock and expenses in one place." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),

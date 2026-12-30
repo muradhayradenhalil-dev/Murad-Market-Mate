@@ -24,9 +24,9 @@ export const Route = createFileRoute("/_authenticated/audit")({
   },
   head: () => ({
     meta: [
-      { title: "Audit log — Murad Shop" },
+      { title: "Audit log — Murad Market Mate" },
       { name: "description", content: "Who recorded, edited or deleted each sale and customer payment, newest first." },
-      { property: "og:title", content: "Audit log — Murad Shop" },
+      { property: "og:title", content: "Audit log — Murad Market Mate" },
       { property: "og:description", content: "Who recorded, edited or deleted each sale and customer payment, newest first." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

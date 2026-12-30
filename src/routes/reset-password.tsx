@@ -10,7 +10,7 @@ import { explainError } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({ meta: [{ title: "New password — Murad Shop" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "New password — Murad Market Mate" }, { name: "robots", content: "noindex" }] }),
   component: ResetPasswordPage,
 });
 
@@ -47,7 +47,7 @@ function ResetPasswordPage() {
       <div className="tibeb" aria-hidden />
       <div className="mx-auto flex max-w-md flex-col px-5 py-6">
         <div className="flex items-center justify-between">
-          <Link to="/" className="font-display text-lg font-bold">{t("shopName")}</Link>
+          <Link to="/" className="font-display text-lg font-bold">{t("appName")}</Link>
           <LanguageToggle />
         </div>
         <div className="mt-10 rounded-2xl border bg-card p-6 shadow-soft">

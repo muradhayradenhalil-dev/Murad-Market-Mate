@@ -1,3 +1,4 @@
+import { messageShopName } from "@/lib/customer-messages";
 import { useQuery } from "@tanstack/react-query";
 import { Printer } from "lucide-react";
 import { toast } from "sonner";
@@ -46,7 +47,7 @@ export function CustomerStatementButton({
     const ok = printBrowserReceipt({
       title: am("customerStatement"),
       lang,
-      storeName: am("shopName"),
+      storeName: messageShopName(shop?.profile),
       logoUrl: shop?.logoUrl,
       contact: [],
       lines: [

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mediaProblem } from "@/lib/device-permissions";
 import { canOpen } from "@/lib/roles";
-import { addScanned, parseScanSession, restockTotal, saleItems, saleTotal, setLine, type ScanProduct } from "@/lib/scan-session";
+import { SCAN_GAP_MS, scanGate, addScanned, parseScanSession, restockTotal, saleItems, saleTotal, setLine, type ScanProduct } from "@/lib/scan-session";
 
 const sugar: ScanProduct = { id: "p1", name: "Sugar", unit: "kg", unit_price: 120, unit_cost: 100, stock: 10 };
 const oil: ScanProduct = { id: "p2", name: "Oil", unit: "liter", unit_price: 500, unit_cost: 450, stock: 4 };
@@ -41,5 +41,15 @@ describe("camera and microphone problems", () => {
 describe("scan page access", () => {
   it("is open to every role", () => {
     for (const r of ["owner", "manager", "cashier", "stock"] as const) expect(canOpen(r, "/scan")).toBe(true);
+  });
+});
+
+describe("camera reads", () => {
+  it("count an item once while it stays in view, and again after it was taken away", () => {
+    const isNew = scanGate();
+    expect(isNew("A", 0)).toBe(true);
+    for (let at = 200; at <= 10_000; at += 200) expect(isNew("A", at)).toBe(false);
+    expect(isNew("B", 10_200)).toBe(true);
+    expect(isNew("B", 10_200 + SCAN_GAP_MS)).toBe(true);
   });
 });

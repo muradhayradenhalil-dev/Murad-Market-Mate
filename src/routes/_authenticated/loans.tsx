@@ -21,9 +21,9 @@ import { customersQuery, deleteRow, loansQuery, loanRepaymentsQuery, shopProfile
 
 export const Route = createFileRoute("/_authenticated/loans")({
   head: () => ({ meta: [
-    { title: "Personal loans — Murad Shop" },
+    { title: "Personal loans — Murad Market Mate" },
     { name: "description", content: "Track money lent to individuals, repayments, due dates and outstanding balances." },
-    { property: "og:title", content: "Personal loans — Murad Shop" },
+    { property: "og:title", content: "Personal loans — Murad Market Mate" },
     { property: "og:description", content: "Track money lent to individuals, repayments, due dates and outstanding balances." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),

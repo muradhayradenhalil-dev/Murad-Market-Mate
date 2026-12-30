@@ -7,6 +7,19 @@ export type ScanSession = { mode: ScanMode; sale: ScanLine[]; restock: ScanLine[
 
 export const emptyScanSession = (mode: ScanMode = "sale"): ScanSession => ({ mode, sale: [], restock: [] });
 
+/** How long a barcode must be out of view before it counts as another item. */
+export const SCAN_GAP_MS = 1500;
+
+/** Whether a camera read is a new item. Every sighting renews the wait, so an item held in view counts once, however long. */
+export function scanGate() {
+  let last = { code: "", at: -Infinity };
+  return (code: string, now: number) => {
+    const fresh = code !== last.code || now - last.at >= SCAN_GAP_MS;
+    last = { code, at: now };
+    return fresh;
+  };
+}
+
 /** A repeated scan of the same product raises its quantity by one instead of adding a second line. */
 export function addScanned(lines: ScanLine[], product: ScanProduct): ScanLine[] {
   if (lines.some((l) => l.product.id === product.id)) return lines.map((l) => (l.product.id === product.id ? { ...l, qty: l.qty + 1 } : l));

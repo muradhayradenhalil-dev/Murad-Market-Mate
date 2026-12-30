@@ -37,9 +37,9 @@ import {
 export const Route = createFileRoute("/_authenticated/inventory")({
   head: () => ({
     meta: [
-      { title: "Stock — Murad Shop" },
+      { title: "Stock — Murad Market Mate" },
       { name: "description", content: "Products, stock levels, incoming goods and low-stock alerts." },
-      { property: "og:title", content: "Stock — Murad Shop" },
+      { property: "og:title", content: "Stock — Murad Market Mate" },
       { property: "og:description", content: "Products, stock levels, incoming goods and low-stock alerts." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

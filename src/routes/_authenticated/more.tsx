@@ -7,9 +7,9 @@ import { moreItemsFor } from "@/lib/nav";
 export const Route = createFileRoute("/_authenticated/more")({
   head: () => ({
     meta: [
-      { title: "More — Murad Shop" },
+      { title: "More — Murad Market Mate" },
       { name: "description", content: "Expenses, money, suppliers, Equb, loans, reports, AI advisor and settings." },
-      { property: "og:title", content: "More — Murad Shop" },
+      { property: "og:title", content: "More — Murad Market Mate" },
       { property: "og:description", content: "Expenses, money, suppliers, Equb, loans, reports, AI advisor and settings." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

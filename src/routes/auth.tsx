@@ -13,12 +13,14 @@ import { explainError } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/auth")({
+  // The link an owner shares with new staff opens on "create account".
+  validateSearch: (search: Record<string, unknown>): { join?: boolean } => (search["join"] === true || search["join"] === "true" ? { join: true } : {}),
   head: () => ({
     meta: [
-      { title: "Sign in — Murad Shop" },
-      { name: "description", content: "Sign in to manage Murad Shop's sales, credit and expenses." },
-      { property: "og:title", content: "Sign in — Murad Shop" },
-      { property: "og:description", content: "Sign in to manage Murad Shop's sales, credit and expenses." },
+      { title: "Sign in — Murad Market Mate" },
+      { name: "description", content: "Sign in to manage your shop's sales, credit and expenses." },
+      { property: "og:title", content: "Sign in — Murad Market Mate" },
+      { property: "og:description", content: "Sign in to manage your shop's sales, credit and expenses." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -28,8 +30,9 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const { t } = useI18n();
+  const { join } = Route.useSearch();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup">(join ? "signup" : "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -61,7 +64,11 @@ function AuthPage() {
           options: { emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
-        if (data.session) navigate({ to: "/dashboard", replace: true });
+        // An address that already has an account gets no email, so say so instead of asking them to wait for one.
+        if (data.user && !data.user.identities?.length) {
+          setNotice(t("accountExists"));
+          setMode("signin");
+        } else if (data.session) navigate({ to: "/dashboard", replace: true });
         else {
           setNotice(t("checkEmail"));
           setMode("signin");
@@ -99,7 +106,7 @@ function AuthPage() {
       <div className="mx-auto flex max-w-md flex-col px-5 py-6">
         <div className="flex items-center justify-between">
           <Link to="/" className="font-display text-lg font-bold">
-            {t("shopName")}
+            {t("appName")}
           </Link>
           <LanguageToggle />
         </div>
@@ -108,6 +115,7 @@ function AuthPage() {
           <h1 className="text-2xl font-bold">{mode === "signin" ? t("signIn") : t("signUp")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("tagline")}</p>
 
+          {join ? <p className="mt-4 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">{t("joinSignInHint")}</p> : null}
           {notice ? (
             <p className="mt-4 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">{notice}</p>
           ) : null}

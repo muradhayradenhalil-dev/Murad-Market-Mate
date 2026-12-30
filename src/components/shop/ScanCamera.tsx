@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { mediaProblem, type MediaProblem } from "@/lib/device-permissions";
 import { useI18n } from "@/lib/i18n";
+import { scanGate } from "@/lib/scan-session";
 import { PermissionHelp } from "./PermissionHelp";
 
 let audio: AudioContext | null = null;
@@ -26,7 +27,7 @@ function beep() {
 
 /**
  * Live camera barcode reader shown inside the page. In continuous mode it keeps reading and
- * ignores the same code for two seconds, so one item held in view is not counted many times.
+ * counts an item once for as long as it stays in view; take it away and show it again to add another.
  * Every read beeps and vibrates; the flashlight button shows only where the camera has one.
  */
 export function ScanCamera({ continuous, onCode, onDone }: { continuous: boolean; onCode: (code: string) => void; onDone: () => void }) {
@@ -45,18 +46,21 @@ export function ScanCamera({ continuous, onCode, onDone }: { continuous: boolean
     torchSwitch.current = null;
     let stop: (() => void) | undefined;
     let ended = false;
-    let last = { code: "", at: 0 };
+    const isNew = scanGate();
     (async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("unsupported"), { name: "Unsupported" });
-        const { BrowserMultiFormatReader } = await import("@zxing/browser");
+        const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([import("@zxing/browser"), import("@zxing/library")]);
         if (ended || !video.current) return;
-        const controls = await new BrowserMultiFormatReader().decodeFromConstraints({ video: { facingMode: "environment" } }, video.current, (res) => {
+        // Only the formats found on goods, read more thoroughly: thin lines and tilted packs need it.
+        const hints = new Map<number, unknown>([
+          [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E, BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.ITF, BarcodeFormat.QR_CODE]],
+          [DecodeHintType.TRY_HARDER, true],
+        ]);
+        const controls = await new BrowserMultiFormatReader(hints).decodeFromConstraints({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } }, video.current, (res) => {
           if (!res || ended) return;
           const code = res.getText();
-          const now = Date.now();
-          if (code === last.code && now - last.at < 2000) return;
-          last = { code, at: now };
+          if (!isNew(code, Date.now())) return;
           navigator.vibrate?.(60);
           beep();
           latest.current.onCode(code);
@@ -64,6 +68,9 @@ export function ScanCamera({ continuous, onCode, onDone }: { continuous: boolean
         });
         stop = () => controls.stop();
         if (ended) { controls.stop(); return; }
+        // Phones that can refocus by themselves are asked to; others ignore it.
+        const track = (video.current?.srcObject as MediaStream | null)?.getVideoTracks()[0];
+        void track?.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }).catch(() => {});
         if (controls.switchTorch) { torchSwitch.current = controls.switchTorch.bind(controls); setTorch("off"); }
       } catch (e) {
         if (!ended) setProblem(mediaProblem(e, Boolean(navigator.mediaDevices?.getUserMedia)));

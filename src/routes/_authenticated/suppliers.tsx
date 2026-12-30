@@ -22,9 +22,9 @@ import { addSupplierEntry, deleteRow, productsQuery, supplierEntriesQuery, suppl
 export const Route = createFileRoute("/_authenticated/suppliers")({
   head: () => ({
     meta: [
-      { title: "Suppliers — Murad Shop" },
+      { title: "Suppliers — Murad Market Mate" },
       { name: "description", content: "Track supplier deliveries, payments and what you still owe." },
-      { property: "og:title", content: "Suppliers — Murad Shop" },
+      { property: "og:title", content: "Suppliers — Murad Market Mate" },
       { property: "og:description", content: "Track supplier deliveries, payments and what you still owe." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

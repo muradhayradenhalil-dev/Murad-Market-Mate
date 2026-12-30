@@ -22,12 +22,12 @@ import { expensesRangeQuery, salesRangeQuery } from "@/lib/shop-data";
 export const Route = createFileRoute("/_authenticated/sales")({
   head: () => ({
     meta: [
-      { title: "Daily sales — Murad Shop" },
+      { title: "Daily sales — Murad Market Mate" },
       {
         name: "description",
         content: "Record sales with items, quantities, prices and payment method.",
       },
-      { property: "og:title", content: "Daily sales — Murad Shop" },
+      { property: "og:title", content: "Daily sales — Murad Market Mate" },
       {
         property: "og:description",
         content: "Record sales with items, quantities, prices and payment method.",

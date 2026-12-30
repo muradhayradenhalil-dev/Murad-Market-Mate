@@ -10,12 +10,12 @@ import { useI18n } from "@/lib/i18n";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Murad Shop — Bilingual sales, credit & expense books" },
+      { title: "Murad Market Mate — Bilingual sales, credit & expense books" },
       {
         name: "description",
         content: "Track daily sales, Telebirr and bank payments, customer debts, expenses and net profit in Amharic or English.",
       },
-      { property: "og:title", content: "Murad Shop — Bilingual sales, credit & expense books" },
+      { property: "og:title", content: "Murad Market Mate — Bilingual sales, credit & expense books" },
       {
         property: "og:description",
         content: "Track daily sales, Telebirr and bank payments, customer debts, expenses and net profit in Amharic or English.",
@@ -51,7 +51,7 @@ function Index() {
         <header className="flex items-center justify-between">
           <span className="flex items-center gap-2.5">
             <span className="flex size-9 items-center justify-center rounded-xl surface-hero font-display text-lg font-bold">ሙ</span>
-            <span className="font-display text-lg font-bold">{t("shopName")}</span>
+            <span className="font-display text-lg font-bold">{t("appName")}</span>
           </span>
           <LanguageToggle />
         </header>

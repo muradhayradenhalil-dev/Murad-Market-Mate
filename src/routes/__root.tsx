@@ -91,13 +91,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#1f5f4a" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "Murad Shop" },
-      { title: "Murad Shop — Sales, credit & expenses" },
+      { name: "apple-mobile-web-app-title", content: "Murad Market Mate" },
+      { title: "Murad Market Mate — Sales, credit & expenses" },
       {
         name: "description",
         content: "Bilingual Amharic and English shop books: daily sales, credit, debts and expenses.",
       },
-      { property: "og:title", content: "Murad Shop — Sales, credit & expenses" },
+      { property: "og:title", content: "Murad Market Mate — Sales, credit & expenses" },
       {
         property: "og:description",
         content: "Bilingual Amharic and English shop books: daily sales, credit, debts and expenses.",

@@ -32,7 +32,7 @@ export function AppShell({ children, role, permissions }: { children: ReactNode;
 
   async function share() {
     const url = window.location.origin;
-    const title = profile?.store_name || t("shopName");
+    const title = t("appName");
     try {
       if (navigator.share) return await navigator.share({ title, url });
       await navigator.clipboard.writeText(url);
