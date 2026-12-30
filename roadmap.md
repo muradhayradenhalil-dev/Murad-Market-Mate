@@ -276,3 +276,4 @@
 ## Security finding: employee payments (December 31)
 - [x] A payment an employee records frees no new credit until the owner or a manager confirms the money
 - [ ] Other deep-scan findings — wait on Murad choosing them; he asked to fix only this one
+- [x] A loan recorded by a manager moves no money until the owner confirms it

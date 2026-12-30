@@ -105,6 +105,13 @@ export async function confirmPayment(id: string) {
   if (data.length !== 1 || data[0]?.needs_check) throw new Error("not allowed");
 }
 
+/** Owner only: this loan, recorded by someone else, was really given. Only now does it leave the account. */
+export async function confirmLoan(id: string) {
+  const { data, error } = await supabase.from("personal_loans").update({ needs_check: false }).eq("id", id).select("needs_check");
+  if (error) throw error;
+  if (data.length !== 1 || data[0]?.needs_check) throw new Error("not allowed");
+}
+
 type InstallmentFields = { installment_amount?: number | null; installment_frequency?: string | null; installment_start?: string | null };
 export async function createCustomer(input: { name: string; phone?: string | null; note?: string | null; credit_limit?: number | null; credit_due_on?: string | null; title?: string | null } & InstallmentFields) {
   const { data, error } = await supabase

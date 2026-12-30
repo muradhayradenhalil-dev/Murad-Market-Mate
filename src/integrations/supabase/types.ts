@@ -969,6 +969,7 @@ export type Database = {
           due_on: string | null
           id: string
           lent_on: string
+          needs_check: boolean
           note: string | null
           phone: string | null
           user_id: string
@@ -983,6 +984,7 @@ export type Database = {
           due_on?: string | null
           id?: string
           lent_on?: string
+          needs_check?: boolean
           note?: string | null
           phone?: string | null
           user_id?: string
@@ -996,6 +998,7 @@ export type Database = {
           due_on?: string | null
           id?: string
           lent_on?: string
+          needs_check?: boolean
           note?: string | null
           phone?: string | null
           user_id?: string

@@ -54,7 +54,7 @@ function ReportsPage() {
     sales: sales.data, expenses: expenses.data, debtPayments: debts.data,
     supplierEntries: supplier.data.filter((e) => inRange(e.entry_date)),
     equbEntries: equb.data.filter((e) => inRange(e.entry_date)),
-    loans: loans.data.filter((l) => inRange(l.lent_on)),
+    loans: loans.data.filter((l) => !l.needs_check && inRange(l.lent_on)),
     loanRepayments: repay.data.filter((r) => inRange(r.paid_on)),
   }) : null;
   return <div className="space-y-8">

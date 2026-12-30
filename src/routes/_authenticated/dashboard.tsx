@@ -21,6 +21,7 @@ import { addDays, formatDate, formatMoney, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { canOpen, canSetLimits } from "@/lib/roles";
 import {
+  loansQuery,
   paymentsQuery,
   accountTxnsQuery,
   dayClosedQuery,
@@ -114,7 +115,9 @@ function Dashboard() {
   const stockProblems = overview.low + overview.out;
   const { data: payments = [] } = useQuery({ ...paymentsQuery(), enabled: seeCredit });
   const toCheck = seeCredit && canSetLimits(role) ? payments.filter((p) => p.needs_check) : [];
-  const attention = toCheck.length + credit.overdueCount + credit.near + stockProblems;
+  const { data: loans = [] } = useQuery({ ...loansQuery(), enabled: role === "owner" });
+  const loansToCheck = role === "owner" ? loans.filter((l) => l.needs_check) : [];
+  const attention = loansToCheck.length + toCheck.length + credit.overdueCount + credit.near + stockProblems;
 
   const quick: { label: string; icon: LucideIcon; show: boolean; onClick?: () => void; to?: "/scan" }[] = [
     { label: t("newSale"), icon: Plus, show: true, onClick: () => setSaleOpen(true) },
@@ -195,6 +198,12 @@ function Dashboard() {
         </summary>
         <div className="space-y-4 px-5 pb-5">
           {attention === 0 && !creditLoading ? <p>{t("nothingNeedsAttention")}</p> : null}
+          {loansToCheck.length > 0 ? (
+            <Link to="/loans" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border bg-card p-4">
+              <span><span className="block text-base font-bold">{t("loansToCheck")}</span><span className="mt-0.5 block"><span className="num">{loansToCheck.length}</span> · <Money value={loansToCheck.reduce((s, l) => s + Number(l.amount), 0)} className="font-bold" /></span></span>
+              <ChevronRight className="size-5" aria-hidden />
+            </Link>
+          ) : null}
           {toCheck.length > 0 ? <CreditLine title={t("checkTitle")}><span className="num">{toCheck.length}</span> · <Money value={toCheck.reduce((s, p) => s + Number(p.amount), 0)} className="font-bold" /></CreditLine> : null}
           {credit.overdueCount > 0 ? <CreditLine filter="overdue" title={t("overdueCredit")} danger><span className="num">{credit.overdueCount}</span> {t("customersCount")} · <Money value={credit.overdue} className="font-bold" /></CreditLine> : null}
           {credit.near > 0 ? <CreditLine filter="week" title={t("creditNear30")}><span className="num">{credit.near}</span> {t("customersCount")}</CreditLine> : null}

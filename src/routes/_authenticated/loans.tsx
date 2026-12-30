@@ -1,7 +1,7 @@
 import { explainError } from "@/lib/errors";
 import { getRouteApi, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery, useQuery } from "@tanstack/react-query";
-import { Plus, Printer, Search, Trash2 } from "lucide-react";
+import { Check, Plus, Printer, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
@@ -19,7 +19,7 @@ import { loanSummary, RECEIVE_METHODS, type LoanStatus, type ReceiveMethod } fro
 import { addDays, formatMoney, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { printBrowserReceipt } from "@/lib/print-receipt";
-import { customersQuery, deleteRow, loansQuery, loanRepaymentsQuery, shopProfileQuery, type PersonalLoan, type LoanRepayment } from "@/lib/shop-data";
+import { confirmLoan, customersQuery, deleteRow, loansQuery, loanRepaymentsQuery, shopProfileQuery, type PersonalLoan, type LoanRepayment } from "@/lib/shop-data";
 
 export const Route = createFileRoute("/_authenticated/loans")({
   head: () => ({ meta: [
@@ -54,6 +54,11 @@ function LoansPage() {
     onSuccess: () => { refresh(); toast.success(t("deleted")); },
     onError: (e) => toast.error(explainError(e, t)),
   });
+  const check = useMutation({
+    mutationFn: ({ id, ok }: { id: string; ok: boolean }) => (ok ? confirmLoan(id) : deleteRow("personal_loans", id)),
+    onSuccess: (_, { ok }) => { refresh(); toast.success(t(ok ? "loanConfirmed" : "deleted")); },
+    onError: (e) => toast.error(explainError(e, t)),
+  });
   const print = (loan: PersonalLoan, payment?: LoanRepayment) => {
     const p = shop?.profile;
     const summary = loanSummary(loan, repayments, today);
@@ -75,7 +80,7 @@ function LoansPage() {
     <PageHeader title={t("loans")} action={<Button disabled={role === "viewer"} variant="hero" onClick={() => setNewLoan(true)}><Plus />{t("addLoan")}</Button>} />
     <p className="text-sm text-muted-foreground">{t("cashLoanHint")}</p>
     <dl className="grid gap-4 border-y py-4 sm:grid-cols-3">
-      {(["totalLent", "paidBack", "outstandingDebt"] as const).map((key, index) => <div key={key}><dt className="text-sm text-muted-foreground">{t(key)}</dt><dd className="mt-1 text-xl font-bold"><Money value={summaries.reduce((sum, s) => sum + (index === 0 ? s.lent : index === 1 ? s.paid : s.balance), 0)} /></dd></div>)}
+      {(["totalLent", "paidBack", "outstandingDebt"] as const).map((key, index) => <div key={key}><dt className="text-sm text-muted-foreground">{t(key)}</dt><dd className="mt-1 text-xl font-bold"><Money value={summaries.filter((s) => !s.loan.needs_check).reduce((sum, s) => sum + (index === 0 ? s.lent : index === 1 ? s.paid : s.balance), 0)} /></dd></div>)}
     </dl>
     <div className="relative max-w-lg"><Search className="absolute left-3 top-3 size-4 text-muted-foreground" /><Input className="pl-9" aria-label={t("searchLoans")} placeholder={t("searchLoans")} value={search} onChange={(e) => setSearch(e.target.value)} /></div>
     <div className="flex flex-wrap gap-2">{(["all", "unpaid", "partial", "overdue", "repaid"] as const).map((s) => <Button key={s} size="sm" variant={filter === s ? "secondary" : "ghost"} aria-pressed={filter === s} onClick={() => setFilter(s)}>{t(s === "all" ? "allLoans" : `loan_${s}`)}</Button>)}</div>
@@ -85,7 +90,9 @@ function LoansPage() {
         <dl className="mt-4 grid gap-2 sm:grid-cols-3">{([['totalLent', s.lent], ['paidBack', s.paid], ['balance', s.balance]] as const).map(([key, value]) => <div key={key}><dt className="text-xs text-muted-foreground">{t(key)}</dt><dd className="font-bold"><Money value={value} /></dd></div>)}</dl>
         <p className="mt-3 text-xs text-muted-foreground">{t("lentOn")}: {s.loan.lent_on}{s.loan.due_on ? ` · ${t("dueOn")}: ${s.loan.due_on}` : ''}</p>
         {s.loan.note ? <p className="mt-2 break-words text-sm">{s.loan.note}</p> : null}
-        <div className="mt-4 flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={s.balance <= 0} onClick={() => setTarget(s.loan)}><Plus />{t("recordPayment")}</Button><Button size="sm" variant="ghost" onClick={() => print(s.loan)}><Printer />{t("printReceipt")}</Button></div>
+        {s.loan.needs_check ? <div className="mt-3 rounded-lg bg-credit/20 p-3"><p className="font-semibold">{t("checkWaiting")}</p><p className="text-sm">{t("loanCheckHint")}</p>
+          {role === "owner" ? <div className="mt-2 flex flex-wrap gap-2"><Button disabled={check.isPending} onClick={() => check.mutate({ id: s.loan.id, ok: true })}><Check />{t("loanGiven")}</Button><Button variant="outline" disabled={check.isPending} onClick={() => { if (window.confirm(t("loanDeleteAsk").replace("{a}", formatMoney(s.lent, lang)).replace("{n}", s.loan.borrower_name))) check.mutate({ id: s.loan.id, ok: false }); }}><Trash2 />{t("loanNotGiven")}</Button></div> : null}</div> : null}
+        <div className="mt-4 flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={s.balance <= 0 || s.loan.needs_check} onClick={() => setTarget(s.loan)}><Plus />{t("recordPayment")}</Button><Button size="sm" variant="ghost" onClick={() => print(s.loan)}><Printer />{t("printReceipt")}</Button></div>
         <details className="mt-4 border-t pt-3"><summary className="cursor-pointer text-sm font-semibold">{t("history")} ({repayments.filter((r) => r.loan_id === s.loan.id).length})</summary>
           <ul className="divide-y">{repayments.filter((r) => r.loan_id === s.loan.id).map((r) => <li key={r.id} className="py-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><span className="text-xs text-muted-foreground">{r.paid_on}</span><div><MethodBadge method={r.method} /> <Money value={Number(r.amount)} className="font-semibold" /></div></div><div className="flex"><Button size="icon" variant="ghost" aria-label={t("printReceipt")} title={t("printReceipt")} onClick={() => print(s.loan, r)}><Printer /></Button><Button size="icon" variant="ghost" aria-label={t("delete")} title={t("delete")} disabled={del.isPending} onClick={() => window.confirm(t("confirmDelete")) && del.mutate(r.id)}><Trash2 /></Button></div></div>{r.note ? <p className="mt-1 break-words text-xs text-muted-foreground">{r.note}</p> : null}</li>)}</ul>
         </details>
@@ -98,13 +105,13 @@ function LoansPage() {
 }
 
 function LoanDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const { t } = useI18n();
+  const { t } = useI18n(); const { role } = getRouteApi('/_authenticated').useRouteContext();
   const {data:customers=[]}=useQuery(customersQuery()); const [customerId,setCustomerId]=useState("");
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayISO()); const [due, setDue] = useState(() => addDays(todayISO(), 30)); const [dueTouched, setDueTouched] = useState(false); const [note, setNote] = useState(''); const [accountId, setAccountId] = useState('');
   const save = useMutation({ mutationFn: async () => {
     const { error } = await supabase.from('personal_loans').insert({ customer_id:customerId||null, borrower_name: name.trim(), phone: phone.trim() || null, amount: Number(amount), lent_on: date, due_on: due || null, note: note.trim() || null, account_id: accountId || null }); if (error) throw error;
-  }, onSuccess: () => { onSaved(); onClose(); toast.success(t('loanSaved')); }, onError: (e) => toast.error(explainError(e, t)) });
+  }, onSuccess: () => { onSaved(); onClose(); toast.success(t(role === 'owner' ? 'loanSaved' : 'loanSavedCheck')); }, onError: (e) => toast.error(explainError(e, t)) });
   return <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent><DialogHeader><DialogTitle>{t('addLoan')}</DialogTitle></DialogHeader><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (due && due < date) { toast.error(t('invalidLoanDate')); return; } if (name.trim() && Number(amount) > 0) save.mutate(); }}>
     <Select value={customerId||"none"} onValueChange={(v)=>{setCustomerId(v==="none"?"":v);const c=customers.find((c)=>c.id===v);if(c){setName(c.name);setPhone(c.phone??"");}}}><SelectTrigger aria-label={t("customer")}><SelectValue/></SelectTrigger><SelectContent><SelectItem value="none">{t("borrower")}</SelectItem>{customers.filter((c)=>!c.archived).map((c)=><SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>
     <Field id="loan-name" label={t('borrower')}><Input id="loan-name" required value={name} onChange={(e) => setName(e.target.value)} /></Field>
