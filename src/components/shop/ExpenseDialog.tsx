@@ -33,7 +33,7 @@ export function CategoryTiles({ value, onPick }: { value?: string | null; onPick
   const [managing, setManaging] = useState(false);
   const own = shop?.profile?.expense_categories ?? [];
   return (
-    <div role="group" aria-label={t("category")} className="grid grid-cols-4 gap-2">
+    <div role="group" aria-label={t("category")} className="grid grid-cols-3 gap-2 sm:grid-cols-4">
       {[...EXPENSE_CATEGORIES, ...own].map((c) => {
         const Icon = expenseIcon(c);
         return (
