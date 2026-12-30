@@ -1,130 +1,98 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Save, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Archive, ChevronDown, RotateCcw, Save } from "lucide-react";
+import { useDeferredValue, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useCreditOverview } from "@/hooks/use-credit-overview";
+import { CUSTOMER_FILTERS, filterCustomers, type CustomerFilter } from "@/lib/customer-filters";
+import { explainError } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
-import { customersQuery, deleteRow, updateCustomer, type Customer } from "@/lib/shop-data";
+import { normalizePhone, validPhone } from "@/lib/phone";
+import { setCustomerArchived, updateCustomer, type Customer } from "@/lib/shop-data";
+import { cn } from "@/lib/utils";
+import { Money } from "./Money";
+import { ReliabilityBadge } from "./ReliabilityBadge";
 
+const SHOWN = 30;
+
+/** Settings → Customers: find a customer, then change the name, phone or limit, or archive them. */
 export function CustomersTableSection() {
   const { t } = useI18n();
-  const { data: customers = [], isLoading } = useQuery(customersQuery());
+  const { rows, loading, error } = useCreditOverview();
+  const [filter, setFilter] = useState<CustomerFilter>("all");
+  const [search, setSearch] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+  const [count, setCount] = useState(SHOWN);
+  const list = filterCustomers(rows, filter, useDeferredValue(search));
   return (
-      <section>
-        <h2 className="mb-3 text-lg font-bold">
-          {t("customersTable")}
-        </h2>
-        <div className="overflow-x-auto rounded-2xl border bg-card shadow-soft">
-          {customers.length === 0 ? (
-            <p className="p-8 text-center text-sm text-muted-foreground">
-              {isLoading ? t("loading") : t("noCustomers")}
-            </p>
-          ) : (
-            <table className="w-full min-w-[560px] text-sm">
-              <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
-                <tr>
-                  <th className="p-3">{t("name")}</th>
-                  <th className="p-3">{t("phone")}</th>
-                  <th className="p-3">{t("limitLabel")}</th>
-                  <th className="p-3" />
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {customers.map((c) => (
-                  <CustomerEditRow key={c.id} c={c} />
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </section>
+    <section className="space-y-3">
+      <p className="rounded-2xl border bg-card p-4 text-sm shadow-soft"><strong>{t("reliabilityTag")}:</strong> {t("reliabilityRule")}</p>
+      <Input type="search" className="h-11 bg-card" aria-label={t("searchCustomers")} placeholder={t("searchCustomers")} value={search} onChange={(e) => { setSearch(e.target.value); setCount(SHOWN); }} />
+      <div role="group" aria-label={t("customersTable")} className="flex flex-wrap gap-2">
+        {CUSTOMER_FILTERS.map((f) => (
+          <Button key={f} type="button" size="sm" variant={filter === f ? "default" : "outline"} aria-pressed={filter === f} onClick={() => { setFilter(f); setCount(SHOWN); setOpen(null); }}>{t(`custFilter_${f}`)}</Button>
+        ))}
+      </div>
+      {error ? <p role="alert" className="text-destructive">{explainError(error, t)}</p> : loading ? <p className="text-muted-foreground">{t("loading")}</p> : list.length === 0 ? (
+        <p className="rounded-2xl border bg-card p-6 text-center text-muted-foreground">{t(rows.length ? "noMatchingCustomers" : "noCustomers")}</p>
+      ) : (
+        <ul className="divide-y rounded-2xl border bg-card shadow-soft" data-testid="customer-list">
+          {list.slice(0, count).map(({ customer: c, balance, overdue, tag }) => (
+            <li key={c.id}>
+              <button type="button" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 p-4 text-left">
+                <span className="min-w-0">
+                  <span className="block break-words font-semibold">{c.name}</span>
+                  <span className="num block text-sm text-muted-foreground">{c.phone ?? t("noPhone")}</span>
+                  <ReliabilityBadge tag={tag} />
+                </span>
+                <span className="text-right">
+                  <Money value={balance} className={cn("block font-bold", balance > 0 && "text-loss")} />
+                  <span className="block text-xs text-muted-foreground">{t("limitLabel")}: {Number(c.credit_limit) > 0 ? <Money value={Number(c.credit_limit)} /> : t("noLimitSet")}</span>
+                  {overdue ? <span className="text-xs font-bold text-loss">{t("custFilter_overdue")}</span> : null}
+                </span>
+                <ChevronDown className={cn("size-4", open === c.id && "rotate-180")} aria-hidden />
+              </button>
+              {open === c.id ? <CustomerForm key={c.id} c={c} onDone={() => setOpen(null)} /> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {list.length > count ? <Button type="button" variant="outline" onClick={() => setCount(count + SHOWN)}>{t("showMore")} ({list.length - count})</Button> : null}
+    </section>
   );
 }
 
-function CustomerEditRow({ c }: { c: Customer }) {
+function CustomerForm({ c, onDone }: { c: Customer; onDone: () => void }) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const [name, setName] = useState(c.name);
   const [phone, setPhone] = useState(c.phone ?? "");
   const [limit, setLimit] = useState(c.credit_limit ? String(c.credit_limit) : "");
-  useEffect(() => {
-    setName(c.name);
-    setPhone(c.phone ?? "");
-    setLimit(c.credit_limit ? String(c.credit_limit) : "");
-  }, [c]);
-  const dirty =
-    name !== c.name ||
-    phone !== (c.phone ?? "") ||
-    limit !== (c.credit_limit ? String(c.credit_limit) : "");
-
+  const finish = { onSuccess: () => { toast.success(t("saved")); qc.invalidateQueries({ queryKey: ["customers"] }); onDone(); }, onError: (e: unknown) => toast.error(explainError(e, t)) };
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       if (!name.trim()) throw new Error(t("nameRequired"));
-      return updateCustomer(c.id, {
-        name: name.trim(),
-        phone: phone.trim() || null,
-        credit_limit: Number(limit) > 0 ? Number(limit) : null,
-      });
+      // A number saved long ago may stay as it is; only a changed one has to be in the right format.
+      if (phone !== (c.phone ?? "") && !validPhone(phone)) throw new Error(t("phoneInvalid"));
+      await updateCustomer(c.id, { name: name.trim(), phone: normalizePhone(phone), credit_limit: Number(limit) > 0 ? Number(limit) : null });
     },
-    onSuccess: () => {
-      toast.success(t("customerSaved"));
-      qc.invalidateQueries({ queryKey: ["customers"] });
-    },
-    onError: (e) => toast.error(e instanceof Error && e.message ? e.message : t("somethingWrong")),
+    ...finish,
   });
-  const del = useMutation({
-    mutationFn: () => deleteRow("customers", c.id),
-    onSuccess: () => {
-      toast.success(t("deleted"));
-      qc.invalidateQueries();
-    },
-    onError: () => toast.error(t("cannotDeleteCustomer")),
-  });
-
+  const archive = useMutation({ mutationFn: () => setCustomerArchived(c.id, !c.archived), ...finish });
+  const busy = save.isPending || archive.isPending;
   return (
-    <tr>
-      <td className="p-2">
-        <Input aria-label={t("name")} value={name} onChange={(e) => setName(e.target.value)} />
-      </td>
-      <td className="p-2">
-        <Input
-          aria-label={t("phone")}
-          type="tel"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-        />
-      </td>
-      <td className="p-2">
-        <Input
-          aria-label={t("limitLabel")}
-          type="number"
-          min="0"
-          step="any"
-          className="num"
-          value={limit}
-          onChange={(e) => setLimit(e.target.value)}
-        />
-      </td>
-      <td className="whitespace-nowrap p-2 text-right">
-        <Button
-          size="icon"
-          variant="ghost"
-          aria-label={t("save")}
-          disabled={!dirty || save.isPending}
-          onClick={() => save.mutate()}
-        >
-          <Save />
-        </Button>
-        <Button
-          size="icon"
-          variant="ghost"
-          aria-label={t("delete")}
-          onClick={() => window.confirm(t("confirmDelete")) && del.mutate()}
-        >
-          <Trash2 />
-        </Button>
-      </td>
-    </tr>
+    <form className="space-y-3 border-t bg-muted/40 p-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+      <div className="space-y-1.5"><Label htmlFor={`cn-${c.id}`}>{t("name")}</Label><Input id={`cn-${c.id}`} className="bg-card" value={name} required onChange={(e) => setName(e.target.value)} /></div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5"><Label htmlFor={`cp-${c.id}`}>{t("phone")}</Label><Input id={`cp-${c.id}`} type="tel" className="num bg-card" placeholder="+251…" value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={() => setPhone(normalizePhone(phone) ?? "")} /></div>
+        <div className="space-y-1.5"><Label htmlFor={`cl-${c.id}`}>{t("creditLimit")}</Label><Input id={`cl-${c.id}`} type="number" inputMode="decimal" min="0" step="0.01" className="num bg-card" value={limit} onChange={(e) => setLimit(e.target.value)} /></div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="hero" disabled={busy}><Save /> {t("save")}</Button>
+        <Button type="button" variant="outline" disabled={busy} onClick={() => (c.archived || window.confirm(t("custArchiveConfirm"))) && archive.mutate()}>{c.archived ? <RotateCcw /> : <Archive />} {t(c.archived ? "restoreCustomer" : "custArchive")}</Button>
+      </div>
+    </form>
   );
 }

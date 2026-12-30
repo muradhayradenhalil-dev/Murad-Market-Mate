@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { errorKey, explainError } from "@/lib/errors";
-import { formatDate, formatMoney, shopDateISO, todayISO } from "@/lib/format";
+import { formatDate, formatBirr, shopDateISO, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { decidePlanPayment, myPlanQuery, planPaymentsQuery, planSettingsQuery, planShopsQuery, planState, savePlanSettings, submitPlanPayment, type MyPlan, type PlanPayment, type PlanSettings } from "@/lib/plan";
 import { cn } from "@/lib/utils";
@@ -77,7 +77,7 @@ function ShopPlan({ plan, settings, payments }: { plan: MyPlan; settings: PlanSe
               </select>
             </div>
             <p className="flex items-baseline justify-between gap-3 font-semibold">{t("planToPay")} <Money value={settings.monthly_price * months} className="text-2xl font-extrabold" /></p>
-            <MethodPicker value={method} onChange={setMethod} options={[...targets]} />
+            <MethodPicker all value={method} onChange={setMethod} options={[...targets]} />
             <div className="rounded-xl bg-muted p-3">
               <p className="text-sm text-muted-foreground">{t("planPayTo")}</p>
               <p className="num select-all break-words text-lg font-bold">{method === "telebirr" ? settings.telebirr_number : settings.bank_account}</p>
@@ -125,7 +125,7 @@ function PlanAdmin({ settings, payments }: { settings: PlanSettings; payments: P
                 <li key={p.id} className="space-y-3 py-3">
                   <PaymentLine p={p} shop={name(p.owner_id)} />
                   <div className="flex gap-2">
-                    <Button type="button" variant="hero" disabled={decide.isPending} onClick={() => window.confirm(t("planApproveConfirm").replace("{n}", formatMoney(p.amount, lang)).replace("{r}", p.reference)) && decide.mutate({ id: p.id, approve: true })}><Check /> {t("planApprove")}</Button>
+                    <Button type="button" variant="hero" disabled={decide.isPending} onClick={() => window.confirm(t("planApproveConfirm").replace("{n}", formatBirr(p.amount, lang)).replace("{r}", p.reference)) && decide.mutate({ id: p.id, approve: true })}><Check /> {t("planApprove")}</Button>
                     <Button type="button" variant="outline" disabled={decide.isPending} onClick={() => window.confirm(t("planDeclineConfirm")) && decide.mutate({ id: p.id, approve: false })}><X /> {t("planDecline")}</Button>
                   </div>
                 </li>

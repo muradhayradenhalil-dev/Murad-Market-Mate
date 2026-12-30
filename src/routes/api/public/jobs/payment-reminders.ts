@@ -4,31 +4,35 @@ import { recurringReminders } from "@/lib/recurring-reminders";
 import { fetchAll } from "@/lib/pagination";
 import { creditDeadlineReminders } from "@/lib/customer-statements";
 import { creditAgePushAlerts, creditAgingReport, customerBalances, promisesToFollow, type DebtPaymentLike, type DebtSaleLike, type PaymentAllocationLike } from "@/lib/finance";
+import { alertState, lowStockText } from "@/lib/alerts";
+import { emailAppOwner, pushReady, sendPush } from "@/lib/alerts.server";
 import type { Database } from "@/integrations/supabase/types";
 
-const GATEWAY_URL = "https://connector-gateway.lovable.dev/firebase_messaging";
-
-/** Daily job: fixed expenses, Equb, credit deadlines and one alert when unpaid credit reaches day 25. */
+/** Daily job: fixed expenses, Equb, credit deadlines and one alert when unpaid credit reaches day 25, plus products that newly ran low. */
 export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
   server: {
     handlers: {
       POST: async ({ request }) => {
         const authFailure = await authenticateCronRequest(request);
         if (authFailure) return authFailure;
-        const lovableKey = process.env["LOVABLE_API_KEY"];
-        const fcmKey = process.env["FIREBASE_MESSAGING_API_KEY"];
-        if (!lovableKey || !fcmKey) return new Response("Push not configured", { status: 500 });
+        if (!pushReady()) return new Response("Push not configured", { status: 500 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: devices, error } = await supabaseAdmin.from("push_devices").select("id, owner_id, token, lang");
         if (error) throw error;
-        if (!devices?.length) return Response.json({ sent: 0 });
-        const owners = [...new Set(devices.map((d) => d.owner_id))];
+        const { data: shops, error: shopError } = await supabaseAdmin.from("shop_profile").select("owner_id, notifications");
+        if (shopError) throw shopError;
+        const alerts = new Map((shops ?? []).map((s) => [s.owner_id, alertState(s.notifications)]));
+        const owners = [...new Set([...devices.map((d) => d.owner_id), ...[...alerts].filter(([, a]) => a.overdue_credit.email || a.low_stock.email).map(([id]) => id)])];
+        if (!owners.length) return Response.json({ sent: 0 });
         const rules = await fetchAll<Database["public"]["Tables"]["recurring_rules"]["Row"]>((a, b) =>
           supabaseAdmin.from("recurring_rules").select("*").in("user_id", owners).eq("authorized", true).eq("enabled", true).order("id").range(a, b));
         // Shop day in Ethiopia (UTC+3).
         const today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
         let sent = 0;
         for (const owner of owners) {
+          const on = alerts.get(owner) ?? alertState(null);
+          const mine = devices.filter((d) => d.owner_id === owner);
+          sent += await lowStockAlerts(owner, on.low_stock, mine, today);
           const { data: credit, error: creditError } = await supabaseAdmin.rpc("customer_credit_deadlines", { p_today: today, p_owner: owner });
           if (creditError) throw creditError;
           // One complete set of debt records powers both installment reminders and per-customer credit age.
@@ -61,42 +65,68 @@ export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
             if (payError) throw payError;
             promised = promisesToFollow(duePromises, promisePays ?? [], today).dueToday.map((r) => ({ name: `${r.promise.customers?.name ?? ""} (ቃል)`, amount: Number(r.promise.amount), next: today, status: "due" }));
           }
-          const items = [
+          const creditItems = [
             ...promised,
-            ...recurringReminders(rules.filter((r) => r.user_id === owner), today),
             ...(credit ?? []).map((c) => ({ name: c.customer_name, amount: Number(c.balance), next: c.due_on, status: c.due_on < today ? "overdue" : "due" })),
             ...installments,
             ...ageAlerts.map((c) => ({ name: c.name, amount: c.balance, next: today, status: "credit25" })),
           ];
-          if (!items.length) continue;
-          const overdue = items.filter((i) => i.status === "overdue").length;
-          const age25 = items.filter((i) => i.status === "credit25").length;
-          for (const d of devices.filter((x) => x.owner_id === owner)) {
-            const am = d.lang === "am";
-            const title = overdue
-              ? (am ? `${overdue} ያለፈበት ክፍያ` : `${overdue} overdue payment${overdue > 1 ? "s" : ""}`)
-              : age25
-                ? (am ? `${age25} ዱቤ 25 ቀን ሆነ` : `${age25} credit${age25 > 1 ? "s" : ""} reached 25 days`)
-                : (am ? "የሚመጡ ክፍያዎች" : "Payments due soon");
-            const body = items.slice(0, 4).map((i) => {
-              const timing = i.status === "credit25" ? (am ? "25 ቀን · 5 ቀን ቀርቶ 30 ቀን" : "25 days old · 5 days to day 30") : i.next;
-              return `${i.name} · ${i.amount.toFixed(2)} Br · ${timing}`;
-            }).join("\n");
-            const res = await fetch(`${GATEWAY_URL}/v1/projects/_/messages:send`, {
-              method: "POST",
-              headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": fcmKey, "Content-Type": "application/json" },
-              body: JSON.stringify({ message: { token: d.token, notification: { title, body }, webpush: { fcm_options: { link: "/dashboard" } } } }),
-            });
-            if (res.ok) { sent++; continue; }
-            const text = await res.text();
-            console.error(`FCM send failed [${res.status}]: ${text}`);
-            if (res.status === 404 || (res.status === 400 && text.includes("INVALID_ARGUMENT"))) {
-              await supabaseAdmin.from("push_devices").delete().eq("id", d.id);
-            }
-          }
+          const ownPayments = recurringReminders(rules.filter((r) => r.user_id === owner), today);
+          // Rent and Equb reminders have no switch of their own; the switch covers customer credit only.
+          const pushed = message([...(on.overdue_credit.push ? creditItems : []), ...ownPayments]);
+          if (pushed) for (const d of mine) if (await sendPush(d, ...pushed(d.lang === "am"))) sent++;
+          const mailed = on.overdue_credit.email ? message(creditItems, 50) : null;
+          if (mailed && (await emailAppOwner(owner, ...mailed(false), `overdue-credit-${owner}-${today}`))) sent++;
         }
         return Response.json({ sent });
       },
     },
   },
 });
+
+type Item = { name: string; amount: number; next: string; status: string };
+
+/** Title and lines of one alert in the device's language; null when there is nothing to say. */
+function message(items: Item[], lines = 4) {
+  if (!items.length) return null;
+  const overdue = items.filter((i) => i.status === "overdue").length;
+  const age25 = items.filter((i) => i.status === "credit25").length;
+  return (am: boolean): [string, string] => [
+    overdue
+      ? (am ? `${overdue} ያለፈበት ክፍያ` : `${overdue} overdue payment${overdue > 1 ? "s" : ""}`)
+      : age25
+        ? (am ? `${age25} ዱቤ 25 ቀን ሆነ` : `${age25} credit${age25 > 1 ? "s" : ""} reached 25 days`)
+        : (am ? "የሚመጡ ክፍያዎች" : "Payments due soon"),
+    items.slice(0, lines).map((i) => {
+      const timing = i.status === "credit25" ? (am ? "25 ቀን · 5 ቀን ቀርቶ 30 ቀን" : "25 days old · 5 days to day 30") : i.next;
+      return `${i.name} · ${i.amount.toFixed(2)} · ${timing}`;
+    }).join("\n"),
+  ];
+}
+
+/** Each product is announced once when it runs low, and again only after it was restocked. */
+async function lowStockAlerts(owner: string, on: { push: boolean; email: boolean }, devices: { id: string; token: string; lang: string }[], today: string) {
+  if (!on.push && !on.email) return 0;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const products = await fetchAll<{ id: string; name: string; stock: number; low_stock_alert: number }>((a, b) => supabaseAdmin.from("products").select("id, name, stock, low_stock_alert").eq("user_id", owner).order("id").range(a, b));
+  const now = products.filter((p) => Number(p.stock) <= Math.max(Number(p.low_stock_alert), 0));
+  const told = await fetchAll<{ record_id: string }>((a, b) => supabaseAdmin.from("sent_alerts").select("record_id").eq("kind", "low_stock").eq("user_id", owner).order("record_id").range(a, b));
+  const lowIds = new Set(now.map((p) => p.id));
+  const restocked = told.filter((r) => !lowIds.has(r.record_id)).map((r) => r.record_id);
+  for (let i = 0; i < restocked.length; i += 100) {
+    const { error } = await supabaseAdmin.from("sent_alerts").delete().eq("kind", "low_stock").in("record_id", restocked.slice(i, i + 100));
+    if (error) throw error;
+  }
+  const known = new Set(told.map((r) => r.record_id));
+  const fresh = now.filter((p) => !known.has(p.id));
+  if (!fresh.length) return 0;
+  let sent = 0;
+  if (on.push) for (const d of devices) { const m = lowStockText(fresh, d.lang === "am"); if (await sendPush(d, m.title, m.body, "/inventory")) sent++; }
+  if (on.email) { const m = lowStockText(fresh, false, 50); if (await emailAppOwner(owner, m.title, m.body, `low-stock-${owner}-${today}`)) sent++; }
+  // Marked only after at least one alert went out, so a failed send is tried again the next day.
+  if (sent) {
+    const { error } = await supabaseAdmin.from("sent_alerts").insert(fresh.map((p) => ({ kind: "low_stock", record_id: p.id, user_id: owner })));
+    if (error) throw error;
+  }
+  return sent;
+}

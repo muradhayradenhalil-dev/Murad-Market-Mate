@@ -590,6 +590,7 @@ export type Database = {
           id: string
           kind: string
           name: string
+          nickname: string | null
           opening_balance: number
           user_id: string
         }
@@ -599,6 +600,7 @@ export type Database = {
           id?: string
           kind?: string
           name: string
+          nickname?: string | null
           opening_balance?: number
           user_id?: string
         }
@@ -607,6 +609,7 @@ export type Database = {
           id?: string
           kind?: string
           name?: string
+          nickname?: string | null
           opening_balance?: number
           user_id?: string
         }
@@ -1400,6 +1403,50 @@ export type Database = {
           },
         ]
       }
+      sent_alerts: {
+        Row: {
+          created_at: string
+          kind: string
+          record_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          kind: string
+          record_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          record_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      session_devices: {
+        Row: {
+          device: string
+          last_seen_at: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          device: string
+          last_seen_at?: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          device?: string
+          last_seen_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       shop_backups: {
         Row: {
           backup_date: string
@@ -1472,21 +1519,28 @@ export type Database = {
           business_type: string
           business_type_chosen: boolean
           chat_template: string | null
+          currency: string
           dashboard_hidden: string[]
+          date_format: string
           default_credit_limit: number
           large_balance_threshold: number
           last_backup_at: string | null
           logo_path: string | null
           message_shop_name: string | null
+          modules: NonNullable<Json>
+          notifications: NonNullable<Json>
           owner_id: string
+          payment_methods: string[]
           phone: string | null
           receipt_footer: string | null
+          receipt_header: string | null
           setup_finished_at: string | null
           sms_template: string | null
           statement_payment_details: string | null
           store_name: string | null
           tin: string | null
           updated_at: string
+          whatsapp_template: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1495,21 +1549,28 @@ export type Database = {
           business_type?: string
           business_type_chosen?: boolean
           chat_template?: string | null
+          currency?: string
           dashboard_hidden?: string[]
+          date_format?: string
           default_credit_limit?: number
           large_balance_threshold?: number
           last_backup_at?: string | null
           logo_path?: string | null
           message_shop_name?: string | null
+          modules?: NonNullable<Json>
+          notifications?: NonNullable<Json>
           owner_id?: string
+          payment_methods?: string[]
           phone?: string | null
           receipt_footer?: string | null
+          receipt_header?: string | null
           setup_finished_at?: string | null
           sms_template?: string | null
           statement_payment_details?: string | null
           store_name?: string | null
           tin?: string | null
           updated_at?: string
+          whatsapp_template?: string | null
         }
         Update: {
           address?: string | null
@@ -1517,21 +1578,28 @@ export type Database = {
           business_type?: string
           business_type_chosen?: boolean
           chat_template?: string | null
+          currency?: string
           dashboard_hidden?: string[]
+          date_format?: string
           default_credit_limit?: number
           large_balance_threshold?: number
           last_backup_at?: string | null
           logo_path?: string | null
           message_shop_name?: string | null
+          modules?: NonNullable<Json>
+          notifications?: NonNullable<Json>
           owner_id?: string
+          payment_methods?: string[]
           phone?: string | null
           receipt_footer?: string | null
+          receipt_header?: string | null
           setup_finished_at?: string | null
           sms_template?: string | null
           statement_payment_details?: string | null
           store_name?: string | null
           tin?: string | null
           updated_at?: string
+          whatsapp_template?: string | null
         }
         Relationships: []
       }
@@ -1539,7 +1607,9 @@ export type Database = {
         Row: {
           delete_records: boolean
           edit_stock: boolean
+          export_data: boolean
           owner_id: string
+          record_credit: boolean
           role: string
           see_credit: boolean
           see_profit: boolean
@@ -1548,7 +1618,9 @@ export type Database = {
         Insert: {
           delete_records?: boolean
           edit_stock?: boolean
+          export_data?: boolean
           owner_id?: string
+          record_credit?: boolean
           role: string
           see_credit?: boolean
           see_profit?: boolean
@@ -1556,7 +1628,9 @@ export type Database = {
         Update: {
           delete_records?: boolean
           edit_stock?: boolean
+          export_data?: boolean
           owner_id?: string
+          record_credit?: boolean
           role?: string
           see_credit?: boolean
           see_profit?: boolean
@@ -2175,6 +2249,15 @@ export type Database = {
       import_products: { Args: { p_rows: Json }; Returns: Json }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       load_demo_data: { Args: { p_lang?: string }; Returns: undefined }
+      my_devices: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          device: string
+          id: string
+          is_current: boolean
+          last_used_at: string
+        }[]
+      }
       my_plan: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2184,6 +2267,18 @@ export type Database = {
           waiting: number
         }[]
       }
+      my_sessions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          is_current: boolean
+          last_used_at: string
+          signed_in_at: string
+          user_agent: string
+        }[]
+      }
+      normalize_et_phone: { Args: { p: string }; Returns: string }
+      note_device: { Args: { p_device: string }; Returns: undefined }
       plan_shops: {
         Args: Record<PropertyKey, never>
         Returns: {

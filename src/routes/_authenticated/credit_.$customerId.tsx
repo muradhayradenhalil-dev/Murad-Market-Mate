@@ -33,7 +33,7 @@ import {
   customerReliability,
   itemsRevenue,
 } from "@/lib/finance";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { creditSalesQuery, customersQuery, paymentsQuery, deleteRow, allocationsQuery, shopProfileQuery } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
@@ -71,6 +71,7 @@ export const Route = createFileRoute("/_authenticated/credit_/$customerId")({
 });
 
 function CustomerPage() {
+  const { permissions } = Route.useRouteContext();
   const { customerId } = Route.useParams();
   const navigate = useNavigate();
   const view = Route.useSearch();
@@ -165,12 +166,12 @@ function CustomerPage() {
           paid={b.paid}
           balance={b.balance}
         />
-        <LedgerExcelButton
+        {permissions.export_data ? <LedgerExcelButton
           shopName={messageShopName(shop.data?.profile)}
           customerName={customer.name}
           phone={customer.phone}
           ledger={ledger}
-        />
+        /> : null}
         <Button size="sm" onClick={() => setPaying(true)}>
           {t("recordPayment")}
         </Button>
@@ -255,7 +256,7 @@ function CustomerPage() {
             <InstallmentPlan customer={customer} balance={b.balance} payments={myPays} />
 
             <div className="mt-5">
-              {!customer.archived && <QuickDebtForm customerId={customerId} />}
+              {!customer.archived && permissions.record_credit && <QuickDebtForm customerId={customerId} />}
               <p className="mt-2 text-xs text-muted-foreground">{t("debtPaymentOrder")}</p>
               {Number(customer.balance_adjustment) !== 0 && (
                 <p className="mt-2 text-sm">
@@ -295,7 +296,7 @@ function CustomerPage() {
                             />
                           </div>
                           <p className="mb-2 text-xs text-muted-foreground">
-                            {t("recordedBy")}: {h.sale.recorded_by_name || t("ownerLabel")} · {recordedAt(h.sale.created_at, lang)}
+                            {t("recordedBy")}: {h.sale.recorded_by_name || t("ownerLabel")} · {formatDateTime(h.sale.created_at, lang)}
                           </p>
                           <DebtItemsList items={debtItems.filter((i) => i.saleId === h.sale.id)} />
                           <DeleteCreditSale saleId={h.sale.id} />
@@ -308,7 +309,7 @@ function CustomerPage() {
                             </p>
                             <p className="text-muted-foreground">{h.payment.method}</p>
                             <p className="text-xs text-muted-foreground">
-                              {t("recordedBy")}: {h.payment.recorded_by_name || t("ownerLabel")} · {recordedAt(h.payment.created_at, lang)}
+                              {t("recordedBy")}: {h.payment.recorded_by_name || t("ownerLabel")} · {formatDateTime(h.payment.created_at, lang)}
                             </p>
                             {canHaveProof(h.payment.method) || h.payment.proof_path ? (
                               <Button variant="outline" size="sm" className="mt-2" onClick={() => setProofId(h.payment.id)}>
@@ -369,13 +370,6 @@ function CustomerPage() {
     </div>
   );
 }
-
-const recordedAt = (iso: string, lang: string) =>
-  new Date(iso).toLocaleString(lang === "am" ? "am-ET" : "en-GB", {
-    timeZone: "Africa/Addis_Ababa",
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
 
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (

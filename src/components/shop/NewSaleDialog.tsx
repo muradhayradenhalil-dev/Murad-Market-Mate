@@ -232,7 +232,7 @@ export function NewSaleDialog({
           <p className="text-sm text-muted-foreground">{t("saleStockLinkHint")}</p>
           <div className="space-y-2">
             <Label>{t("paymentMethod")}</Label>
-            <MethodPicker value={method} onChange={setMethod} options={PAYMENT_METHODS} />
+            <MethodPicker value={method} onChange={setMethod} options={permissions.record_credit || sale?.payment_method === "credit" ? PAYMENT_METHODS : PAYMENT_METHODS.filter((m) => m !== "credit")} keep={sale?.payment_method} />
           </div>
 
           {method === "cash" && total > 0 ? (() => {

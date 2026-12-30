@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { getRouteApi } from "@tanstack/react-router";
 import { Archive, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { CustomerDialog } from "./CustomerDialog";
 export function CustomerControls({ customer, balance, onRemoved }: { customer: Customer; balance: number; onRemoved?: () => void }) {
   const { t } = useI18n();
   const qc = useQueryClient();
+  const { permissions } = getRouteApi("/_authenticated").useRouteContext();
   const [editing, setEditing] = useState(false);
   const [newBalance, setNewBalance] = useState(String(balance));
   useEffect(() => setNewBalance(String(balance)), [balance]);
@@ -42,11 +44,11 @@ export function CustomerControls({ customer, balance, onRemoved }: { customer: C
     <Button type="button" variant="outline" size="sm" disabled={remove.isPending} onClick={() => (customer.archived || window.confirm(t("archiveHint"))) && remove.mutate()}>
       {customer.archived ? <RotateCcw /> : <Archive />} {t(customer.archived ? "restoreCustomer" : "archiveCustomer")}
     </Button>
-    <form className="w-full rounded-lg border bg-card p-3" onSubmit={(e) => { e.preventDefault(); if (window.confirm(t("balanceCorrectionHint"))) correct.mutate(); }}>
+    {permissions.record_credit ? <form className="w-full rounded-lg border bg-card p-3" onSubmit={(e) => { e.preventDefault(); if (window.confirm(t("balanceCorrectionHint"))) correct.mutate(); }}>
       <Label htmlFor={`balance-${customer.id}`}>{t("newCreditBalance")}</Label>
       <div className="mt-1 flex gap-2"><Input id={`balance-${customer.id}`} type="number" step="any" inputMode="decimal" value={newBalance} onChange={(e) => setNewBalance(e.target.value)} required /><Button type="submit" disabled={correct.isPending}>{t("setBalance")}</Button></div>
       <p className="mt-1 text-xs text-muted-foreground">{t("balanceCorrectionHint")}</p>
-    </form>
+    </form> : null}
     <CustomerDialog customer={customer} open={editing} onOpenChange={setEditing} />
   </>;
 }

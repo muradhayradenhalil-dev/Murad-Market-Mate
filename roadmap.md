@@ -197,3 +197,13 @@
 - [ ] Payment SMS checked with real messages — waits on real SMS from Murad
 - [ ] Sections 11, 12, 13, 20 (Credit, Stock, Money and Expenses, Receipts) — wait on section text
 - [ ] Section 17: business types — later, after real shop owners test (owner's decision)
+
+## Settings pages (December 30)
+- [x] Shop profile, Accounts and payments, Customers, Messages and reminders, Staff and permissions
+- [x] Modules on and off, with defaults by business type
+- [x] Notifications: push and email for overdue credit, low stock, payment received
+- [x] Language and region: language, currency, date format
+- [x] Data and backup: download, restore photos, refresh
+- [x] Security: devices logged in, sign out everywhere
+- [x] Top menu fits tablet width
+- [ ] Real phone alerts for low stock and payment received — waits on Murad switching them on in the published app

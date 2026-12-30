@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useLiveVoice, type LiveEvent } from "@/hooks/use-live-voice";
 import { supabase } from "@/integrations/supabase/client";
+import { currencyWord } from "@/lib/format";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +33,8 @@ const STATUS: Record<Op["status"], DictKey> = {
 };
 
 export function VoiceAssistant() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const br = currencyWord(lang);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [token, setToken] = useState("");
@@ -130,17 +132,17 @@ export function VoiceAssistant() {
               {op.proposal.kind === "sale" && (
                 <ul className="mt-1 text-muted-foreground">
                   {op.proposal.items.map((it, i) => (
-                    <li key={i}>{it.quantity} {it.unit} × {it.item_name} @ {it.unit_price} Br{it.line_total != null ? ` = ${it.line_total.toFixed(2)} Br` : ""}</li>
+                    <li key={i}>{it.quantity} {it.unit} × {it.item_name} @ {it.unit_price} {br}{it.line_total != null ? ` = ${it.line_total.toFixed(2)} ${br}` : ""}</li>
                   ))}
-                  <li className="font-semibold text-foreground">{op.proposal.total.toFixed(2)} Br · {op.proposal.payment_method}</li>
+                  <li className="font-semibold text-foreground">{op.proposal.total.toFixed(2)} {br} · {op.proposal.payment_method}</li>
                 </ul>
               )}
-              {op.proposal.kind === "delete_sale" && <p>{op.proposal.date} · {op.proposal.customer} · {op.proposal.total} Br</p>}
+              {op.proposal.kind === "delete_sale" && <p>{op.proposal.date} · {op.proposal.customer} · {op.proposal.total} {br}</p>}
               {op.proposal.kind === "expense" && (
-                <p className="mt-1 text-muted-foreground">{op.proposal.amount.toFixed(2)} Br · {op.proposal.category}{op.proposal.description ? ` · ${op.proposal.description}` : ""}</p>
+                <p className="mt-1 text-muted-foreground">{op.proposal.amount.toFixed(2)} {br} · {op.proposal.category}{op.proposal.description ? ` · ${op.proposal.description}` : ""}</p>
               )}
               {op.proposal.kind === "stock_in" && <p className="mt-1 text-muted-foreground">+{op.proposal.quantity} · {op.proposal.product_name}</p>}
-              {op.proposal.kind === "new_product" && <p className="mt-1 text-muted-foreground">{op.proposal.product_name} · +{op.proposal.quantity} {op.proposal.unit} · {t("unitCost")}: {op.proposal.unit_cost} Br · {t("unitPrice")}: {op.proposal.unit_price} Br</p>}
+              {op.proposal.kind === "new_product" && <p className="mt-1 text-muted-foreground">{op.proposal.product_name} · +{op.proposal.quantity} {op.proposal.unit} · {t("unitCost")}: {op.proposal.unit_cost} {br} · {t("unitPrice")}: {op.proposal.unit_price} {br}</p>}
               {op.error && <p className="mt-1 text-destructive">{op.error}</p>}
             </div>
           ))}

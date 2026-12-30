@@ -182,6 +182,7 @@ function CustomerRow({
   onPay: () => void;
 }) {
   const { t, lang } = useI18n();
+  const { permissions } = Route.useRouteContext();
   const shopAm = messageShopName(useQuery(shopProfileQuery()).data?.profile);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -310,7 +311,7 @@ function CustomerRow({
 
           <InstallmentPlan customer={customer} balance={balance.balance} payments={payments} />
           <div className="mt-4">
-            {!customer.archived && <QuickDebtForm customerId={customer.id} />}
+            {!customer.archived && permissions.record_credit && <QuickDebtForm customerId={customer.id} />}
             <p className="mt-2 text-xs text-muted-foreground">{t("debtPaymentOrder")}</p>
             {Number(customer.balance_adjustment) !== 0 && <p className="mt-2 text-sm">{t("balanceCorrection")}: <Money value={Number(customer.balance_adjustment)} signed /></p>}
             {Number(customer.balance_adjustment) > 0 && <DebtItemsList items={debtItems.filter((i) => i.saleId === "balance-correction").map((i) => ({ ...i, itemName: t("balanceCorrection") }))} editable={false} />}

@@ -1,3 +1,4 @@
+import { useModules } from "@/hooks/use-modules";
 import { OwnerSalesView } from "@/components/shop/OwnerSalesView";
 import { canViewOwnerSales } from "@/lib/roles";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -48,6 +49,7 @@ function SalesPage() {
   const [profitMode, setProfitMode] = useState<"gross" | "net" | null>(null);
   const { data = [], isLoading } = useQuery(salesRangeQuery(day, day));
   const expenses = useQuery({ ...expensesRangeQuery(day, day), enabled: canViewOwnerSales(role, permissions.see_profit) });
+  const modules = useModules();
   const summary = useMemo(() => summarize(data, expenses.data ?? [], []), [data, expenses.data]);
 
   return (
@@ -56,7 +58,7 @@ function SalesPage() {
         title={t("sales")}
         action={
           <div className="flex flex-wrap gap-2">
-            {canOpen(role, "/scan") ? (
+            {modules.scan && canOpen(role, "/scan") ? (
               <Button asChild variant="outline" size="lg">
                 <Link to="/scan"><ScanLine /> {t("scanBarcode")}</Link>
               </Button>

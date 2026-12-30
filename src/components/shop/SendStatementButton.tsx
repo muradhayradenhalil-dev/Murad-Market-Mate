@@ -21,6 +21,7 @@ import {
   defaultChannel,
   messageName,
   smsMessage,
+  whatsappTemplate,
   type Channel,
 } from "@/lib/customer-messages";
 import { customerStatementDoc } from "@/lib/customer-statements";
@@ -77,7 +78,7 @@ export function SendStatementButton({ customer, ledger }: { customer: Customer; 
     shop: shopName,
   };
   const sms = smsMessage(profile?.sms_template, vars);
-  const text = channel === "sms" ? sms.text : chatMessage(profile?.chat_template, vars);
+  const text = channel === "sms" ? sms.text : chatMessage(channel === "whatsapp" ? whatsappTemplate(profile) : profile?.chat_template, vars);
   const canShareFiles =
     typeof navigator !== "undefined" && typeof navigator.canShare === "function";
 

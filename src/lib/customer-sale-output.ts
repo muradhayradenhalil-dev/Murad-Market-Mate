@@ -5,10 +5,14 @@ import { formatMoney } from "./format";
 import { translate, type DictKey } from "./i18n";
 import type { ReceiptDetails } from "./print-receipt";
 
+/** The owner's own header text, one line per row. */
+export const receiptHeaderLines = (p?: { receipt_header?: string | null } | null) => (p?.receipt_header ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+
 /** Only this explicit selling-price projection enters customer receipts or screenshots. */
 export function customerSaleReceipt(
   sale: DebtSaleLike & { payment_method: string; customers?: { name: string } | null },
   shopName = DEFAULT_SHOP_NAME,
+  text: { receipt_header?: string | null; receipt_footer?: string | null } | null = null,
 ): ReceiptDetails {
   const statement = customerStatement([sale]);
   if (statement.items.some((i) => !isAmharicItemName(i.name)))
@@ -23,7 +27,7 @@ export function customerSaleReceipt(
     lang: "am",
     title: t("printReceipt"),
     storeName: shopName,
-    contact: [],
+    contact: receiptHeaderLines(text),
     lines: [
       `${t("date")}: ${sale.sale_date} · ${time}`,
       sale.customers?.name || t("walkInCustomer"),
@@ -36,6 +40,6 @@ export function customerSaleReceipt(
       })),
       { label: t("total"), value: formatMoney(statement.total, "am") },
     ],
-    footer: t("receiptThanks"),
+    footer: text?.receipt_footer?.trim() || t("receiptThanks"),
   };
 }

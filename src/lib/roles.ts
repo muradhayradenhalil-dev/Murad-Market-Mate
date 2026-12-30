@@ -1,6 +1,8 @@
 export type ShopRole = "owner" | "manager" | "cashier" | "stock" | "viewer";
 export const STAFF_ROLES = ["manager", "cashier", "stock", "viewer"] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
+/** Roles the owner can give today. Stock keeper and viewer still work for anyone who already has them. */
+export const ASSIGNABLE_ROLES = ["manager", "cashier"] as const satisfies readonly StaffRole[];
 
 export type AppPath =
   | "/dashboard"
@@ -25,7 +27,7 @@ export type AppPath =
   | "/setup"
   | "/more";
 
-export type RolePermissions = { see_profit: boolean; see_credit: boolean; edit_stock: boolean; delete_records: boolean };
+export type RolePermissions = { see_profit: boolean; see_credit: boolean; edit_stock: boolean; delete_records: boolean; record_credit: boolean; export_data: boolean };
 
 const ACCESS: Record<ShopRole, AppPath[]> = {
   owner: [
@@ -107,8 +109,15 @@ export function canUseMoney(role: ShopRole) {
 export function permissionLocked(role: StaffRole, key: keyof RolePermissions) {
   if (key === "see_profit") return role !== "manager";
   if (role === "cashier") return key === "edit_stock";
-  if (role === "viewer") return key === "edit_stock" || key === "delete_records";
+  if (role === "viewer") return key !== "see_credit";
+  if (role === "stock") return key === "record_credit" || key === "export_data" || key === "see_credit";
   return false;
+}
+
+/** A role's switches as the database reads them: stored values, or the starting ones, with locked switches off. */
+export function rolePermissions(role: StaffRole, stored?: Partial<RolePermissions> | null): RolePermissions {
+  const start: RolePermissions = { see_profit: false, see_credit: role !== "stock", edit_stock: role === "manager" || role === "stock", delete_records: role !== "viewer", record_credit: true, export_data: role === "manager" };
+  return Object.fromEntries((Object.keys(start) as (keyof RolePermissions)[]).map((k) => [k, !permissionLocked(role, k) && (stored?.[k] ?? start[k])])) as RolePermissions;
 }
 
 /** Cost/profit sales views are for the actual shop owner, never staff. */

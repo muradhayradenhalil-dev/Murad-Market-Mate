@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/shop/AppShell";
 import { Money } from "@/components/shop/Money";
 import { MethodBadge } from "@/components/shop/MethodBadge";
+import { useMethods } from "@/components/shop/MethodBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
@@ -58,7 +59,7 @@ function LoansPage() {
     const ok = printBrowserReceipt({
       title: t(payment ? "repaymentReceipt" : "loanReceipt"), lang,
       storeName: p?.store_name || t("myShop"), logoUrl: shop?.logoUrl,
-      contact: [p?.address, p?.phone, p?.tin ? `${t("tin")}: ${p.tin}` : null].filter((v): v is string => Boolean(v)),
+      contact: [...(p?.receipt_header?.trim() ? p.receipt_header.trim().split("\n") : []), p?.address, p?.phone, p?.tin ? `${t("tin")}: ${p.tin}` : null].filter((v): v is string => Boolean(v)),
       lines: [`${t("borrower")}: ${loan.borrower_name}`, `${t("date")}: ${payment?.paid_on || loan.lent_on}`, `${t("loanReceipt")}: ${loan.id}`, ...(payment ? [t(payment.method as ReceiveMethod), payment.note || ""] : [loan.note || ""])].filter(Boolean),
       rows: [
         { label: t("totalLent"), value: formatMoney(summary.lent, lang) },
@@ -115,12 +116,13 @@ function LoanDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
 }
 
 function RepaymentDialog({ loan, balance, onClose, onSaved }: { loan: PersonalLoan; balance: number; onClose: () => void; onSaved: () => void }) {
-  const { t } = useI18n(); const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO()); const [method, setMethod] = useState<ReceiveMethod>('cash'); const [note, setNote] = useState('');
+  const methods = useMethods(RECEIVE_METHODS);
+  const { t } = useI18n(); const [amount, setAmount] = useState(''); const [date, setDate] = useState(todayISO()); const [method, setMethod] = useState<ReceiveMethod>(() => methods[0] ?? 'cash'); const [note, setNote] = useState('');
   const save = useMutation({ mutationFn: async () => { const { error } = await supabase.from('loan_repayments').insert({ loan_id: loan.id, amount: Number(amount), paid_on: date, method, note: note.trim() || null }); if (error) throw error; }, onSuccess: () => { onSaved(); onClose(); toast.success(t('paymentSaved')); }, onError: () => toast.error(t('somethingWrong')) });
   return <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent><DialogHeader><DialogTitle>{t('recordPayment')} · {loan.borrower_name}</DialogTitle></DialogHeader><p className="text-sm">{t('balance')}: <Money value={balance} /></p><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (Number(amount) > balance) { toast.error(t('repaymentTooMuch')); return; } if (date < loan.lent_on) { toast.error(t('invalidLoanDate')); return; } if (Number(amount) > 0) save.mutate(); }}>
     <Field id="repay-amount" label={t('amount')}><Input id="repay-amount" type="number" min="0.01" max={balance} step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
     <Field id="repay-date" label={t('date')}><Input id="repay-date" type="date" required min={loan.lent_on} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-    <div className="space-y-2"><Label>{t('paymentMethod')}</Label><div className="flex flex-wrap gap-2">{RECEIVE_METHODS.map((m) => <Button key={m} type="button" variant={method === m ? 'secondary' : 'outline'} aria-pressed={method === m} onClick={() => setMethod(m)}>{t(m)}</Button>)}</div></div>
+    <div className="space-y-2"><Label>{t('paymentMethod')}</Label><div className="flex flex-wrap gap-2">{methods.map((m) => <Button key={m} type="button" variant={method === m ? 'secondary' : 'outline'} aria-pressed={method === m} onClick={() => setMethod(m)}>{t(m)}</Button>)}</div></div>
     <Field id="repay-note" label={t('note')}><Input id="repay-note" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
     <DialogFooter><Button type="button" variant="outline" onClick={onClose}>{t('cancel')}</Button><Button type="submit" disabled={save.isPending}>{t(save.isPending ? 'loading' : 'save')}</Button></DialogFooter>
   </form></DialogContent></Dialog>;

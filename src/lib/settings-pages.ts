@@ -1,24 +1,27 @@
-import { BadgeCheck, DatabaseBackup, Languages, ListChecks, MessageSquareText, Store, Users, Wallet, type LucideIcon } from "lucide-react";
+import { BadgeCheck, BellRing, Blocks, DatabaseBackup, Languages, ListChecks, MessageSquareText, ShieldCheck, Store, UserRoundCog, Users, Wallet, type LucideIcon } from "lucide-react";
 import type { DictKey } from "./i18n";
 
-export const SETTINGS_PAGES = ["shop", "payment", "setup", "staff", "customers", "backup", "plan", "language"] as const;
+export const SETTINGS_PAGES = ["shop", "payment", "customers", "messages", "staff", "modules", "notifications", "region", "backup", "security", "plan", "setup"] as const;
 export type SettingsPage = (typeof SETTINGS_PAGES)[number];
 
 export const SETTINGS_INFO: Record<SettingsPage, { title: DictKey; hint: DictKey; icon: LucideIcon }> = {
   shop: { title: "set_shop", hint: "set_shopHint", icon: Store },
   payment: { title: "set_payment", hint: "set_paymentHint", icon: Wallet },
   setup: { title: "setupTitle", hint: "set_setupHint", icon: ListChecks },
-  staff: { title: "staff", hint: "set_staffHint", icon: Users },
-  customers: { title: "set_customers", hint: "set_customersHint", icon: MessageSquareText },
+  staff: { title: "staff", hint: "set_staffHint", icon: UserRoundCog },
+  customers: { title: "set_customers", hint: "set_customersHint", icon: Users },
+  messages: { title: "set_messages", hint: "set_messagesHint", icon: MessageSquareText },
   backup: { title: "set_backup", hint: "set_backupHint", icon: DatabaseBackup },
   plan: { title: "set_plan", hint: "set_planHint", icon: BadgeCheck },
-  language: { title: "language", hint: "set_languageHint", icon: Languages },
+  modules: { title: "set_modules", hint: "set_modulesHint", icon: Blocks },
+  notifications: { title: "set_notifications", hint: "set_notificationsHint", icon: BellRing },
+  region: { title: "set_region", hint: "set_regionHint", icon: Languages },
+  security: { title: "set_security", hint: "set_securityHint", icon: ShieldCheck },
 };
 
 export const SETTINGS_GROUPS: { title: DictKey; pages: SettingsPage[] }[] = [
-  { title: "settingsGroupShop", pages: ["shop", "payment", "setup"] },
-  { title: "settingsGroupPeople", pages: ["staff", "customers"] },
-  { title: "settingsGroupApp", pages: ["plan", "backup", "language"] },
+  { title: "settingsGroupShop", pages: ["shop", "payment", "customers", "messages", "staff"] },
+  { title: "settingsGroupApp", pages: ["modules", "notifications", "region", "backup", "security", "plan", "setup"] },
 ];
 
 const WEEK = 7 * 86_400_000;

@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/shop/AppShell";
+import { useModules } from "@/hooks/use-modules";
 import { useI18n } from "@/lib/i18n";
 import { moreItemsFor } from "@/lib/nav";
 
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/more")({
 function MorePage() {
   const { t } = useI18n();
   const { role, permissions } = Route.useRouteContext();
-  const items = moreItemsFor(role, permissions);
+  const items = moreItemsFor(role, permissions, useModules());
   return (
     <div>
       <PageHeader title={t("more")} subtitle={t("moreSubtitle")} />

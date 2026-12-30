@@ -1,3 +1,4 @@
+import { useModules } from "@/hooks/use-modules";
 import { stockBarPct } from "@/lib/finance";
 import { explainError } from "@/lib/errors";
 import { categorySuggestions } from "@/lib/business-presets";
@@ -53,6 +54,7 @@ const unitKey = (u: string) => `unit_${u}` as DictKey;
 function InventoryPage() {
   const { t, lang } = useI18n();
   const { permissions } = getRouteApi("/_authenticated").useRouteContext();
+  const modules = useModules();
   const lowOnly = false;
   const [audit, setAudit] = useState(false);
   const [adjusting, setAdjusting] = useState<Product | null>(null);
@@ -121,15 +123,15 @@ function InventoryPage() {
         title={t("inventory")}
         action={
           <div className="flex flex-wrap gap-2 print:hidden">
-            <Button variant="outline" disabled={printing.isPending} onClick={() => { const w = window.open("", "_blank", "width=420,height=680"); if (!w) { toast.error(t("printBlocked")); return; } printing.mutate(w); }}>
+            {permissions.export_data ? <Button variant="outline" disabled={printing.isPending} onClick={() => { const w = window.open("", "_blank", "width=420,height=680"); if (!w) { toast.error(t("printBlocked")); return; } printing.mutate(w); }}>
               <Printer /> {t("printStock")}
-            </Button>
-            <Button variant="outline" onClick={() => setScanning(true)}>
+            </Button> : null}
+            {modules.scan ? <Button variant="outline" onClick={() => setScanning(true)}>
               <ScanLine /> {t("scanBarcode")}
-            </Button>
-            <Button variant="outline" onClick={() => setReceipt(true)}>
+            </Button> : null}
+            {modules.scan ? <Button variant="outline" onClick={() => setReceipt(true)}>
               <Camera /> {t("scanReceipt")}
-            </Button>
+            </Button> : null}
             <Button disabled={!permissions.edit_stock} variant="hero" onClick={() => { setNewCode(""); setEditing("new"); }}>
               <Plus /> {t("newProduct")}
             </Button>
@@ -140,7 +142,7 @@ function InventoryPage() {
       {lowCount > 0 ? (
         <div role="status" data-testid="low-stock-banner" className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-loss/40 bg-loss/10 p-3 print:hidden">
           <p className="min-w-0 text-sm font-semibold">{lowCount} {t(lowCount === 1 ? "lowBannerOne" : "lowBanner")}</p>
-          <Button asChild size="sm" variant="hero"><Link to="/reorder">{t("restockAll")}</Link></Button>
+          {modules.reorder ? <Button asChild size="sm" variant="hero"><Link to="/reorder">{t("restockAll")}</Link></Button> : null}
         </div>
       ) : null}
       <section className="grid grid-cols-2 gap-3">
@@ -148,10 +150,10 @@ function InventoryPage() {
           <p className="text-xs font-semibold opacity-80">{t("stockValue")}</p>
           <Money value={value} className="mt-1 block whitespace-normal font-display text-[clamp(1.05rem,5.4vw,1.5rem)] font-bold leading-tight [overflow-wrap:anywhere]" />
         </div>
-        <Link to="/reorder" aria-label={t("reorderList")} className="min-w-0 rounded-2xl border bg-card p-4 text-left shadow-soft">
+        <Link to="/reorder" disabled={!modules.reorder} aria-label={modules.reorder ? t("reorderList") : undefined} className="min-w-0 rounded-2xl border bg-card p-4 text-left shadow-soft">
           <p className="text-xs font-semibold text-muted-foreground">{t("lowStock")}</p>
           <p className={`num mt-1 font-display text-2xl font-bold ${lowCount ? "text-loss" : ""}`}>{lowCount}</p>
-          <p className="text-[11px] text-muted-foreground">{t("reorderList")}</p>
+          {modules.reorder ? <p className="text-[11px] text-muted-foreground">{t("reorderList")}</p> : null}
         </Link>
       </section>
 

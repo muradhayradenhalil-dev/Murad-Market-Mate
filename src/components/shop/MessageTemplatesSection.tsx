@@ -20,6 +20,7 @@ import {
   sampleVars,
   smsMessage,
   templateIssues,
+  whatsappTemplate,
   type TemplateIssue,
 } from "@/lib/customer-messages";
 import { useI18n, type DictKey } from "@/lib/i18n";
@@ -47,7 +48,7 @@ export function MessageTemplatesSection() {
     shop: DEFAULT_SHOP_NAME,
     sms: DEFAULT_SMS_TEMPLATE,
     chat: DEFAULT_CHAT_TEMPLATE,
-    details: "",
+    whatsapp: DEFAULT_CHAT_TEMPLATE,
   });
   const [dirty, setDirty] = useState(false);
   useEffect(() => {
@@ -57,7 +58,7 @@ export function MessageTemplatesSection() {
       shop: p?.message_shop_name ?? messageShopName(p),
       sms: p?.sms_template ?? DEFAULT_SMS_TEMPLATE,
       chat: p?.chat_template ?? DEFAULT_CHAT_TEMPLATE,
-      details: p?.statement_payment_details ?? "",
+      whatsapp: whatsappTemplate(p),
     });
     // Unsaved edits are kept when the shop details reload (e.g. after saving another card).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,6 +68,7 @@ export function MessageTemplatesSection() {
     setF(next);
   };
   const smsIssues = templateIssues("sms", f.sms, f.shop);
+  const whatsappIssues = templateIssues("chat", f.whatsapp, f.shop);
   const chatIssues = templateIssues("chat", f.chat, f.shop);
   const threshold = Number(f.threshold);
   const invalid =
@@ -83,7 +85,8 @@ export function MessageTemplatesSection() {
         sms_template: f.sms.trim() && f.sms.trim() !== DEFAULT_SMS_TEMPLATE ? f.sms.trim() : null,
         chat_template:
           f.chat.trim() && f.chat.trim() !== DEFAULT_CHAT_TEMPLATE ? f.chat.trim() : null,
-        statement_payment_details: f.details.trim() || null,
+        // Kept separate only when it really differs from the Telegram text.
+        whatsapp_template: f.whatsapp.trim() && f.whatsapp.trim() !== (f.chat.trim() || DEFAULT_CHAT_TEMPLATE) ? f.whatsapp.trim() : null,
       }),
     onSuccess: () => {
       setDirty(false);
@@ -99,7 +102,7 @@ export function MessageTemplatesSection() {
       <h2 className="text-lg font-bold">{t("messageTemplates")}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{t("messageTemplatesHint")}</p>
       <form
-        className="mt-4 grid gap-4 md:grid-cols-2"
+        className="mt-4 grid gap-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (!invalid) save.mutate();
@@ -148,7 +151,7 @@ export function MessageTemplatesSection() {
         />
         <TemplateField
           id="mt-chat"
-          label={t("chatTemplate")}
+          label={t("telegramTemplate")}
           value={f.chat}
           max={1500}
           onChange={(chat) => edit({ ...f, chat })}
@@ -157,18 +160,17 @@ export function MessageTemplatesSection() {
           count={String(chatMessage(f.chat, vars).length)}
           issues={chatIssues.map((i) => t(ISSUE[i]))}
         />
-        <div className="space-y-1.5 md:col-span-2">
-          <Label htmlFor="mt-details">{t("paymentDetails")}</Label>
-          <Textarea
-            id="mt-details"
-            lang="am"
-            rows={3}
-            maxLength={600}
-            value={f.details}
-            onChange={(e) => edit({ ...f, details: e.target.value })}
-          />
-          <p className="text-xs text-muted-foreground">{t("paymentDetailsHint")}</p>
-        </div>
+        <TemplateField
+          id="mt-whatsapp"
+          label={t("whatsappTemplate")}
+          value={f.whatsapp}
+          max={1500}
+          onChange={(whatsapp) => edit({ ...f, whatsapp })}
+          onReset={() => edit({ ...f, whatsapp: DEFAULT_CHAT_TEMPLATE })}
+          preview={chatMessage(f.whatsapp, vars)}
+          count={String(chatMessage(f.whatsapp, vars).length)}
+          issues={whatsappIssues.map((i) => t(ISSUE[i]))}
+        />
         <div className="md:col-span-2">
           <Button type="submit" variant="hero" disabled={save.isPending || invalid}>
             <Save /> {t("save")}

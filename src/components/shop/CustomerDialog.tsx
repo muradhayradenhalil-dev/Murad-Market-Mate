@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { normalizePhone, validPhone } from "@/lib/phone";
 import { createCustomer, updateCustomer, type Customer } from "@/lib/shop-data";
 
 export function CustomerDialog({
@@ -53,10 +54,11 @@ export function CustomerDialog({
   const save = useMutation({
     mutationFn: async () => {
       if (!name.trim()) throw new Error(t("nameRequired"));
+      if (phone !== (customer?.phone ?? "") && !validPhone(phone)) throw new Error(t("phoneInvalid"));
       const fields = {
         name: name.trim(),
         title: title || null,
-        phone: phone.trim() || null,
+        phone: normalizePhone(phone),
         note: note.trim() || null,
         credit_limit: limit.trim() ? Math.max(0, Number(limit)) : null,
         credit_due_on: due || null,
@@ -105,9 +107,10 @@ export function CustomerDialog({
               id="c-phone"
               type="tel"
               inputMode="tel"
-              placeholder="09…"
+              placeholder="+251…"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
+              onBlur={() => setPhone(normalizePhone(phone) ?? "")}
             />
           </div>
           <div className="space-y-1.5">

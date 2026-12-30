@@ -32,7 +32,7 @@ export function SaleCard({ sale, allowDelete }: { sale: SaleWithItems; allowDele
   const { data: shop } = useQuery(shopProfileQuery());
   const printReceipt = () => {
     try {
-      const printed = printBrowserReceipt({ ...customerSaleReceipt(sale, messageShopName(shop?.profile)), logoUrl: shop?.logoUrl });
+      const printed = printBrowserReceipt({ ...customerSaleReceipt(sale, messageShopName(shop?.profile), shop?.profile), logoUrl: shop?.logoUrl });
       if (!printed) toast.error(t("printBlocked"));
     } catch {
       toast.error(t("customerNameNeeded"));

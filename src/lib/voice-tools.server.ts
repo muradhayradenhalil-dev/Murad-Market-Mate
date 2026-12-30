@@ -288,7 +288,9 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void, 
     }
     if (name === "find_customers") {
       const q = (str(args["query"], 80) ?? "").replace(/[%,()]/g, " ").trim();
-      const { data, error } = await db.from("customers").select("id, name, phone, credit_limit").eq("archived", false).or(`name.ilike.%${q}%,phone.ilike.%${q}%`).limit(8);
+      // Numbers are saved as +251…, but people say them with a leading 0.
+      const phoneTerm = /^[\d\s+-]+$/.test(q) ? q.replace(/\D/g, "").replace(/^(251|0)/, "") || q : q;
+      const { data, error } = await db.from("customers").select("id, name, phone, credit_limit").eq("archived", false).or(`name.ilike.%${q}%,phone.ilike.%${phoneTerm}%`).limit(8);
       if (error) throw new Error(error.message);
       if (data?.length) return { customers: data };
       const all = await db.from("customers").select("id, name, phone, credit_limit").eq("archived", false).order("name").limit(300);
@@ -351,7 +353,7 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void, 
     }
     if (name === "bank_activity") {
       const date = str(args["date"],10); if(!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Specify a date");
-      const accounts=await db.from("money_accounts").select("id,name,kind,opening_balance").in("kind",["bank","telebirr"]).order("id");if(accounts.error)throw new Error(accounts.error.message);
+      const accounts=await db.from("money_accounts").select("id,name,nickname,kind,opening_balance").in("kind",["bank","telebirr"]).order("id");if(accounts.error)throw new Error(accounts.error.message);
       let query=db.from("account_transactions").select("id,account_id,direction,amount,txn_date,description").eq("txn_date",date).order("created_at",{ascending:false}).limit(50);
       const account=str(args["account_id"],64);if(account)query=query.eq("account_id",account);
       const {data,error}=await query;if(error)throw new Error(error.message);return {accounts:accounts.data,transactions:data,preview_limit:50};
@@ -369,6 +371,13 @@ export function createShopTools(db: Db, onUpdate: (update: ShopUpdate) => void, 
       if (previous?.error) throw new Error("Sale to correct not found");
       const method = args["payment_method"];
       if (typeof method !== "string" || !PAYMENT_METHODS.includes(method as never)) throw new Error("Invalid payment method");
+      const shop = await db.from("shop_profile").select("payment_methods").maybeSingle();
+      if (shop.error) throw new Error(shop.error.message);
+      if (!target && shop.data && !shop.data.payment_methods.includes(method)) return { error: "This payment method is switched off in Settings. Say so and ask for another one." };
+      if (method === "credit") {
+        const allowed = await db.rpc("shop_can", { area: "record_credit" });
+        if (!allowed.data) return { error: "This account is not allowed to record credit. Say so in one short sentence." };
+      }
       const customer = str(args["customer_id"], 64);
       if (method === "credit" && !customer) return { error: "A credit sale needs a customer. Use find_customers first." };
       const raw = Array.isArray(args["items"]) ? (args["items"] as unknown[]) : [];

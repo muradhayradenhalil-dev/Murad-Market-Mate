@@ -1,3 +1,4 @@
+import { useModules } from "@/hooks/use-modules";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Coffee } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/reports")({
 const toItems = (sales: SaleWithItems[]): DatedItem[] => sales.flatMap((s) => s.sale_items.map((i) => ({ ...i, date: s.sale_date })));
 
 function ReportsPage() {
+  const modules = useModules();
   const { t } = useI18n();
   const today = todayISO();
   const [from, setFrom] = useState(`${today.slice(0, 8)}01`);
@@ -54,7 +56,7 @@ function ReportsPage() {
     loanRepayments: repay.data.filter((r) => inRange(r.paid_on)),
   }) : null;
   return <div className="space-y-8">
-    <PageHeader title={t("reports")} subtitle={t("reportsSubtitle")} action={<Button asChild variant="outline"><Link to="/ventures"><Coffee /> {t("ventures")}</Link></Button>} />
+    <PageHeader title={t("reports")} subtitle={t("reportsSubtitle")} action={modules.ventures ? <Button asChild variant="outline"><Link to="/ventures"><Coffee /> {t("ventures")}</Link></Button> : null} />
     <section className="space-y-4" aria-labelledby="pl-title">
       <h2 id="pl-title" className="text-xl font-bold">{t("profitLoss")}</h2>
       <div className="grid max-w-xl grid-cols-3 gap-2" role="group" aria-label={t("profitLoss")}>

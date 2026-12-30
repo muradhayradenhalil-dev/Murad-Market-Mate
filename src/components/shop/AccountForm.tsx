@@ -17,17 +17,19 @@ export function AccountForm({ onSaved, onCancel, onDirty }: { onSaved?: () => vo
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const [kind, setKind] = useState<AccountKind>("bank");
+  const [nickname, setNickname] = useState("");
   const [opening, setOpening] = useState("");
-  const dirty = name.trim() !== "" || opening !== "";
+  const dirty = name.trim() !== "" || nickname.trim() !== "" || opening !== "";
   useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
   const save = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("money_accounts").insert({ name: name.trim(), kind, opening_balance: Number(opening) || 0 });
+      const { error } = await supabase.from("money_accounts").insert({ name: name.trim(), nickname: nickname.trim() || null, kind, opening_balance: Number(opening) || 0 });
       if (error) throw error;
     },
     onSuccess: () => {
       toast.success(t("accountSaved"));
       setName("");
+      setNickname("");
       setOpening("");
       qc.invalidateQueries();
       onSaved?.();
@@ -55,6 +57,10 @@ export function AccountForm({ onSaved, onCancel, onDirty }: { onSaved?: () => vo
       <div className="space-y-1.5">
         <Label htmlFor="a-name">{t("accountName")}</Label>
         <Input id="a-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("accountNameHint")} required />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="a-nick">{t("nickname")}</Label>
+        <Input id="a-nick" value={nickname} maxLength={60} onChange={(e) => setNickname(e.target.value)} placeholder={t(kind === "telebirr" ? "nicknameTelebirr" : "nicknameBank")} />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="a-open">{t("openingBalance")}</Label>

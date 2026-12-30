@@ -5,7 +5,7 @@ function fixture(){
  const product={id:"p1",name:"ውሃ",unit:"piece",unit_price:50,unit_cost:40,stock:20};
  const saved={id:"sale-1",sale_date:"2026-12-12",sale_items:[{id:"item-1",product_id:"p1"}]};
  const rpc=vi.fn(async()=>({data:"sale-1",error:null}));
- const db={rpc,from:(table:string)=>{const c:Record<string,unknown>={};c["select"]=()=>c;c["eq"]=()=>c;c["in"]=async()=>({data:[product],error:null});c["single"]=async()=>({data:saved,error:null});return c;}};
+ const db={rpc,from:(table:string)=>{const c:Record<string,unknown>={};c["select"]=()=>c;c["eq"]=()=>c;c["in"]=async()=>({data:[product],error:null});c["maybeSingle"]=async()=>({data:{payment_methods:["cash","credit"]},error:null});c["single"]=async()=>({data:saved,error:null});return c;}};
  return {tools:createShopTools(db as never,()=>{},FULL_ACCESS),rpc};
 }
 const args={items:[{product_id:"p1",quantity:2,unit_price:50,line_total:null,amount_birr:null,units_per_bulk:1}],payment_method:"cash",customer_id:null};

@@ -16,7 +16,7 @@ import { roundTo } from "@/lib/finance";
 import { formatDate, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { matchSms, parsePaymentSms, smsWindow, type SmsCandidate, type SmsMethod } from "@/lib/payment-sms";
-import { confirmPaymentSms, customersQuery, moneyAccountsQuery, paymentSmsQuery, paymentsRangeQuery, salesRangeQuery, undoPaymentSms } from "@/lib/shop-data";
+import { confirmPaymentSms, customersQuery, matchPaymentSms, moneyAccountsQuery, paymentSmsQuery, paymentsRangeQuery, salesRangeQuery, undoPaymentSms } from "@/lib/shop-data";
 
 export const Route = createFileRoute("/_authenticated/payment-sms")({
   head: () => ({
@@ -71,7 +71,12 @@ function PaymentSmsPage() {
 
   const amount = roundTo(Number(form?.amount) || 0, 2);
   const reference = (form?.reference ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const already = matched.data?.find((m) => m.reference === reference);
+  const known = matched.data?.find((m) => m.reference === reference);
+  // A message kept earlier can still be matched; one that has its record cannot be used again.
+  const waiting = known && !known.sale_id && !known.debt_payment_id ? known : undefined;
+  const already = waiting ? undefined : known;
+  const unmatched = (matched.data ?? []).filter((m) => !m.sale_id && !m.debt_payment_id);
+  const confirmed = (matched.data ?? []).filter((m) => m.sale_id || m.debt_payment_id);
   const loading = matched.isPending || sales.isPending || payments.isPending || customers.isPending;
   const failed = matched.error ?? sales.error ?? payments.error ?? customers.error;
   const found = useMemo(() => {
@@ -80,7 +85,7 @@ function PaymentSmsPage() {
     return matchSms({ method: form.method, amount, date: form.date }, sales.data ?? [], payments.data ?? [], (id) => names.get(id) ?? null, matched.data ?? []);
   }, [form, amount, loading, customers.data, sales.data, payments.data, matched.data]);
   // The account in the message helps the owner pick the right one when saving a new payment.
-  const accountId = form ? accounts.data?.filter((a) => a.kind === form.method && (form.method === "telebirr" || (tail && a.name.replace(/\D/g, "").endsWith(tail)))) : undefined;
+  const accountId = form ? accounts.data?.filter((a) => a.kind === form.method && (form.method === "telebirr" || (tail && a.number.replace(/\D/g, "").endsWith(tail)))) : undefined;
 
   const done = () => {
     toast.success(t("smsConfirmed"));
@@ -91,9 +96,15 @@ function PaymentSmsPage() {
   const confirm = useMutation({
     mutationFn: (link: { sale_id?: string; debt_payment_id?: string }) => {
       if (!form || reference.length < 6) throw new Error(t("smsNeedReference"));
+      if (waiting) return matchPaymentSms(waiting.id, link);
       return confirmPaymentSms({ method: form.method, amount, reference, sender: form.sender.trim() || null, received_on: form.date, ...link });
     },
     onSuccess: done,
+    onError: fail,
+  });
+  const keep = useMutation({
+    mutationFn: () => confirmPaymentSms({ method: form!.method, amount, reference, sender: form!.sender.trim() || null, received_on: form!.date }),
+    onSuccess: () => { toast.success(t("smsKept")); setText(""); setForm(null); qc.invalidateQueries({ queryKey: ["payment_sms"] }); },
     onError: fail,
   });
   const undo = useMutation({
@@ -119,7 +130,7 @@ function PaymentSmsPage() {
         <section className={`${card} space-y-4`}>
           <h2 className="text-lg font-bold">{t("smsRead")}</h2>
           {outgoing ? <p role="alert" className="rounded-2xl bg-credit/20 p-4">{t("smsOutgoing")}</p> : null}
-          <MethodPicker value={form.method} onChange={(m) => set({ method: m })} options={["telebirr", "bank"] as SmsMethod[]} />
+          <MethodPicker all value={form.method} onChange={(m) => set({ method: m })} options={["telebirr", "bank"] as SmsMethod[]} />
           <div className="grid grid-cols-2 gap-3">
             <Field id="sms-amount" label={t("amount")}><Input id="sms-amount" type="number" inputMode="decimal" min="0" step="0.01" className="num" value={form.amount} onChange={(e) => set({ amount: e.target.value })} /></Field>
             <Field id="sms-date" label={t("date")}><Input id="sms-date" type="date" max={today} value={form.date} onChange={(e) => set({ date: e.target.value })} /></Field>
@@ -136,19 +147,38 @@ function PaymentSmsPage() {
             <p className="text-muted-foreground">{t("loading")}</p>
           ) : (
             <div className="space-y-3" data-testid="sms-matches">
+              {waiting ? <p role="status" className="rounded-2xl bg-credit/20 p-3">{t("smsWaiting")}</p> : null}
               <h3 className="font-bold">{found.length ? t("smsFound") : t("smsNotFound")}</h3>
               {found.map((c) => <Candidate key={c.id} c={c} busy={confirm.isPending || !canWrite} onPick={() => confirm.mutate(c.kind === "sale" ? { sale_id: c.id } : { debt_payment_id: c.id })} />)}
               {canWrite ? <Button type="button" variant={found.length ? "outline" : "hero"} className="h-auto min-h-11 w-full whitespace-normal py-2" onClick={() => setPaying(true)}><HandCoins /> {t("smsNewPayment")}</Button> : null}
+              {canWrite && !waiting ? <Button type="button" variant="outline" className="h-auto min-h-11 w-full whitespace-normal py-2" disabled={keep.isPending} onClick={() => keep.mutate()}>{t("smsKeep")}</Button> : null}
             </div>
           )}
         </section>
       ) : null}
 
       <section className={card}>
+        <h2 className="text-lg font-bold">{t("smsUnmatched")}</h2>
+        {!unmatched.length ? <p className="mt-2 text-muted-foreground">{t(matched.isPending ? "loading" : "smsNoUnmatched")}</p> : (
+          <ul className="mt-2 divide-y" data-testid="sms-unmatched">
+            {unmatched.map((m) => (
+              <li key={m.id} className="space-y-2 py-3">
+                <p><span className="block font-semibold"><Money value={m.amount} /> · {t(m.method === "bank" ? "bank" : "telebirr")}</span><span className="block break-words text-sm text-muted-foreground">{formatDate(m.received_on, lang)} · {m.reference}{m.sender ? ` · ${m.sender}` : ""}</span></p>
+                <div className="flex gap-2">
+                  {canWrite ? <Button type="button" size="sm" variant="hero" onClick={() => { setText(""); setTail(""); setOutgoing(false); setForm({ method: m.method as SmsMethod, amount: String(m.amount), reference: m.reference, sender: m.sender ?? "", date: m.received_on }); window.scrollTo({ top: 0 }); }}>{t("smsFind")}</Button> : null}
+                  {permissions.delete_records ? <Button type="button" size="sm" variant="outline" disabled={undo.isPending} onClick={() => window.confirm(t("smsRemoveConfirm")) && undo.mutate(m.id)}>{t("smsRemove")}</Button> : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className={card}>
         <h2 className="text-lg font-bold">{t("smsRecent")}</h2>
-        {!matched.data?.length ? <p className="mt-2 text-muted-foreground">{t(matched.isPending ? "loading" : "smsNone")}</p> : (
+        {!confirmed.length ? <p className="mt-2 text-muted-foreground">{t(matched.isPending ? "loading" : "smsNone")}</p> : (
           <ul className="mt-2 divide-y" data-testid="sms-recent">
-            {matched.data.slice(0, 30).map((m) => (
+            {confirmed.slice(0, 30).map((m) => (
               <li key={m.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3">
                 <CheckCircle2 className="size-5 text-primary" aria-hidden />
                 <span className="min-w-0">

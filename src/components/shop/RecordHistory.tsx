@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { useI18n } from "@/lib/i18n";
+import { formatDateTime } from "@/lib/format";
+import { useI18n, type Lang } from "@/lib/i18n";
 import { recordHistoryQuery } from "@/lib/shop-data";
 
 type Old = Record<string, unknown>;
 const txt = (v: unknown) => (v == null ? "" : String(v));
-export const historyStamp = (iso: unknown, lang: string) =>
-  iso ? new Date(String(iso)).toLocaleString(lang === "am" ? "am-ET" : "en-GB", { timeZone: "Africa/Addis_Ababa", dateStyle: "medium", timeStyle: "short" }) : "";
+export const historyStamp = (iso: unknown, lang: Lang) => (iso ? formatDateTime(String(iso), lang) : "");
 const itemLine = (i: Old) => `${txt(i["item_name"])} · ${txt(i["quantity_precise"] ?? i["quantity"])} × ${txt(i["unit_price"])}`;
 
 /** What a history entry held: a payment line, one item, or a sale's date and items. */

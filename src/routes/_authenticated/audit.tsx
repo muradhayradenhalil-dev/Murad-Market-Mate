@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/shop/AppShell";
-import { historyLines, historyStamp } from "@/components/shop/RecordHistory";
+import { AuditEntry } from "@/components/shop/AuditEntry";
 import { Button } from "@/components/ui/button";
 import { explainError } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
@@ -10,12 +10,6 @@ import { AUDIT_PAGE_SIZE, auditLogQuery, type AuditAction } from "@/lib/shop-dat
 import { cn } from "@/lib/utils";
 
 const ACTIONS: AuditAction[] = ["created", "edited", "deleted"];
-const TONE: Record<string, string> = {
-  created: "bg-primary/12 text-primary",
-  edited: "bg-credit/20 text-foreground",
-  deleted: "bg-destructive/12 text-destructive",
-};
-
 export const Route = createFileRoute("/_authenticated/audit")({
   validateSearch: (search: Record<string, unknown>): { action?: AuditAction; page?: number } => {
     const action = ACTIONS.find((a) => a === search["action"]);
@@ -36,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/audit")({
 });
 
 function AuditPage() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const { action, page = 1 } = Route.useSearch();
   const { data, isPending, error } = useQuery(auditLogQuery(page, action));
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / AUDIT_PAGE_SIZE));
@@ -63,25 +57,7 @@ function AuditPage() {
         <p className="rounded-2xl border bg-card p-6 text-center text-muted-foreground shadow-soft">{t("auditEmpty")}</p>
       ) : (
         <ul className="space-y-3" data-testid="audit-list">
-          {data.rows.map((h) => {
-            const old = (h.old_row ?? {}) as Record<string, unknown>;
-            return (
-              <li key={h.id} data-action={h.action} className="rounded-2xl border bg-card p-4 shadow-soft">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                  <p className="min-w-0 font-semibold">
-                    <span className={cn("mr-2 inline-block rounded-full px-2.5 py-0.5 text-sm", TONE[h.action])}>{t(`action_${h.action}` as "action_edited")}</span>
-                    {t(`type_${h.record_type}` as "type_sale")}
-                  </p>
-                  <p className="text-right text-sm text-muted-foreground">{historyStamp(h.changed_at, lang)}</p>
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">{t("recordedBy")}: {h.changed_by_name || t("ownerLabel")}</p>
-                <p className="mt-2 text-xs font-semibold text-muted-foreground">{h.action === "created" ? t("auditRecord") : t("originalRecord")}</p>
-                {historyLines(h.record_type, old).map((line, k) => (
-                  <p key={k} className="num break-words">{line}</p>
-                ))}
-              </li>
-            );
-          })}
+          {data.rows.map((h) => <AuditEntry key={h.id} h={h} />)}
         </ul>
       )}
 

@@ -4,6 +4,7 @@ import { Printer } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { customerStatement, isAmharicItemName } from "@/lib/customer-statements";
+import { receiptHeaderLines } from "@/lib/customer-sale-output";
 import { formatMoney } from "@/lib/format";
 import { useI18n, translate, type DictKey } from "@/lib/i18n";
 import { printBrowserReceipt } from "@/lib/print-receipt";
@@ -49,14 +50,14 @@ export function CustomerStatementButton({
       lang,
       storeName: messageShopName(shop?.profile),
       logoUrl: shop?.logoUrl,
-      contact: [],
+      contact: receiptHeaderLines(shop?.profile),
       lines: [
         customer.name,
         customer.phone || "",
         customer.credit_due_on ? `${am("creditDueDate")}: ${customer.credit_due_on}` : "",
       ].filter(Boolean),
       rows,
-      footer: am("receiptThanks"),
+      footer: shop?.profile?.receipt_footer?.trim() || am("receiptThanks"),
     });
     if (!ok) toast.error(t("printBlocked"));
   }

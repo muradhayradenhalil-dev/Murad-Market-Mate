@@ -1,3 +1,4 @@
+import { currencyWord } from "./format";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { StatementDoc } from "./customer-statements";
@@ -168,7 +169,7 @@ export async function buildStatementPdf(
   const left = W - M - 250;
   for (const [label, value, o] of totals) {
     text(label, left, y, { size: 11 });
-    text(`${value} ብር`, W - M, y, { size: 11, bold: true, align: "right", ...o });
+    text(`${value} ${currencyWord("am")}`, W - M, y, { size: 11, bold: true, align: "right", ...o });
     y -= 20;
   }
   page.drawLine({
@@ -179,7 +180,7 @@ export async function buildStatementPdf(
   });
   y -= 14;
   text("ቀሪ ሂሳብ", left, y, { size: 14, bold: true });
-  text(`${money(doc.balance)} ብር`, W - M, y, {
+  text(`${money(doc.balance)} ${currencyWord("am")}`, W - M, y, {
     size: 18,
     bold: true,
     align: "right",

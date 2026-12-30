@@ -25,14 +25,14 @@ describe("staff page access", () => {
 
 it("viewer cannot open owner settings and ungranted profit pages stay hidden",()=>{
  expect(canOpen("viewer","/settings")).toBe(false);
- expect(canOpen("manager","/reports",{see_profit:false,see_credit:true,edit_stock:true,delete_records:true})).toBe(false);
- expect(canOpen("manager","/reports",{see_profit:true,see_credit:true,edit_stock:true,delete_records:true})).toBe(true);
- expect(canOpen("cashier","/credit",{see_profit:false,see_credit:false,edit_stock:false,delete_records:false})).toBe(false);
+ expect(canOpen("manager","/reports",{see_profit:false,see_credit:true,edit_stock:true,delete_records:true, record_credit: true, export_data: true})).toBe(false);
+ expect(canOpen("manager","/reports",{see_profit:true,see_credit:true,edit_stock:true,delete_records:true, record_credit: true, export_data: true})).toBe(true);
+ expect(canOpen("cashier","/credit",{see_profit:false,see_credit:false,edit_stock:false,delete_records:false, record_credit: false, export_data: false})).toBe(false);
 });
 
 describe("employee (cashier) limits match the database", () => {
   const paths = ["/dashboard", "/inventory", "/reorder", "/expenses", "/accounts", "/suppliers", "/equb", "/loans", "/reports", "/advisor", "/ventures", "/settings", "/more"];
-  const all = { see_profit: true, see_credit: true, edit_stock: true, delete_records: true };
+  const all = { see_profit: true, see_credit: true, edit_stock: true, delete_records: true, record_credit: true, export_data: true };
   it("opens only Sales, Credit and the scan-to-sell page, whatever switches are on", () => {
     for (const p of paths) expect(canOpen("cashier", p, all)).toBe(false);
     expect(canOpen("cashier", "/sales", all)).toBe(true);
@@ -45,7 +45,7 @@ describe("employee (cashier) limits match the database", () => {
     expect(canUseMoney("manager")).toBe(true);
     expect(permissionLocked("cashier", "edit_stock")).toBe(true);
     expect(permissionLocked("manager", "edit_stock")).toBe(false);
-    expect(canSeeCosts({ see_profit: false, see_credit: true, edit_stock: false, delete_records: true })).toBe(false);
+    expect(canSeeCosts({ see_profit: false, see_credit: true, edit_stock: false, delete_records: true, record_credit: true, export_data: true })).toBe(false);
   });
   it("is offered only sales and credit voice tools", () => {
     const access = { sales: true, credit: true, stock: false, money: false, profit: false };

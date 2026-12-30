@@ -1,3 +1,5 @@
+import { useServerFn } from "@tanstack/react-start";
+import { notifyPayment } from "@/lib/alerts.functions";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -82,6 +84,7 @@ export function PaymentDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customer, balance]);
 
+  const announce = useServerFn(notifyPayment);
   const save = useMutation({
     mutationFn: async () => {
       const value = Number(amount);
@@ -97,6 +100,8 @@ export function PaymentDialog({
         allocations: allocationsFor(value),
       });
       onSaved?.(id, { amount: value, method });
+      // Tells the owner when staff take a payment; a failed alert never affects the saved payment.
+      void announce({ data: { paymentId: id } }).catch(() => undefined);
       if (!photo || !canHaveProof(method)) return true;
       // The payment is already saved; a failed photo must not look like a failed payment.
       try {

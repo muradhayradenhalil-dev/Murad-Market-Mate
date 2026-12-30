@@ -35,7 +35,7 @@ describe("end-of-day closing", () => {
     expect(previousClosing([], "2026-12-30")).toBeNull();
   });
   it("is for the owner, and managers who see credit and stock", () => {
-    const p = { see_profit: false, see_credit: true, edit_stock: true, delete_records: true };
+    const p = { see_profit: false, see_credit: true, edit_stock: true, delete_records: true, record_credit: true, export_data: true };
     expect(canOpen("owner", "/closing")).toBe(true);
     expect(canOpen("manager", "/closing", p)).toBe(true);
     expect(canOpen("manager", "/closing", { ...p, see_credit: false })).toBe(false);

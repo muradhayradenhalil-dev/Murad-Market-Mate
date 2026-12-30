@@ -192,15 +192,27 @@ export type AccountTxn = Tables["account_transactions"]["Row"];
 export type AccountKind = "bank" | "telebirr" | "cash" | "card";
 export const ACCOUNT_KINDS: AccountKind[] = ["bank", "telebirr", "cash", "card"];
 
+/** The account as people know it: "Commercial Bank · 1000217813585", or just the number without a nickname. */
+export const accountLabel = (a: { name: string; nickname?: string | null }) => (a.nickname?.trim() ? `${a.nickname.trim()} · ${a.name}` : a.name);
+/** Accounts ready to show: `name` holds the nickname and number, `number` the saved number alone. */
 export const moneyAccountsQuery = () =>
   queryOptions({
     queryKey: ["money_accounts"],
     queryFn: async () => {
       const { data, error } = await supabase.from("money_accounts").select("*").order("created_at");
       if (error) throw error;
-      return data;
+      return data.map((a) => ({ ...a, number: a.name, name: accountLabel(a) }));
     },
   });
+export async function setAccountNickname(id: string, nickname: string | null) {
+  const { data, error } = await supabase.from("money_accounts").update({ nickname }).eq("id", id).select("id");
+  if (error) throw error;
+  if (!data.length) throw new Error("not allowed");
+}
+export async function setCustomerArchived(id: string, archived: boolean) {
+  const { error } = await supabase.from("customers").update({ archived }).eq("id", id);
+  if (error) throw error;
+}
 
 export const accountTxnsQuery = () =>
   queryOptions({
@@ -639,6 +651,12 @@ export const paymentSmsQuery = () => queryOptions({
 export async function confirmPaymentSms(row: Pick<PaymentSms, "method" | "amount" | "reference" | "sender" | "received_on"> & { sale_id?: string; debt_payment_id?: string }) {
   const { error } = await supabase.from("payment_sms").insert(row);
   if (error) throw error;
+}
+/** Matches a message that was waiting in the Unmatched list. */
+export async function matchPaymentSms(id: string, link: { sale_id?: string; debt_payment_id?: string }) {
+  const { data, error } = await supabase.from("payment_sms").update(link).eq("id", id).select("id");
+  if (error) throw error;
+  if (!data.length) throw new Error("not allowed");
 }
 export async function undoPaymentSms(id: string) {
   const { error } = await supabase.from("payment_sms").delete().eq("id", id);

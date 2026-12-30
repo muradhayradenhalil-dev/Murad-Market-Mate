@@ -1,3 +1,4 @@
+import { withCurrency } from "./format";
 // Polite Amharic customer messages built from the owner's editable templates.
 export const SMS_LIMIT = 120;
 export const DEFAULT_THRESHOLD = 1000;
@@ -49,7 +50,8 @@ export type MessageVars = {
   shop?: string | null;
 };
 
-function fill(template: string, name: string, v: MessageVars) {
+function fill(wording: string, name: string, v: MessageVars) {
+  const template = withCurrency(wording, "am");
   const shop = v.shop && v.shop.trim() && !hasLatin(v.shop) ? v.shop.trim() : DEFAULT_SHOP_NAME;
   const withName = name
     ? template.replaceAll(PLACEHOLDERS.name, name)
@@ -59,6 +61,11 @@ function fill(template: string, name: string, v: MessageVars) {
     .replaceAll(PLACEHOLDERS.shop, shop)
     .replace(/[ \t]+/g, " ")
     .trim();
+}
+
+/** WhatsApp has its own wording; until it is written, the Telegram text is used. */
+export function whatsappTemplate(p?: { whatsapp_template?: string | null; chat_template?: string | null } | null) {
+  return p?.whatsapp_template?.trim() || p?.chat_template?.trim() || DEFAULT_CHAT_TEMPLATE;
 }
 
 /** Telegram / WhatsApp text that goes with the PDF statement. */

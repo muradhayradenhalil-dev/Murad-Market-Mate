@@ -1,3 +1,4 @@
+import { currencyWord } from "./format";
 import { DEFAULT_SHOP_NAME } from "./customer-messages";
 
 /** Polite Amharic customer payment reminder with the amount to pay and, when known, its due date. */
@@ -11,9 +12,11 @@ export function reminderMessage(
   const fmt = (n: number) =>
     n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const amt = fmt(balance);
+  // Only the wording is relabelled, never the customer or shop name.
+  const br = currencyWord("am");
   if (installment != null)
-    return `ሰላም ${name}፣ እንዴት ነዎት? በ${shopAm} የክፍል ክፍያዎ ብር ${fmt(installment)}${due ? ` በ${due}` : ""} ይጠበቃል። ጠቅላላ ቀሪ ሂሳብዎ ብር ${amt} ነው። በተመቸዎት ጊዜ ቢያስተካክሉልን ደስ ይለናል። እናመሰግናለን!`;
-  return `ሰላም ${name}፣ እንዴት ነዎት? በ${shopAm} ያለዎት ቀሪ ሂሳብ ብር ${amt} ነው።${due ? ` የመክፈያ ቀን፦ ${due}።` : ""} በተመቸዎት ጊዜ ቢያስተካክሉልን ደስ ይለናል። እናመሰግናለን!`;
+    return `ሰላም ${name}፣ እንዴት ነዎት? በ${shopAm} የክፍል ክፍያዎ ${br} ${fmt(installment)}${due ? ` በ${due}` : ""} ይጠበቃል። ጠቅላላ ቀሪ ሂሳብዎ ${br} ${amt} ነው። በተመቸዎት ጊዜ ቢያስተካክሉልን ደስ ይለናል። እናመሰግናለን!`;
+  return `ሰላም ${name}፣ እንዴት ነዎት? በ${shopAm} ያለዎት ቀሪ ሂሳብ ${br} ${amt} ነው።${due ? ` የመክፈያ ቀን፦ ${due}።` : ""} በተመቸዎት ጊዜ ቢያስተካክሉልን ደስ ይለናል። እናመሰግናለን!`;
 }
 export function smsLink(phone: string, text: string) {
   return `sms:${phone.replace(/[^\d+]/g, "")}?body=${encodeURIComponent(text)}`;

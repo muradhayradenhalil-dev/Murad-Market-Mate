@@ -84,13 +84,18 @@ describe("spoken product aliases", () => {
   });
 });
 describe("voice sale math", () => {
-  function productDb() {
+  function productDb(payment_methods = ["cash", "telebirr", "bank", "credit"]) {
     const product = { id: "p1", name: "እርጎ", unit: "piece", unit_price: 95, unit_cost: 80, stock: 10 };
     const c: Record<string, unknown> = {};
     c["select"] = () => c;
     c["in"] = async () => ({ data: [product], error: null });
+    c["maybeSingle"] = async () => ({ data: { payment_methods }, error: null });
     return { from: () => c } as never;
   }
+  it("refuses a payment method the owner switched off", async () => {
+    const res = (await createShopTools(productDb(["cash"]), () => {}, FULL_ACCESS).run("propose_sale", { items: [{ product_id: "p1", quantity: 1, unit_price: null, line_total: null, amount_birr: null, units_per_bulk: 1 }], payment_method: "telebirr", customer_id: null })) as { error?: string };
+    expect(res.error).toContain("switched off");
+  });
   it("uses the owner's total for a line: two for 190 Br is 95 each and 190 total", async () => {
     const res = (await createShopTools(productDb(), () => {}, FULL_ACCESS).run("propose_sale", {
       items: [{ product_id: "p1", quantity: 2, unit_price: null, line_total: 190 }], payment_method: "cash", customer_id: null,
@@ -145,7 +150,7 @@ describe("voice price question", () => {
 describe("voice amount-based sale and new stock product", () => {
   it("prepares six bottles from 120 Birr at 240 per dozen without saving", async () => {
     const product = { id: "p", name: "Water", unit: "piece", unit_price: 25, unit_cost: 10, stock: 30 };
-    const db = { from: () => ({ select: () => ({ in: async () => ({ data: [product], error: null }) }) }) } as never;
+    const db = { from: () => ({ select: () => ({ in: async () => ({ data: [product], error: null }), maybeSingle: async () => ({ data: null, error: null }) }) }) } as never;
     const result = await createShopTools(db, () => {}, FULL_ACCESS).run("propose_sale", { items: [{ product_id: "p", quantity: null, unit_price: 240, line_total: null, amount_birr: 120, units_per_bulk: 12 }], payment_method: "cash", customer_id: null }) as { summary: { total: number; items: { quantity: number }[] } };
     expect(result.summary.total).toBe(120);
     expect(result.summary.items[0]?.quantity).toBe(6);

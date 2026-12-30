@@ -29,7 +29,8 @@ BEGIN
   SELECT (SELECT count(*) FROM public.payment_sms) + (SELECT count(*) FROM public.sale_products) INTO n; IF n <> 0 THEN msg := msg || ' other-shop'; END IF;
   BEGIN INSERT INTO public.payment_sms(method, amount, reference, received_on, sale_id) VALUES ('telebirr', 500, 'OTHER12345', current_date, sid); msg := msg || ' foreign-sale'; EXCEPTION WHEN raise_exception THEN NULL; END;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', owner, 'role', 'authenticated')::text, true);
-  DELETE FROM public.sales WHERE id = sid; SELECT count(*) INTO n FROM public.payment_sms WHERE id = m; IF n <> 0 THEN msg := msg || ' orphan'; END IF;
+  -- Deleting the sale sends its message back to the Unmatched list.
+  DELETE FROM public.sales WHERE id = sid; SELECT count(*) INTO n FROM public.payment_sms WHERE id = m AND sale_id IS NULL; IF n <> 1 THEN msg := msg || ' not-unmatched'; END IF;
   IF msg <> '' THEN RAISE EXCEPTION 'TEST FAIL:%', msg; END IF;
   RAISE EXCEPTION 'TEST PASSED: sms used once, amount and type checked, roles limited, best sellers first, cost hidden';
 END $$;

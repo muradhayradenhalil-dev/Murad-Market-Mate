@@ -1,5 +1,6 @@
 import { BarChart3, Calculator, CreditCard, HandCoins, LayoutDashboard, Menu, Package, PiggyBank, ReceiptText, Settings, ShoppingBasket, Sparkles, Truck, Wallet, type LucideIcon } from "lucide-react";
 import type { DictKey } from "./i18n";
+import { moduleAllows, type ModuleState } from "./modules";
 import { canOpen, type AppPath, type RolePermissions, type ShopRole } from "./roles";
 
 export type NavItem = { to: AppPath; key: DictKey; icon: LucideIcon };
@@ -26,8 +27,8 @@ export const MORE_ITEMS: NavItem[] = [
   { to: "/settings", key: "settings", icon: Settings },
 ];
 
-export function moreItemsFor(role: ShopRole, permissions?: RolePermissions) {
-  return MORE_ITEMS.filter((n) => canOpen(role, n.to, permissions));
+export function moreItemsFor(role: ShopRole, permissions?: RolePermissions, modules?: ModuleState) {
+  return MORE_ITEMS.filter((n) => canOpen(role, n.to, permissions) && moduleAllows(modules, n.to));
 }
 
 /** Bottom bar for a role: the main pages it may open, then More when it has anything to list. Never above five. */

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { BadgeCheck } from "lucide-react";
-import { formatDate, formatMoney, todayISO } from "@/lib/format";
+import { formatDate, formatBirr, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { myPlanQuery, planSettingsQuery, planState } from "@/lib/plan";
 import type { ShopRole } from "@/lib/roles";
@@ -18,7 +18,7 @@ export function PlanBanner({ role }: { role: ShopRole }) {
   else if (s.remind && s.ends) {
     text = t(!s.active ? "planEnded" : s.kind === "trial" ? "planTrialSoon" : "planSoon")
       .replace("{d}", formatDate(s.ends, lang))
-      .replace("{n}", settings ? formatMoney(settings.monthly_price, lang) : "");
+      .replace("{n}", settings ? formatBirr(settings.monthly_price, lang) : "");
   }
   if (!text) return null;
   return (

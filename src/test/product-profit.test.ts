@@ -55,7 +55,7 @@ it("reads the chosen period from the address and repairs bad dates", () => {
 });
 
 it("opens product profit for the owner and permitted managers only", () => {
-  const on = { see_profit: true, see_credit: true, edit_stock: true, delete_records: true };
+  const on = { see_profit: true, see_credit: true, edit_stock: true, delete_records: true, record_credit: true, export_data: true };
   for (const p of ["/products", "/products/abc"]) {
     expect(canOpen("owner", p, on)).toBe(true);
     expect(canOpen("manager", p, on)).toBe(true);

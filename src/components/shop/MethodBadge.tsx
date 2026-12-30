@@ -1,6 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { Banknote, CreditCard, Landmark, Smartphone } from "lucide-react";
 import type { PaymentMethod } from "@/lib/finance";
 import { useI18n, type DictKey } from "@/lib/i18n";
+import { shopProfileQuery } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
 
 export const methodLabelKey: Record<PaymentMethod, DictKey> = {
@@ -51,19 +54,40 @@ export function MethodBadge({ method, className }: { method: string; className?:
   );
 }
 
+/** The payment methods the owner switched on in Settings, plus one that a saved record already uses. */
+export function useMethods<T extends string>(options: T[], keep?: string): T[] {
+  const { data } = useQuery(shopProfileQuery());
+  const on = data?.profile?.payment_methods;
+  const shown = on ? options.filter((o) => on.includes(o) || o === keep) : options;
+  return shown.length ? shown : options;
+}
+
+/** `all` is for choices that are not the shop's own takings; `keep` is the method of the record being edited. */
 export function MethodPicker<T extends string>({
   value,
   onChange,
   options,
+  all = false,
+  keep,
 }: {
   value: T;
   onChange: (v: T) => void;
   options: T[];
+  all?: boolean;
+  keep?: string | undefined;
 }) {
   const { t } = useI18n();
+  const enabled = useMethods(options, keep);
+  const shown = all ? options : enabled;
+  const first = shown.includes(value) ? undefined : shown[0];
+  useEffect(() => {
+    if (first !== undefined) onChange(first);
+    // Moves off a method that was switched off, once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [first]);
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {options.map((o) => {
+      {shown.map((o) => {
         const m = o as unknown as PaymentMethod;
         const Icon = methodIcon[m];
         const active = value === o;

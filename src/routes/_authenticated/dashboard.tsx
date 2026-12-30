@@ -14,6 +14,7 @@ import { RecurringPayments } from "@/components/shop/RecurringPayments";
 import { supabase } from "@/integrations/supabase/client";
 import { creditDeadlineReminders } from "@/lib/customer-statements";
 import { accountDayReport, creditAgeWarnings, creditAgingReport, customerBalances, overdueCredit, PAYMENT_METHODS, shopOverview, stockStatus, summarize } from "@/lib/finance";
+import { useModules } from "@/hooks/use-modules";
 import { addDays, formatDate, formatMoney, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { canOpen } from "@/lib/roles";
@@ -58,6 +59,7 @@ function Dashboard() {
   const [payOpen, setPayOpen] = useState(false);
   const [profitOpen, setProfitOpen] = useState(false);
   const seeCredit = permissions.see_credit;
+  const modules = useModules();
   const seeMoney = canOpen(role, "/accounts", permissions);
 
   const sales = useQuery(salesRangeQuery(from, day));
@@ -119,7 +121,7 @@ function Dashboard() {
 
   const quick: { label: string; icon: LucideIcon; show: boolean; onClick?: () => void; to?: "/scan" }[] = [
     { label: t("newSale"), icon: Plus, show: true, onClick: () => setSaleOpen(true) },
-    { label: t("scanBarcode"), icon: ScanLine, show: canOpen(role, "/scan", permissions), to: "/scan" },
+    { label: t("scanBarcode"), icon: ScanLine, show: modules.scan && canOpen(role, "/scan", permissions), to: "/scan" },
     { label: t("receivePayment"), icon: HandCoins, show: seeCredit, onClick: () => setPayOpen(true) },
     { label: t("addExpense"), icon: ReceiptText, show: canOpen(role, "/expenses", permissions), onClick: () => setExpenseOpen(true) },
   ];

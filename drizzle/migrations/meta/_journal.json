@@ -456,6 +456,27 @@
       "when": 1798659238852,
       "tag": "0064_app_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1798659689901,
+      "tag": "0065_settings_pages_support",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798660220211,
+      "tag": "0066_settings_modules_notifications_region_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798660589464,
+      "tag": "0067_session_device_names",
+      "breakpoints": true
     }
   ]
 }
