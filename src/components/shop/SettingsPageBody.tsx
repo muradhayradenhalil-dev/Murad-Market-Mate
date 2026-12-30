@@ -13,7 +13,6 @@ import { AutomaticBackupSection } from "./AutomaticBackupSection";
 import { BackupSection } from "./BackupSection";
 import { BulkReminders } from "./BulkReminders";
 import { CustomersTableSection } from "./CustomersTableSection";
-import { DefaultLimitSection } from "./DefaultLimitSection";
 import { DemoDataCard } from "./DemoData";
 import { MessageTemplatesSection } from "./MessageTemplatesSection";
 import { ModulesSection } from "./ModulesSection";
@@ -29,7 +28,7 @@ import { StaffSection } from "./StaffSection";
 const CONTENT: Record<SettingsPage, () => ReactNode> = {
   shop: () => <ShopProfileSection />,
   payment: () => <PaymentSettings />,
-  customers: () => <><CustomersTableSection /><DefaultLimitSection /></>,
+  customers: () => <CustomersTableSection />,
   messages: () => <><BulkReminders /><MessageTemplatesSection /></>,
   staff: () => <><StaffSection /><LatestChanges /></>,
   plan: () => <PlanSection />,

@@ -207,3 +207,9 @@
 - [x] Security: devices logged in, sign out everywhere
 - [x] Top menu fits tablet width
 - [ ] Real phone alerts for low stock and payment received — waits on Murad switching them on in the published app
+
+## Settings problems list (December 30)
+- [x] Shop profile first, Backup last; one Save per page with an unsaved warning
+- [x] Accounts entered once and printed on statements; TIN and receipt text optional with a receipt preview; multi-line address
+- [x] Plain threshold hint; SMS parts and one-part warning; Reset to default
+- [x] Business type Other; categories in one language; language switch only in the header

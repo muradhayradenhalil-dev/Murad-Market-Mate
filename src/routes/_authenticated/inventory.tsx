@@ -1,7 +1,7 @@
 import { useModules } from "@/hooks/use-modules";
 import { stockBarPct } from "@/lib/finance";
 import { explainError } from "@/lib/errors";
-import { categorySuggestions } from "@/lib/business-presets";
+import { categoryLabel, categorySuggestions, categoryValue } from "@/lib/business-presets";
 import { StockAdjustment, StockAudit } from "@/components/shop/StockIntegrity";
 import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -97,7 +97,7 @@ function InventoryPage() {
     overview,
     soldItems.map((i) => ({ ...i, payment_method: i.sales?.payment_method ?? "" })),
   );
-  const catName = (c: string) => c || t("uncategorized");
+  const catName = (c: string) => categoryLabel(c, lang) || t("uncategorized");
 
   const storeName = useQuery(shopProfileQuery()).data?.profile?.store_name;
   const list = data;
@@ -285,7 +285,7 @@ function ProductSummary({ p, category }: { p: Product; category: string }) {
 }
 
 function ProductDialog({ product, initialBarcode, onClose }: { product: Product | null | "new"; initialBarcode: string; onClose: () => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const qc = useQueryClient();
   const open = product !== null;
   const existing = product && product !== "new" ? product : null;
@@ -314,12 +314,12 @@ function ProductDialog({ product, initialBarcode, onClose }: { product: Product 
     setCost(existing ? String(existing.unit_cost) : "");
     setAlertAt(existing ? String(existing.low_stock_alert) : "");
     setStart("");
-    setCategory(existing?.category ?? "");
+    setCategory(categoryLabel(existing?.category ?? "", lang));
     setBarcode(existing?.barcode ?? initialBarcode);
     setAliases((existing?.aliases ?? []).join(", "));
     setBulkName(existing?.bulk_unit_name ?? "");
     setPerBulk(existing?.units_per_bulk ? String(existing.units_per_bulk) : "");
-  }, [open, existing, initialBarcode]);
+  }, [open, existing, initialBarcode, lang]);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -327,7 +327,7 @@ function ProductDialog({ product, initialBarcode, onClose }: { product: Product 
       await saveProduct({
         ...(existing ? { id: existing.id } : { starting_stock: Number(start) || 0 }),
         name: name.trim(),
-        category,
+        category: categoryValue(category, knownCats, lang),
         barcode,
         aliases: [aliases],
         unit,
@@ -368,7 +368,7 @@ function ProductDialog({ product, initialBarcode, onClose }: { product: Product 
           <Field label={t("productCategory")}>
             <Input list="product-categories" value={category} onChange={(e) => setCategory(e.target.value)} />
             <datalist id="product-categories">
-              {knownCats.map((c) => (
+              {[...new Set(knownCats.map((c) => categoryLabel(c, lang)))].map((c) => (
                 <option key={c} value={c} />
               ))}
             </datalist>

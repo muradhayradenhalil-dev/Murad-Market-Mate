@@ -3,12 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Printer } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { customerStatement, isAmharicItemName } from "@/lib/customer-statements";
+import { customerStatement, isAmharicItemName, statementAccountLines } from "@/lib/customer-statements";
 import { receiptHeaderLines } from "@/lib/customer-sale-output";
 import { formatMoney } from "@/lib/format";
 import { useI18n, translate, type DictKey } from "@/lib/i18n";
 import { printBrowserReceipt } from "@/lib/print-receipt";
-import { shopProfileQuery, type Customer, type SaleWithItems } from "@/lib/shop-data";
+import { shopProfileQuery, statementAccountsQuery, type Customer, type SaleWithItems } from "@/lib/shop-data";
 
 export function CustomerStatementButton({
   customer,
@@ -25,6 +25,7 @@ export function CustomerStatementButton({
   const am = (key: DictKey) => translate("am", key);
   const lang = "am" as const;
   const { data: shop } = useQuery(shopProfileQuery());
+  const { data: accounts } = useQuery(statementAccountsQuery());
   function print() {
     const statement = customerStatement(sales);
     if (statement.items.some((i) => !isAmharicItemName(i.name))) {
@@ -57,7 +58,7 @@ export function CustomerStatementButton({
         customer.credit_due_on ? `${am("creditDueDate")}: ${customer.credit_due_on}` : "",
       ].filter(Boolean),
       rows,
-      footer: shop?.profile?.receipt_footer?.trim() || am("receiptThanks"),
+      footer: [...(accounts?.length ? ["ክፍያ ለመፈጸም", ...statementAccountLines(accounts), ""] : []), shop?.profile?.receipt_footer?.trim() || am("receiptThanks")].join("\n"),
     });
     if (!ok) toast.error(t("printBlocked"));
   }

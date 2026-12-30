@@ -59,7 +59,7 @@ function LoansPage() {
     const ok = printBrowserReceipt({
       title: t(payment ? "repaymentReceipt" : "loanReceipt"), lang,
       storeName: p?.store_name || t("myShop"), logoUrl: shop?.logoUrl,
-      contact: [...(p?.receipt_header?.trim() ? p.receipt_header.trim().split("\n") : []), p?.address, p?.phone, p?.tin ? `${t("tin")}: ${p.tin}` : null].filter((v): v is string => Boolean(v)),
+      contact: [...(p?.receipt_header?.trim() ? p.receipt_header.trim().split("\n") : []), ...(p?.address ?? "").split("\n").map((l) => l.trim()), p?.phone, p?.tin ? `${t("tin")}: ${p.tin}` : null].filter((v): v is string => Boolean(v)),
       lines: [`${t("borrower")}: ${loan.borrower_name}`, `${t("date")}: ${payment?.paid_on || loan.lent_on}`, `${t("loanReceipt")}: ${loan.id}`, ...(payment ? [t(payment.method as ReceiveMethod), payment.note || ""] : [loan.note || ""])].filter(Boolean),
       rows: [
         { label: t("totalLent"), value: formatMoney(summary.lent, lang) },

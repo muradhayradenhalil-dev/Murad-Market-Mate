@@ -1,6 +1,5 @@
 import { explainError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,18 +12,20 @@ import {
   DEFAULT_SMS_TEMPLATE,
   DEFAULT_THRESHOLD,
   PLACEHOLDERS,
-  SMS_LIMIT,
+  ONE_PART_SMS_TEMPLATE,
   chatMessage,
   hasLatin,
   messageShopName,
   sampleVars,
   smsMessage,
+  smsParts,
   templateIssues,
   whatsappTemplate,
   type TemplateIssue,
 } from "@/lib/customer-messages";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { saveShopProfile, shopProfileQuery } from "@/lib/shop-data";
+import { SaveBar } from "./SaveBar";
 
 const ISSUE: Record<TemplateIssue, DictKey> = {
   latin: "issueLatin",
@@ -96,6 +97,8 @@ export function MessageTemplatesSection() {
     onError: (e) => toast.error(explainError(e, t)),
   });
   const vars = sampleVars(f.shop);
+  const smsText = smsMessage(f.sms, vars).text;
+  const sms = smsParts(smsText);
 
   return (
     <section id="message-templates" className="rounded-2xl border bg-card p-4 shadow-soft">
@@ -145,8 +148,10 @@ export function MessageTemplatesSection() {
           max={400}
           onChange={(sms) => edit({ ...f, sms })}
           onReset={() => edit({ ...f, sms: DEFAULT_SMS_TEMPLATE })}
-          preview={smsMessage(f.sms, vars).text}
-          count={`${smsMessage(f.sms, vars).text.length} / ${SMS_LIMIT - 1}`}
+          preview={smsText}
+          count={`${smsText.length} / ${sms.one} ${t("charactersLabel")} · ${sms.parts} SMS`}
+          note={sms.parts > 1 ? t("smsOverOne").replace("{n}", String(sms.parts)) : sms.left <= 10 ? t("smsNearOne").replace("{n}", String(sms.left)) : null}
+          action={sms.parts > 1 ? { label: t("smsUseShort"), run: () => edit({ ...f, sms: ONE_PART_SMS_TEMPLATE }) } : null}
           issues={smsIssues.map((i) => t(ISSUE[i]))}
         />
         <TemplateField
@@ -157,7 +162,7 @@ export function MessageTemplatesSection() {
           onChange={(chat) => edit({ ...f, chat })}
           onReset={() => edit({ ...f, chat: DEFAULT_CHAT_TEMPLATE })}
           preview={chatMessage(f.chat, vars)}
-          count={String(chatMessage(f.chat, vars).length)}
+          count={`${chatMessage(f.chat, vars).length} ${t("charactersLabel")}`}
           issues={chatIssues.map((i) => t(ISSUE[i]))}
         />
         <TemplateField
@@ -168,14 +173,10 @@ export function MessageTemplatesSection() {
           onChange={(whatsapp) => edit({ ...f, whatsapp })}
           onReset={() => edit({ ...f, whatsapp: DEFAULT_CHAT_TEMPLATE })}
           preview={chatMessage(f.whatsapp, vars)}
-          count={String(chatMessage(f.whatsapp, vars).length)}
+          count={`${chatMessage(f.whatsapp, vars).length} ${t("charactersLabel")}`}
           issues={whatsappIssues.map((i) => t(ISSUE[i]))}
         />
-        <div className="md:col-span-2">
-          <Button type="submit" variant="hero" disabled={save.isPending || invalid}>
-            <Save /> {t("save")}
-          </Button>
-        </div>
+        <SaveBar dirty={dirty} busy={save.isPending} disabled={invalid} />
       </form>
     </section>
   );
@@ -191,6 +192,8 @@ function TemplateField(props: {
   preview: string;
   count: string;
   issues: string[];
+  note?: string | null;
+  action?: { label: string; run: () => void } | null;
 }) {
   const { t } = useI18n();
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -241,7 +244,7 @@ function TemplateField(props: {
       <div className="flex items-baseline justify-between gap-2 pt-1 text-sm">
         <p className="font-medium">{t("messagePreview")}</p>
         <p className="num text-muted-foreground">
-          {props.count} {t("charactersLabel")}
+          {props.count}
         </p>
       </div>
       <p
@@ -251,6 +254,12 @@ function TemplateField(props: {
       >
         {props.preview}
       </p>
+      {props.note ? (
+        <div role="status" className="space-y-2 rounded-lg bg-credit/20 p-3 text-sm font-semibold">
+          <p>{props.note}</p>
+          {props.action ? <Button type="button" size="sm" variant="outline" onClick={props.action.run}>{props.action.label}</Button> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -592,6 +592,7 @@ export type Database = {
           name: string
           nickname: string | null
           opening_balance: number
+          show_on_statement: boolean
           user_id: string
         }
         ComputedFields: never
@@ -602,6 +603,7 @@ export type Database = {
           name: string
           nickname?: string | null
           opening_balance?: number
+          show_on_statement?: boolean
           user_id?: string
         }
         Update: {
@@ -611,6 +613,7 @@ export type Database = {
           name?: string
           nickname?: string | null
           opening_balance?: number
+          show_on_statement?: boolean
           user_id?: string
         }
         Relationships: []
@@ -2371,6 +2374,14 @@ export type Database = {
       shop_can_write: { Args: Record<PropertyKey, never>; Returns: boolean }
       shop_owner_id: { Args: Record<PropertyKey, never>; Returns: string }
       shop_role: { Args: Record<PropertyKey, never>; Returns: string }
+      statement_accounts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          kind: string
+          nickname: string
+          number: string
+        }[]
+      }
       stock_reconciliation: {
         Args: Record<PropertyKey, never>
         Returns: {

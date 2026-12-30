@@ -477,6 +477,13 @@
       "when": 1798660589464,
       "tag": "0067_session_device_names",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1798660835468,
+      "tag": "0068_statement_accounts_and_other_business_type",
+      "breakpoints": true
     }
   ]
 }

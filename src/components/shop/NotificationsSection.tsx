@@ -1,8 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Save } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { ALERTS, alertState, type AlertChannel, type AlertState } from "@/lib/alerts";
@@ -10,6 +8,7 @@ import { explainError } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { saveShopProfile, shopProfileQuery } from "@/lib/shop-data";
 import { PushAlertsButton } from "./PushAlertsButton";
+import { SaveBar } from "./SaveBar";
 
 export function NotificationsSection() {
   const { t } = useI18n();
@@ -36,7 +35,9 @@ export function NotificationsSection() {
   });
   if (error) return <p role="alert" className="text-destructive">{explainError(error, t)}</p>;
   if (!data) return <p className="text-muted-foreground">{t("loading")}</p>;
-  const state = draft ?? alertState(data.profile?.notifications);
+  const saved = alertState(data.profile?.notifications);
+  const state = draft ?? saved;
+  const dirty = ALERTS.some((a) => state[a].push !== saved[a].push || state[a].email !== saved[a].email);
   const channels: { key: AlertChannel; label: string; off: boolean }[] = [
     { key: "push", label: t("alertPush"), off: false },
     { key: "email", label: t("alertEmail"), off: !canEmail },
@@ -65,7 +66,7 @@ export function NotificationsSection() {
           </fieldset>
         ))}
         {canEmail === false ? <p className="text-sm text-muted-foreground">{t("alertEmailLater")}</p> : null}
-        <Button type="submit" variant="hero" size="lg" className="w-full sm:w-auto" disabled={save.isPending}><Save /> {save.isPending ? t("loading") : t("save")}</Button>
+        <SaveBar dirty={dirty} busy={save.isPending} />
       </form>
     </>
   );

@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Save } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { explainError } from "@/lib/errors";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { ASSIGNABLE_ROLES, permissionLocked, rolePermissions, type RolePermissions, type StaffRole } from "@/lib/roles";
+import { SaveBar } from "./SaveBar";
 
 const LIST: [keyof RolePermissions, DictKey][] = [
   ["see_profit", "seeProfit"], ["edit_stock", "editStockPrices"], ["delete_records", "deleteRecords"],
@@ -34,7 +33,8 @@ export function RolePermissionSettings({ extra }: { extra: StaffRole[] }) {
   if (!rows.data) return <p className="text-muted-foreground">{rows.error ? explainError(rows.error, t) : t("loading")}</p>;
   const changed = Object.keys(draft).length > 0;
   return (
-    <form className="space-y-4 rounded-2xl border bg-card p-4 shadow-soft" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+      <div className="space-y-4 rounded-2xl border bg-card p-4 shadow-soft">
       <h2 className="text-lg font-bold">{t("rolePermissions")}</h2>
       <p className="rounded-xl bg-muted p-3 text-sm"><strong>{t("role_owner")}:</strong> {t("ownerAll")}</p>
       {[...ASSIGNABLE_ROLES, ...extra].map((role) => {
@@ -56,7 +56,8 @@ export function RolePermissionSettings({ extra }: { extra: StaffRole[] }) {
         );
       })}
       <p className="text-sm text-muted-foreground">{t("lockedHint")}</p>
-      <Button type="submit" variant="hero" size="lg" className="w-full sm:w-auto" disabled={!changed || save.isPending}><Save /> {save.isPending ? t("loading") : t("save")}</Button>
+      </div>
+      <SaveBar dirty={changed} busy={save.isPending} />
     </form>
   );
 }

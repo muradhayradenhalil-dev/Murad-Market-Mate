@@ -19,6 +19,18 @@ const SHORTER_SMS = [
   "ሰላም {ስም}፣ በ{ሱቅ} ቀሪ ሂሳብዎ {ቀሪ} ብር ነው። እናመሰግናለን!",
 ];
 
+/** The shortest polite wording: fits one paid SMS for most names. */
+export const ONE_PART_SMS_TEMPLATE = SHORTER_SMS[1]!;
+
+/** How many paid SMS a text costs. Amharic is sent as Unicode: 70 characters in one, 67 in each when split. */
+export function smsParts(text: string) {
+  // eslint-disable-next-line no-control-regex
+  const unicode = /[^\x00-\x7F]/.test(text);
+  const [one, many] = unicode ? [70, 67] : [160, 153];
+  const parts = text.length <= one ? 1 : Math.ceil(text.length / many);
+  return { parts, one, left: one - text.length };
+}
+
 export const hasLatin = (s: string) => /[A-Za-z]/.test(s);
 
 /** The shop's name for Amharic messages and receipts: the message name, else the store name when it is in Amharic letters. */
@@ -74,7 +86,7 @@ export function chatMessage(template: string | null | undefined, v: MessageVars)
 }
 
 /**
- * The SMS: Amharic only and always under 120 characters, so it stays a normal text message.
+ * The SMS: Amharic only and always under 120 characters, so it never costs more than two SMS.
  * When the owner's wording does not fit this customer, shorter polite wording is used instead.
  */
 export function smsMessage(template: string | null | undefined, v: MessageVars) {

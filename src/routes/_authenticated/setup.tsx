@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Coffee, Pill, Share2, Store, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Coffee, Pill, Share2, Shapes, Store, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { AccountForm } from "@/components/shop/AccountForm";
@@ -121,6 +121,7 @@ const BUSINESS: Record<BusinessType, { icon: LucideIcon; label: DictKey }> = {
   pharmacy: { icon: Pill, label: "bizPharmacy" },
   cafe: { icon: Coffee, label: "bizCafe" },
   restaurant: { icon: UtensilsCrossed, label: "bizRestaurant" },
+  other: { icon: Shapes, label: "bizOther" },
 };
 
 /** Saves shop details, then moves on; a failed save stays on the step with everything still filled in. */

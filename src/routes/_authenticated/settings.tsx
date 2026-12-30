@@ -19,7 +19,6 @@ function SettingsLayout() {
   // Reminders stay visible on the list, so nothing important hides inside a page.
   const notes: Partial<Record<SettingsPage, DictKey>> = data
     ? {
-        ...(!p?.tin?.trim() || !p.receipt_footer?.trim() ? { shop: "receiptDetailsReminder" as const } : {}),
         ...(backupIsOld(p?.last_backup_at) ? { backup: "backupOverdue" as const } : {}),
       }
     : {};

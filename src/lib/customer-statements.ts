@@ -114,6 +114,17 @@ export type StatementDoc = {
   paymentDetails: string[];
 };
 
+export type StatementAccount = { kind: string; nickname: string | null; number: string };
+
+/** "ባንክ፦ ንግድ ባንክ · 1000…": one line per account, exactly as customers read it. */
+export function statementAccountLines(accounts: StatementAccount[]) {
+  return accounts.map((a) => {
+    const kind = a.kind === "telebirr" ? "ቴሌብር" : "ባንክ";
+    const nick = a.nickname?.trim();
+    return `${kind}፦ ${nick && nick !== kind ? `${nick} · ` : ""}${a.number.trim()}`;
+  });
+}
+
 /**
  * Everything a customer's PDF statement may contain. Built field by field from the ledger,
  * which carries selling prices only, so no cost or profit can reach the document.
@@ -124,7 +135,7 @@ export function customerStatementDoc(input: {
   customerName: string;
   phone?: string | null;
   ledger: { rows: LedgerRow[]; purchases: number; paid: number; balance: number };
-  paymentDetails?: string | null;
+  accounts?: StatementAccount[];
 }): StatementDoc {
   const items = input.ledger.rows
     .filter((r) => r.kind === "item")
@@ -151,9 +162,6 @@ export function customerStatementDoc(input: {
     purchases: input.ledger.purchases,
     paid: input.ledger.paid,
     balance: input.ledger.balance,
-    paymentDetails: (input.paymentDetails ?? "")
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean),
+    paymentDetails: statementAccountLines(input.accounts ?? []),
   };
 }

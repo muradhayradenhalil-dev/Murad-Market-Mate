@@ -16,11 +16,11 @@ import {
 import { TitlePicker } from "@/components/shop/CustomerDialog";
 import {
   messageShopName,
-  SMS_LIMIT,
   chatMessage,
   defaultChannel,
   messageName,
   smsMessage,
+  smsParts,
   whatsappTemplate,
   type Channel,
 } from "@/lib/customer-messages";
@@ -29,7 +29,7 @@ import type { LedgerRow } from "@/lib/finance";
 import { todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { smsLink, telegramLink, whatsappLink } from "@/lib/reminders";
-import { setCustomerTitle, shopProfileQuery, type Customer } from "@/lib/shop-data";
+import { setCustomerTitle, shopProfileQuery, statementAccountsQuery, type Customer } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
 
 type Ledger = { rows: LedgerRow[]; purchases: number; paid: number; balance: number };
@@ -100,7 +100,6 @@ export function SendStatementButton({ customer, ledger }: { customer: Customer; 
       ledger.paid,
       ledger.balance,
       shopName,
-      profile?.statement_payment_details ?? "",
     ],
     enabled: open && channel !== "sms",
     staleTime: 0,
@@ -114,7 +113,7 @@ export function SendStatementButton({ customer, ledger }: { customer: Customer; 
         customerName: messageName(customer.name, customer.title) || customer.name,
         phone: customer.phone,
         ledger,
-        paymentDetails: profile?.statement_payment_details ?? null,
+        accounts: await qc.fetchQuery(statementAccountsQuery()),
       });
       const [{ buildStatementPdf }, bytes] = await Promise.all([
         import("@/lib/statement-pdf"),
@@ -224,8 +223,8 @@ export function SendStatementButton({ customer, ledger }: { customer: Customer; 
             <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
               <p className="font-medium">{t("messagePreview")}</p>
               <p className="num text-muted-foreground">
-                {text.length}
-                {channel === "sms" ? ` / ${SMS_LIMIT - 1}` : ""} {t("charactersLabel")}
+                {text.length} {t("charactersLabel")}
+                {channel === "sms" ? ` · ${smsParts(text).parts} SMS` : ""}
               </p>
             </div>
             <p

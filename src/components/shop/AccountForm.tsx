@@ -19,6 +19,7 @@ export function AccountForm({ onSaved, onCancel, onDirty }: { onSaved?: () => vo
   const [kind, setKind] = useState<AccountKind>("bank");
   const [nickname, setNickname] = useState("");
   const [opening, setOpening] = useState("");
+  const numbered = kind === "bank" || kind === "telebirr";
   const dirty = name.trim() !== "" || nickname.trim() !== "" || opening !== "";
   useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
   const save = useMutation({
@@ -55,12 +56,12 @@ export function AccountForm({ onSaved, onCancel, onDirty }: { onSaved?: () => vo
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="a-name">{t("accountName")}</Label>
-        <Input id="a-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("accountNameHint")} required />
-      </div>
-      <div className="space-y-1.5">
         <Label htmlFor="a-nick">{t("nickname")}</Label>
         <Input id="a-nick" value={nickname} maxLength={60} onChange={(e) => setNickname(e.target.value)} placeholder={t(kind === "telebirr" ? "nicknameTelebirr" : "nicknameBank")} />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="a-name">{t(numbered ? "accountNumber" : "accountName")}</Label>
+        <Input id="a-name" maxLength={60} inputMode={numbered ? "numeric" : "text"} value={name} onChange={(e) => setName(e.target.value)} placeholder={t(kind === "telebirr" ? "accountPhoneHint" : numbered ? "accountNumberHint" : "accountNameHint")} required />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="a-open">{t("openingBalance")}</Label>

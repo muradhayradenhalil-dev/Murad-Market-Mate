@@ -12,7 +12,7 @@ const FIELD: Record<string, DictKey> = {
   name: "name", nickname: "nickname", phone: "phone", credit_limit: "creditLimit", archived: "archivedCustomers", credit_due_on: "creditDueDate", balance_adjustment: "balanceCorrection", reliability_override: "reliabilityTag",
   unit: "unit", unit_price: "unitPrice", unit_cost: "unitCost", kind: "accountKind", opening_balance: "openingBalance", email: "email", display_name: "name", role: "role",
   see_profit: "seeProfit", see_credit: "seeCredit", edit_stock: "editStockPrices", delete_records: "deleteRecords", record_credit: "recordCredit", export_data: "exportData",
-  store_name: "storeName", address: "address", tin: "tin", business_type: "businessType", receipt_header: "receiptHeader", receipt_footer: "receiptFooter", payment_methods: "methodsTitle", statement_payment_details: "paymentDetails",
+  store_name: "storeName", address: "address", tin: "tin", business_type: "businessType", receipt_header: "receiptHeader", receipt_footer: "receiptFooter", payment_methods: "methodsTitle", statement_payment_details: "paymentDetails", show_on_statement: "printOnStatements",
   default_credit_limit: "defaultCreditLimit", large_balance_threshold: "largeBalanceThreshold", message_shop_name: "messageShopName", sms_template: "smsTemplate", chat_template: "telegramTemplate", whatsapp_template: "whatsappTemplate", backup_frequency: "automaticBackup",
 };
 

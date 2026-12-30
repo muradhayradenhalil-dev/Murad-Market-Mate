@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { alertState, lowStockText, paymentText } from "@/lib/alerts";
-import { smsMessage } from "@/lib/customer-messages";
+import { ONE_PART_SMS_TEMPLATE, sampleVars, smsMessage, smsParts } from "@/lib/customer-messages";
 import { deviceName } from "@/lib/devices";
 import { formatBirr, formatDate, formatMoney, setRegion, withCurrency } from "@/lib/format";
 import { MODULES, moduleAllows, moduleChoices, moduleDefaults, moduleState } from "@/lib/modules";
 import { moreItemsFor } from "@/lib/nav";
+import { SETTINGS_PAGES } from "@/lib/settings-pages";
 import { reminderMessage } from "@/lib/reminders";
 
 describe("Modules", () => {
@@ -67,4 +68,16 @@ it("names a signed-in device", () => {
   expect(deviceName("Mozilla/5.0 (Linux; Android 14; SM-A145F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36")).toBe("Chrome · Android");
   expect(deviceName("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605 Version/18.0 Mobile/15E148 Safari/604.1")).toBe("Safari · iPhone");
   expect(deviceName(null)).toBe("");
+});
+
+it("counts paid SMS parts: 70 Amharic characters in one, 67 in each when split", () => {
+  expect(smsParts("ሀ".repeat(70))).toMatchObject({ parts: 1, left: 0 });
+  expect(smsParts("ሀ".repeat(71)).parts).toBe(2);
+  expect(smsParts("ሀ".repeat(134)).parts).toBe(2);
+  expect(smsParts("ሀ".repeat(135)).parts).toBe(3);
+  expect(smsParts(smsMessage(ONE_PART_SMS_TEMPLATE, sampleVars("ሙራድ ሾፕ")).text).parts).toBe(1);
+});
+it("puts Shop profile first and Backup last", () => {
+  expect(SETTINGS_PAGES[0]).toBe("shop");
+  expect(SETTINGS_PAGES.at(-1)).toBe("backup");
 });

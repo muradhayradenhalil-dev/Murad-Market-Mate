@@ -1,7 +1,7 @@
-import { BadgeCheck, BellRing, Blocks, DatabaseBackup, Languages, ListChecks, MessageSquareText, ShieldCheck, Store, UserRoundCog, Users, Wallet, type LucideIcon } from "lucide-react";
+import { BadgeCheck, BellRing, Blocks, DatabaseBackup, CalendarDays, ListChecks, MessageSquareText, ShieldCheck, Store, UserRoundCog, Users, Wallet, type LucideIcon } from "lucide-react";
 import type { DictKey } from "./i18n";
 
-export const SETTINGS_PAGES = ["shop", "payment", "customers", "messages", "staff", "modules", "notifications", "region", "backup", "security", "plan", "setup"] as const;
+export const SETTINGS_PAGES = ["shop", "payment", "customers", "messages", "staff", "modules", "notifications", "region", "security", "plan", "setup", "backup"] as const;
 export type SettingsPage = (typeof SETTINGS_PAGES)[number];
 
 export const SETTINGS_INFO: Record<SettingsPage, { title: DictKey; hint: DictKey; icon: LucideIcon }> = {
@@ -15,13 +15,13 @@ export const SETTINGS_INFO: Record<SettingsPage, { title: DictKey; hint: DictKey
   plan: { title: "set_plan", hint: "set_planHint", icon: BadgeCheck },
   modules: { title: "set_modules", hint: "set_modulesHint", icon: Blocks },
   notifications: { title: "set_notifications", hint: "set_notificationsHint", icon: BellRing },
-  region: { title: "set_region", hint: "set_regionHint", icon: Languages },
+  region: { title: "set_region", hint: "set_regionHint", icon: CalendarDays },
   security: { title: "set_security", hint: "set_securityHint", icon: ShieldCheck },
 };
 
 export const SETTINGS_GROUPS: { title: DictKey; pages: SettingsPage[] }[] = [
   { title: "settingsGroupShop", pages: ["shop", "payment", "customers", "messages", "staff"] },
-  { title: "settingsGroupApp", pages: ["modules", "notifications", "region", "backup", "security", "plan", "setup"] },
+  { title: "settingsGroupApp", pages: ["modules", "notifications", "region", "security", "plan", "setup", "backup"] },
 ];
 
 const WEEK = 7 * 86_400_000;

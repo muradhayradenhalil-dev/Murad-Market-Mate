@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useI18n, type DictKey } from "@/lib/i18n";
+import { categoryLabel } from "@/lib/business-presets";
 import { salePickQuery, stockOverviewQuery, STOCK_PAGE_SIZE, type Product } from "@/lib/shop-data";
 import { Money } from "./Money";
 
@@ -12,7 +13,7 @@ export function ProductFilters({ search, onSearch, category, onCategory, categor
   search: string; onSearch: (value: string) => void;
   category: string | null; onCategory: (value: string | null) => void; categories: string[];
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   // Typing stays local so the page around the box does not re-render per keystroke;
   // the committed search reaches the parent once typing pauses.
   const [text, setText] = useState(search);
@@ -30,7 +31,7 @@ export function ProductFilters({ search, onSearch, category, onCategory, categor
     </div>
     <Select value={category === null ? "all" : `cat:${category}`} onValueChange={(v) => onCategory(v === "all" ? null : v.slice(4))}>
       <SelectTrigger className="w-full bg-card sm:w-48" aria-label={t("productCategory")}><SelectValue /></SelectTrigger>
-      <SelectContent><SelectItem value="all">{t("allCategories")}</SelectItem>{categories.map((c) => <SelectItem key={c} value={`cat:${c}`}>{c || t("uncategorized")}</SelectItem>)}</SelectContent>
+      <SelectContent><SelectItem value="all">{t("allCategories")}</SelectItem>{categories.map((c) => <SelectItem key={c} value={`cat:${c}`}>{categoryLabel(c, lang) || t("uncategorized")}</SelectItem>)}</SelectContent>
     </Select>
   </div>;
 }

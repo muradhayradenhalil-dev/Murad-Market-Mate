@@ -204,11 +204,22 @@ export const moneyAccountsQuery = () =>
       return data.map((a) => ({ ...a, number: a.name, name: accountLabel(a) }));
     },
   });
-export async function setAccountNickname(id: string, nickname: string | null) {
-  const { data, error } = await supabase.from("money_accounts").update({ nickname }).eq("id", id).select("id");
+export type MoneyAccountRow = Tables["money_accounts"]["Row"] & { number: string };
+export async function updateAccountDetails(id: string, fields: { nickname: string | null; name: string; show_on_statement: boolean }) {
+  const { data, error } = await supabase.from("money_accounts").update(fields).eq("id", id).select("id");
   if (error) throw error;
   if (!data.length) throw new Error("not allowed");
 }
+/** The accounts printed on customer statements; readable by everyone who may send one, without balances. */
+export const statementAccountsQuery = () =>
+  queryOptions({
+    queryKey: ["statement_accounts"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("statement_accounts");
+      if (error) throw error;
+      return data as { kind: string; nickname: string | null; number: string }[];
+    },
+  });
 export async function setCustomerArchived(id: string, archived: boolean) {
   const { error } = await supabase.from("customers").update({ archived }).eq("id", id);
   if (error) throw error;

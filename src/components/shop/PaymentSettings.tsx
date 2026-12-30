@@ -1,21 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, MessageSquareText, Save } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronRight, MessageSquareText } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import { statementAccountLines } from "@/lib/customer-statements";
 import { explainError } from "@/lib/errors";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/finance";
 import { useI18n, type DictKey } from "@/lib/i18n";
-import { moneyAccountsQuery, paymentSmsQuery, saveShopProfile, setAccountNickname, shopProfileQuery } from "@/lib/shop-data";
+import { moneyAccountsQuery, paymentSmsQuery, saveShopProfile, shopProfileQuery, updateAccountDetails, type MoneyAccountRow as Account } from "@/lib/shop-data";
 import { AccountForm } from "./AccountForm";
 import { methodIcon, methodLabelKey } from "./MethodBadge";
+import { SaveBar } from "./SaveBar";
 
 const card = "rounded-2xl border bg-card p-4 shadow-soft";
+
+type Row = { nickname: string; number: string; show: boolean };
+/** Only bank and Telebirr accounts can receive a customer's payment, so only these are printed. */
+const onStatements = (a: Account) => a.kind === "bank" || a.kind === "telebirr";
 
 export function PaymentSettings() {
   const { t } = useI18n();
@@ -24,30 +28,37 @@ export function PaymentSettings() {
   const { data: shop } = useQuery(shopProfileQuery());
   const { data: sms } = useQuery(paymentSmsQuery());
   const unmatched = (sms ?? []).filter((m) => !m.sale_id && !m.debt_payment_id).length;
-  const [names, setNames] = useState<Record<string, string>>({});
-  const [methods, setMethods] = useState<string[] | null>(null);
-  const [details, setDetails] = useState("");
-  useEffect(() => {
-    if (!shop || methods) return;
-    setMethods(shop.profile?.payment_methods ?? PAYMENT_METHODS);
-    setDetails(shop.profile?.statement_payment_details ?? "");
-  }, [shop, methods]);
+  const [edits, setEdits] = useState<Record<string, Partial<Row>>>({});
+  const [chosen, setChosen] = useState<string[] | null>(null);
+  const savedMethods: string[] = shop?.profile?.payment_methods ?? PAYMENT_METHODS;
+  const methods = shop ? chosen ?? savedMethods : null;
+  const row = (a: Account): Row => ({ nickname: a.nickname ?? "", number: a.number, show: a.show_on_statement, ...edits[a.id] });
+  const edit = (a: Account, patch: Partial<Row>) => setEdits({ ...edits, [a.id]: { ...edits[a.id], ...patch } });
+  const changed = (accounts ?? []).filter((a) => { const r = row(a); return r.nickname.trim() !== (a.nickname ?? "") || r.number.trim() !== a.number || r.show !== a.show_on_statement; });
   const save = useMutation({
     mutationFn: async () => {
-      for (const a of accounts ?? []) {
-        const next = names[a.id];
-        if (next !== undefined && next.trim() !== (a.nickname ?? "")) await setAccountNickname(a.id, next.trim() || null);
+      for (const a of changed) {
+        const r = row(a);
+        if (!r.number.trim()) throw new Error(t("accountNumberRequired"));
+        await updateAccountDetails(a.id, { nickname: r.nickname.trim() || null, name: r.number.trim(), show_on_statement: r.show });
       }
-      await saveShopProfile({ payment_methods: PAYMENT_METHODS.filter((m) => methods?.includes(m)), statement_payment_details: details.trim() || null });
+      if (methods) await saveShopProfile({ payment_methods: PAYMENT_METHODS.filter((m) => methods.includes(m)) });
     },
-    onSuccess: () => toast.success(t("saved")),
-    onError: (e) => toast.error(explainError(e, t)),
-    onSettled: () => { setNames({}); qc.invalidateQueries({ queryKey: ["money_accounts"] }); qc.invalidateQueries({ queryKey: ["shop_profile"] }); },
+    onSuccess: async () => {
+      await Promise.all(["money_accounts", "shop_profile", "statement_accounts"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+      setEdits({});
+      setChosen(null);
+      toast.success(t("saved"));
+    },
+    // What was typed stays on the page, so a failed save can be tried again.
+    onError: (e) => { toast.error(explainError(e, t)); void qc.invalidateQueries({ queryKey: ["money_accounts"] }); },
   });
   if (!accounts || !methods) return <p className="text-muted-foreground">{t("loading")}</p>;
+  const lines = statementAccountLines(accounts.filter((a) => onStatements(a) && row(a).show).map((a) => ({ kind: a.kind, nickname: row(a).nickname, number: row(a).number })));
+  const dirty = changed.length > 0 || PAYMENT_METHODS.some((m) => methods.includes(m) !== savedMethods.includes(m));
   const toggle = (m: PaymentMethod, on: boolean) => {
     const next = on ? [...methods, m] : methods.filter((x) => x !== m);
-    if (next.some((x) => x !== "credit")) setMethods(next);
+    if (next.some((x) => x !== "credit")) setChosen(next);
     else toast.error(t("methodsKeepOne"));
   };
   return (
@@ -59,9 +70,17 @@ export function PaymentSettings() {
           {accounts.length === 0 ? <p className="mt-3 text-muted-foreground">{t("noAccounts")}</p> : (
             <ul className="mt-2 divide-y">
               {accounts.map((a) => (
-                <li key={a.id} className="space-y-1.5 py-3">
-                  <Label htmlFor={`nick-${a.id}`} className="flex justify-between gap-3"><span className="num break-all text-base font-bold">{a.number}</span><span className="text-muted-foreground">{t(`kind_${a.kind}` as DictKey)}</span></Label>
-                  <Input id={`nick-${a.id}`} maxLength={60} placeholder={t(a.kind === "telebirr" ? "nicknameTelebirr" : "nicknameBank")} value={names[a.id] ?? a.nickname ?? ""} onChange={(e) => setNames({ ...names, [a.id]: e.target.value })} />
+                <li key={a.id} className="space-y-3 py-4">
+                  <p className="font-bold">{t(`kind_${a.kind}` as DictKey)}</p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5"><Label htmlFor={`nick-${a.id}`}>{t("nickname")}</Label><Input id={`nick-${a.id}`} maxLength={60} placeholder={t(a.kind === "telebirr" ? "nicknameTelebirr" : "nicknameBank")} value={row(a).nickname} onChange={(e) => edit(a, { nickname: e.target.value })} /></div>
+                    <div className="space-y-1.5"><Label htmlFor={`num-${a.id}`}>{t(onStatements(a) ? "accountNumber" : "accountName")}</Label><Input id={`num-${a.id}`} className="num" required maxLength={60} value={row(a).number} onChange={(e) => edit(a, { number: e.target.value })} /></div>
+                  </div>
+                  {onStatements(a) ? (
+                    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">{t("printOnStatements")}
+                      <Switch aria-label={`${t("printOnStatements")}: ${row(a).number}`} checked={row(a).show} onCheckedChange={(show) => edit(a, { show })} />
+                    </label>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -84,12 +103,12 @@ export function PaymentSettings() {
             })}
           </ul>
         </section>
-        <section className={card}>
-          <Label htmlFor="pay-details" className="text-lg font-bold">{t("paymentDetails")}</Label>
-          <Textarea id="pay-details" lang="am" rows={3} maxLength={600} className="mt-2 text-base" value={details} onChange={(e) => setDetails(e.target.value)} />
+        <section className={card} data-testid="statement-accounts">
+          <h2 className="text-lg font-bold">{t("paymentDetails")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{t("paymentDetailsHint")}</p>
+          {lines.length ? <ul lang="am" className="mt-3 space-y-1 rounded-xl border bg-background p-3">{lines.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul> : <p className="mt-3 font-semibold">{t("noStatementAccounts")}</p>}
         </section>
-        <Button type="submit" variant="hero" size="lg" className="w-full sm:w-auto" disabled={save.isPending}><Save /> {save.isPending ? t("loading") : t("save")}</Button>
+        <SaveBar dirty={dirty} busy={save.isPending} />
       </form>
       <Link to="/payment-sms" className="grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border bg-card p-4 shadow-soft hover:bg-muted">
         <MessageSquareText className="size-6 text-primary" aria-hidden />

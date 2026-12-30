@@ -149,7 +149,7 @@ describe("PDF statement content", () => {
       date: "2026-12-19",
       customerName: "አቶ አበበ",
       ledger,
-      paymentDetails: "ቴሌብር፦ 0929129146\n\nባንክ፦ 59224425",
+      accounts: [{ kind: "telebirr", nickname: "ቴሌብር", number: "0929129146" }, { kind: "bank", nickname: "ንግድ ባንክ", number: "59224425" }],
     });
     expect(doc.items).toEqual([
       { date: "2026-01-05", name: "ስኳር", quantity: 3, price: 120, total: 360 },
@@ -159,7 +159,7 @@ describe("PDF statement content", () => {
       purchases: 360,
       paid: 100,
       balance: 260,
-      paymentDetails: ["ቴሌብር፦ 0929129146", "ባንክ፦ 59224425"],
+      paymentDetails: ["ቴሌብር፦ 0929129146", "ባንክ፦ ንግድ ባንክ · 59224425"],
     });
     const json = JSON.stringify(doc);
     expect(json).not.toMatch(/cost|profit|margin/i);

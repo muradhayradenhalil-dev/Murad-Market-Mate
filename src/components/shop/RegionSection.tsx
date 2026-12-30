@@ -1,19 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { Save } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { explainError } from "@/lib/errors";
 import { CURRENCIES, DATE_FORMATS, formatDate, setRegion, todayISO } from "@/lib/format";
-import { useI18n, type Lang } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { saveShopProfile, shopProfileQuery } from "@/lib/shop-data";
 import { cn } from "@/lib/utils";
+import { SaveBar } from "./SaveBar";
 
-type Draft = { lang: Lang; currency: string; date_format: string };
+type Draft = { currency: string; date_format: string };
 
 export function RegionSection() {
-  const { t, lang, setLang } = useI18n();
+  const { t, lang } = useI18n();
   const qc = useQueryClient();
   const router = useRouter();
   const { data, error } = useQuery(shopProfileQuery());
@@ -25,7 +24,6 @@ export function RegionSection() {
     },
     onSuccess: async (v) => {
       setRegion(v);
-      setLang(v.lang);
       await qc.invalidateQueries({ queryKey: ["shop_profile"] });
       await router.invalidate();
       setDraft({});
@@ -35,11 +33,11 @@ export function RegionSection() {
   });
   if (error) return <p role="alert" className="text-destructive">{explainError(error, t)}</p>;
   if (!data) return <p className="text-muted-foreground">{t("loading")}</p>;
-  const v: Draft = { lang, currency: data.profile?.currency ?? "ETB", date_format: data.profile?.date_format ?? "text", ...draft };
+  const saved: Draft = { currency: data.profile?.currency ?? "ETB", date_format: data.profile?.date_format ?? "text" };
+  const v: Draft = { ...saved, ...draft };
   const choices = [
-    { key: "lang" as const, title: t("language"), hint: t("languageDeviceHint"), options: [{ value: "am", label: "አማርኛ" }, { value: "en", label: "English" }] },
     { key: "currency" as const, title: t("currency"), hint: t("currencyHint"), options: CURRENCIES.map((c) => ({ value: c, label: t(`cur_${c}`) })) },
-    { key: "date_format" as const, title: t("dateFormat"), hint: t("dateFormatHint"), options: DATE_FORMATS.map((f) => ({ value: f, label: `${t(`date_${f}`)} · ${formatDate(todayISO(), v.lang, undefined, f)}` })) },
+    { key: "date_format" as const, title: t("dateFormat"), hint: t("dateFormatHint"), options: DATE_FORMATS.map((f) => ({ value: f, label: `${t(`date_${f}`)} · ${formatDate(todayISO(), lang, undefined, f)}` })) },
   ];
   return (
     <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate(v); }}>
@@ -58,7 +56,7 @@ export function RegionSection() {
           </div>
         </fieldset>
       ))}
-      <Button type="submit" variant="hero" size="lg" className="w-full sm:w-auto" disabled={save.isPending}><Save /> {save.isPending ? t("loading") : t("save")}</Button>
+      <SaveBar dirty={v.currency !== saved.currency || v.date_format !== saved.date_format} busy={save.isPending} />
     </form>
   );
 }
