@@ -55,6 +55,10 @@ describe("promised date", () => {
     expect(row([missed])).toMatchObject({ paused: false, overdue: true, promise: { status: "missed" } });
     expect(row([missed, promise("q", "a", "2026-12-29", "2027-01-05", 500)])).toMatchObject({ paused: true, promise: { on: "2027-01-05" } });
   });
+  it("follows a newer promise even when its date is earlier than the one it replaced", () => {
+    const rows = [promise("p", "a", "2026-12-01", "2027-01-20", 500), promise("q", "a", "2026-12-05", "2026-12-10", 500)];
+    expect(row(rows)).toMatchObject({ paused: false, overdue: true, promise: { on: "2026-12-10", status: "missed" } });
+  });
   it("drops the promise once everything is paid", () => {
     expect(row([promise("p", "a", "2026-12-01", "2026-12-10", 500)], [pay("x", "a", "2026-12-15", 500)])).toMatchObject({ promise: null, overdue: false });
   });

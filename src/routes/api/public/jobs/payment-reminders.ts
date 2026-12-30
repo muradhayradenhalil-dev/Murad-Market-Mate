@@ -64,14 +64,15 @@ export const Route = createFileRoute("/api/public/jobs/payment-reminders")({
             }
           }
           // Promises that fall due today; while an unpaid promise is still ahead, that customer is not announced.
-          const { data: duePromises, error: promiseError } = await supabaseAdmin.from("payment_promises").select("id, customer_id, amount, promised_on, made_on, created_at, customers(name)").eq("user_id", owner).gte("promised_on", today);
-          if (promiseError) throw promiseError;
+          // Every promise is read first: a newer, earlier date must replace an older one that is still ahead.
+          const allPromises = await fetchAll<{ id: string; customer_id: string; amount: number; promised_on: string; made_on: string; created_at: string; customers: { name: string } | null }>((a, b) =>
+            supabaseAdmin.from("payment_promises").select("id, customer_id, amount, promised_on, made_on, created_at, customers(name)").eq("user_id", owner).order("id").range(a, b));
+          const current = latestPromises(allPromises).filter((p) => p.promised_on >= today);
           const paused = new Set<string>();
           let promised: { name: string; amount: number; next: string; status: string }[] = [];
-          if (duePromises?.length) {
-            const { data: promisePays, error: payError } = await supabaseAdmin.from("debt_payments").select("customer_id, amount, paid_on").in("customer_id", [...new Set(duePromises.map((p) => p.customer_id))]).gte("paid_on", duePromises.map((p) => p.made_on).sort()[0] ?? today);
+          if (current.length) {
+            const { data: promisePays, error: payError } = await supabaseAdmin.from("debt_payments").select("customer_id, amount, paid_on").in("customer_id", current.map((p) => p.customer_id)).gte("paid_on", current.map((p) => p.made_on).sort()[0] ?? today);
             if (payError) throw payError;
-            const current = latestPromises(duePromises);
             for (const p of current) if (promiseStatus(p, promisePays ?? [], today).status === "upcoming") paused.add(p.customer_id);
             promised = promisesToFollow(current, promisePays ?? [], today).dueToday.map((r) => ({ name: `${r.promise.customers?.name ?? ""} (ቃል)`, amount: Number(r.promise.amount), next: today, status: "due" }));
           }
