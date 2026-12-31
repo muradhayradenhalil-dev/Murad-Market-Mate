@@ -349,12 +349,17 @@ const BACKUP_TABLES = [
   "shop_role_permissions",
 ] as const;
 
+/** Staff permissions have a composite owner/role key, not an id column. */
+export function backupSortColumn(table: (typeof BACKUP_TABLES)[number]) {
+  return table === "shop_role_permissions" ? "role" : "id";
+}
+
 /** Every record the owner has, as one JSON object keyed by table. */
 export async function exportAllData() {
   const out: Record<string, unknown[]> = {};
   for (const tbl of BACKUP_TABLES) {
     // Paged in a fixed order so large tables are complete, not cut at the response limit.
-    out[tbl] = await fetchAll<unknown>((a, b) => supabase.from((tbl === "sale_items" ? "sale_items_read" : tbl === "products" ? "products_read" : tbl) as "sales").select("*").order("id").range(a, b));
+    out[tbl] = await fetchAll<unknown>((a, b) => supabase.from((tbl === "sale_items" ? "sale_items_read" : tbl === "products" ? "products_read" : tbl) as "sales").select("*").order(backupSortColumn(tbl)).range(a, b));
   }
   const profile = await supabase.from("shop_profile").select("*");
   if (profile.error) throw profile.error;

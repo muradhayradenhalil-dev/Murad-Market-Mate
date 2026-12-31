@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { backupPhotoEntries, planPhotoRestore } from "@/lib/shop-backup";
+import { backupSortColumn } from "@/lib/shop-data";
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
 const P1 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -52,5 +53,12 @@ describe("receipt photos in the shop backup", () => {
     );
     expect(plan.steps).toEqual([]);
     expect(plan.keptCurrent).toBe(1);
+  });
+});
+
+describe("backup export ordering", () => {
+  it("does not request an id column for staff permissions", () => {
+    expect(backupSortColumn("shop_role_permissions")).toBe("role");
+    expect(backupSortColumn("customers")).toBe("id");
   });
 });
