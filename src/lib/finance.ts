@@ -1193,12 +1193,34 @@ export function productProfit(p: ProductTotals, from: string, to: string, today:
   };
 }
 
+/** Summary includes every linked product, not only the selected ranking filter. */
+export function productRankingSummary<T extends { name: string | null; result: ReturnType<typeof productProfit> }>(rows: T[]) {
+  const sold = rows.filter((p) => p.result.sold);
+  const best = [...sold].sort((a, b) => b.result.profit - a.result.profit || (a.name ?? "").localeCompare(b.name ?? ""))[0] ?? null;
+  return { profit: round2(rows.reduce((s, p) => s + p.result.profit, 0)), best,
+    lossCount: rows.filter((p) => p.result.loss > 0).length,
+    loss: round2(rows.reduce((s, p) => s + p.result.loss, 0)),
+    notSold: rows.filter((p) => !p.result.sold).length };
+}
+
+/** Advice is deterministic: below-cost sales first, then no sales, then slow sellers with at most 10% margin. */
+export function productAdvice(r: ReturnType<typeof productProfit>) {
+  if (r.loss > 0) return "rankAdviceLoss" as const;
+  if (!r.sold) return "rankAdviceNone" as const;
+  if (r.slow && r.margin != null && r.margin <= 10) return "rankAdviceSlow" as const;
+  return null;
+}
+
+export function productProfitTrend(rows: (ProductDay & { cost: number | string })[], from: string, to: string) {
+  return productTrend(rows.map((p) => ({ sale_date: p.sale_date, revenue: num(p.revenue) - num(p.cost) })), from, to);
+}
+
 export const PRODUCT_RANKS = ["most", "least", "loss", "unsold"] as const;
 export type ProductRank = (typeof PRODUCT_RANKS)[number];
 type Ranked = { name: string | null; result: { profit: number; loss: number; sold: boolean; unsold: boolean } };
 /** Products by profit; those with no sale in the period stay listed, after the ones that sold. */
 export function rankProducts<T extends Ranked>(rows: T[], rank: ProductRank): T[] {
-  const list = rows.filter((r) => (rank === "loss" ? r.result.loss > 0 : rank === "unsold" ? r.result.unsold : true));
+  const list = rows.filter((r) => (rank === "loss" ? r.result.loss > 0 : rank === "unsold" ? !r.result.sold : true));
   const byName = (a: T, b: T) => (a.name ?? "").localeCompare(b.name ?? "");
   if (rank === "loss") return list.sort((a, b) => b.result.loss - a.result.loss || byName(a, b));
   const dir = rank === "least" ? 1 : -1;

@@ -568,6 +568,20 @@
       "when": 1798666292558,
       "tag": "0080_staff_loans_need_owner_check",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798741857276,
+      "tag": "0081_historical_product_ranking_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798741883407,
+      "tag": "0082_historical_product_name_suggestions",
+      "breakpoints": true
     }
   ]
 }

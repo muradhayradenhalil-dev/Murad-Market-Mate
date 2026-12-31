@@ -652,6 +652,27 @@ export const productDailyQuery = (productId: string, from: string, to: string) =
   queryFn: () => fetchAll<ProductDay & { quantity: number; cost: number }>((a, b) => supabase.rpc("product_daily_sales", { p_product: productId, p_from: from, p_to: to }).order("sale_date").range(a, b)),
 });
 
+export const unlinkedProductSalesQuery = (from: string, to: string, page: number) => queryOptions({
+  queryKey: ["sales", "unlinked_products", from, to, page],
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc("unlinked_product_sales", { p_from: from, p_to: to, p_offset: page * 25 });
+    if (error) throw error;
+    return data;
+  },
+});
+export const rankingSuggestionsQuery = (name: string) => queryOptions({
+  queryKey: ["ranking_suggestions", name],
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc("ranking_product_suggestions", { p_name: name });
+    if (error) throw error;
+    return data;
+  },
+});
+export async function linkRankingProduct(saleItemId: string, productId: string) {
+  const { error } = await supabase.from("product_ranking_links").insert({ sale_item_id: saleItemId, product_id: productId });
+  if (error) throw error;
+}
+
 /** The letter shown where a shop has no logo yet. */
 export function shopInitial(p?: Pick<ShopProfile, "message_shop_name" | "store_name"> | null) {
   return [...(p?.message_shop_name || p?.store_name || "ሱቅ").trim()][0]?.toUpperCase() ?? "ሱ";

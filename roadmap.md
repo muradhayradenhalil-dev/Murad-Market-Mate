@@ -277,3 +277,8 @@
 - [x] A payment an employee records frees no new credit until the owner or a manager confirms the money
 - [ ] Other deep-scan findings — wait on Murad choosing them; he asked to fix only this one
 - [x] A loan recorded by a manager moves no money until the owner confirms it
+
+## Products ranking upgrade
+- [ ] Birr-first rows and details, selected-period summary and profit trend
+- [ ] Simple weak-product advice and owner-confirmed historical linking without stock changes
+- [ ] Test calculations, shop separation and phone layout

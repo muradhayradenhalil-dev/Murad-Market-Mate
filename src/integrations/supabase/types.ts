@@ -1110,6 +1110,81 @@ export type Database = {
         }
         Relationships: []
       }
+      product_ranking_links: {
+        Row: {
+          created_at: string
+          id: string
+          product_id: string
+          sale_item_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          product_id: string
+          sale_item_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          product_id?: string
+          sale_item_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_ranking_links_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "low_stock_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_ranking_links_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_ranking_links_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products_read"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_ranking_links_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "sale_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_ranking_links_sale_item_id_fkey"
+            columns: ["sale_item_id"]
+            isOneToOne: true
+            referencedRelation: "owner_sales_lines"
+            referencedColumns: ["item_id"]
+          },
+          {
+            foreignKeyName: "product_ranking_links_sale_item_id_fkey"
+            columns: ["sale_item_id"]
+            isOneToOne: true
+            referencedRelation: "sale_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_ranking_links_sale_item_id_fkey"
+            columns: ["sale_item_id"]
+            isOneToOne: true
+            referencedRelation: "sale_items_read"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           aliases: string[]
@@ -2565,6 +2640,14 @@ export type Database = {
           unit_price: number
         }[]
       }
+      ranking_product_suggestions: {
+        Args: { p_name: string }
+        Returns: {
+          id: string
+          name: string
+          unit: string
+        }[]
+      }
       record_debt_payment: {
         Args: {
           p_account_id: string
@@ -2647,6 +2730,17 @@ export type Database = {
       submit_plan_payment: {
         Args: { p_method: string; p_months: number; p_reference: string }
         Returns: string
+      }
+      unlinked_product_sales: {
+        Args: { p_from: string; p_offset?: number; p_to: string }
+        Returns: {
+          cost: number
+          id: string
+          item_name: string
+          revenue: number
+          sale_date: string
+          total_count: number
+        }[]
       }
       update_credit_debt_item: {
         Args: { p_item_id: string; p_item_name: string; p_unit_price: number }

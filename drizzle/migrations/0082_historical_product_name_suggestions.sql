@@ -1,0 +1,3 @@
+CREATE FUNCTION public.ranking_product_suggestions(p_name text) RETURNS TABLE(id uuid,name text,unit text) LANGUAGE sql STABLE SET search_path TO public AS $$ SELECT p.id,p.name,p.unit FROM products_read p WHERE auth.uid()=shop_owner_id() AND length(btrim(p_name))>0 AND (lower(btrim(p.name))=lower(btrim(p_name)) OR EXISTS(SELECT 1 FROM unnest(p.aliases) a WHERE lower(btrim(a))=lower(btrim(p_name))) OR strpos(lower(p.name),lower(btrim(p_name)))>0 OR strpos(lower(btrim(p_name)),lower(p.name))>0) ORDER BY (lower(btrim(p.name))=lower(btrim(p_name))) DESC,length(p.name),p.id LIMIT 5 $$;
+REVOKE ALL ON FUNCTION public.ranking_product_suggestions(text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.ranking_product_suggestions(text) TO authenticated,service_role;
