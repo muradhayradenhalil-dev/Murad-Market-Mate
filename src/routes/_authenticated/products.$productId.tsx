@@ -1,14 +1,15 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ListOrdered, TrendingDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "@/components/shop/AppShell";
+import { ProductAdvice, ProductProfitSummary } from "@/components/shop/ProductProfitSummary";
 import { Money } from "@/components/shop/Money";
 import { PeriodPicker } from "@/components/shop/PeriodPicker";
 import { Button } from "@/components/ui/button";
 import { explainError } from "@/lib/errors";
-import { periodChange, previousPeriod, productProfit, productTrend } from "@/lib/finance";
+import { periodChange, previousPeriod, productProfit, productProfitTrend, productTrend } from "@/lib/finance";
 import { formatDate, formatMoney, todayISO } from "@/lib/format";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { periodRange, periodSearch } from "@/lib/product-period";
@@ -39,7 +40,7 @@ function ProductPage() {
   const today = todayISO();
   const range = periodRange(period, today);
   const prev = previousPeriod(range.from, range.to);
-  const totals = useQuery({ ...productTotalsQuery(range.from, range.to), placeholderData: keepPreviousData });
+  const totals = useQuery(productTotalsQuery(range.from, range.to));
   const daily = useQuery(productDailyQuery(productId, prev.from, range.to));
   const product = totals.data?.find((p) => p.product_id === productId);
   const ranking = <Button asChild variant="outline"><Link to="/products" search={period}><ListOrdered /> {t("productRanking")}</Link></Button>;
@@ -52,6 +53,7 @@ function ProductPage() {
   const r = productProfit(product, range.from, range.to, today);
   const unit = t(`unit_${product.unit}` as DictKey);
   const trend = daily.data ? productTrend(daily.data, range.from, range.to) : null;
+  const profitTrend = daily.data ? productProfitTrend(daily.data, range.from, range.to) : null;
   const before = trend?.points.reduce((s, p) => s + p.previous, 0) ?? 0;
   const change = periodChange(r.revenue, before);
   const day = (iso: string) => formatDate(iso, lang, { weekday: undefined });
@@ -70,9 +72,11 @@ function ProductPage() {
         </div>
       ) : null}
 
+      <section className={card} aria-label={t("profit")}>
+        <p className="mb-2 text-sm font-semibold text-muted-foreground">{t("profit")}</p><ProductProfitSummary result={r} large />
+      </section>
+      <ProductAdvice result={r} />
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3" data-testid="product-numbers">
-        <Figure label={t("profit")}><Money value={r.profit} signed className="whitespace-normal" /></Figure>
-        <Figure label={t("profitMargin")}>{r.margin == null ? "—" : `${r.margin}%`}</Figure>
         <Figure label={t("sales")}><Money value={r.revenue} className="whitespace-normal" /></Figure>
         <Figure label={t("costOfItems")}><Money value={r.cost} className="whitespace-normal" /></Figure>
         <Figure label={t("quantitySold")}>{r.quantity} {unit}</Figure>
@@ -92,6 +96,21 @@ function ProductPage() {
         {r.slow ? <p className="mt-2 text-sm text-muted-foreground">{t("slowHelp")}</p> : null}
       </section>
 
+      <section className={card} aria-labelledby="profit-trend-title">
+        <h2 id="profit-trend-title" className="text-lg font-bold">{t("rankProfitTrend")}</h2>
+        {!profitTrend ? <p>{t("loading")}</p> : <>
+          <p className="text-sm text-muted-foreground">{t(profitTrend.size === 1 ? "eachDay" : profitTrend.size === 7 ? "eachWeek" : "each30Days")}</p>
+          <div className="mt-3 h-40" role="img" aria-label={`${t("rankProfitTrend")}: ${formatMoney(r.profit, lang)}`}>
+            <ResponsiveContainer width="100%" height="100%"><LineChart data={profitTrend.points} margin={{ left: -8, right: 8, top: 8 }}>
+              <CartesianGrid vertical={false} stroke="var(--border)" />
+              <XAxis dataKey="date" tickFormatter={shortDay} tickLine={false} axisLine={false} fontSize={12} minTickGap={24} />
+              <YAxis tickLine={false} axisLine={false} fontSize={12} width={56} />
+              <Tooltip labelFormatter={(v: string) => day(v)} formatter={(v: number) => formatMoney(v, lang)} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 12, fontSize: 14 }} />
+              <Line type="monotone" dataKey="current" name={t("profit")} stroke={r.profit < 0 ? "var(--loss)" : "var(--primary)"} strokeWidth={2} dot={profitTrend.points.length === 1} isAnimationActive={false} />
+            </LineChart></ResponsiveContainer>
+          </div>
+        </>}
+      </section>
       <section className={card} aria-labelledby="trend-title">
         <h2 id="trend-title" className="text-lg font-bold">{t("salesOverTime")}</h2>
         {!trend ? <p className="text-muted-foreground">{t("loading")}</p> : (

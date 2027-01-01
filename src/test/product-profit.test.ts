@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { productProfit, productTrend, rankProducts } from "@/lib/finance";
+import { productAdvice, productProfit, productProfitTrend, productRankingSummary, productTrend, rankProducts } from "@/lib/finance";
 import { activeTab } from "@/lib/nav";
 import { periodRange, periodSearch } from "@/lib/product-period";
 import { canOpen, permissionLocked } from "@/lib/roles";
@@ -65,4 +65,33 @@ it("opens product profit for the owner and permitted managers only", () => {
   }
   for (const r of ["cashier", "viewer", "stock"] as const) expect(permissionLocked(r, "see_profit")).toBe(true);
   expect(permissionLocked("manager", "see_profit")).toBe(false);
+});
+
+
+it("summarizes all products in the selected period, including unsold and partial-loss products", () => {
+  const rows = [
+    { name: "Tomato", result: run({ revenue: 1300, cost: 1000 }) },
+    { name: "Loss", result: run({ revenue: 100, cost: 150, loss: 50 }) },
+    { name: "Mixed", result: run({ revenue: 200, cost: 190, loss: 20 }) },
+    { name: "Idle", result: run({ line_count: 0, revenue: 0, cost: 0 }) },
+  ];
+  expect(productRankingSummary(rows)).toMatchObject({ profit: 260, best: { name: "Tomato", result: { profit: 300 } }, lossCount: 2, loss: 70, notSold: 1 });
+  expect(rankProducts(rows, "unsold").map((p) => p.name)).toEqual(["Idle"]);
+  expect(productRankingSummary([])).toEqual({ profit: 0, best: null, lossCount: 0, loss: 0, notSold: 0 });
+});
+
+it("uses saved cost for profit trends, including negative days and every long-period point", () => {
+  const rows = [{ sale_date: "2026-12-01", revenue: 1300, cost: 1000 }, { sale_date: "2026-12-30", revenue: 10, cost: 25 }];
+  const trend = productProfitTrend(rows, "2026-12-01", "2026-12-30");
+  expect(trend.points[0]?.current).toBe(300);
+  expect(trend.points.at(-1)?.current).toBe(-15);
+  expect(productProfitTrend(rows, "2026-01-01", "2026-12-30").points.reduce((s,p) => s + p.current, 0)).toBe(285);
+});
+
+it("gives short advice for loss, no sales and slow low-margin products only", () => {
+  expect(productAdvice(run({ loss: 1 }))).toBe("rankAdviceLoss");
+  expect(productAdvice(run({ line_count: 0 }))).toBe("rankAdviceNone");
+  expect(productAdvice(run({ stock: 100, revenue: 300, cost: 270 }))).toBe("rankAdviceSlow");
+  expect(productAdvice(run({ stock: 100, revenue: 300, cost: 269.7 }))).toBeNull();
+  expect(productAdvice(run())).toBeNull();
 });
